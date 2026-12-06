@@ -9,7 +9,7 @@ decoupling; [ADR-010](../ADR/ADR-010-reusable-audio-module.md) records SDK adopt
 Title/game scenes construct `internal/audio.GameAudioManager`, a Redux adapter over
 published Berad Audio dependencies. Redux pins runtime/authoring
 `v0.0.0-20261019225412-564225ae5d47` and tools
-`v0.0.0-20261121170048-ebe61075b92e`, without replacements or a sibling checkout.
+`v0.0.0-20261206225835-1108faa3303b`, without replacements or a sibling checkout.
 The runtime revision trims unused experimental APIs while retaining the gameplay
 workflows; the tools revision reworks the editor's screens around game moments. Runtime voices expose Stop/Status; music and
 audition retain their separate production transport controls. The SDK's own full-source gate covers dependency code;
@@ -30,8 +30,8 @@ Reusable contracts and generic operation are maintained upstream:
 
 - [Runtime contract](https://github.com/bradhannah/berad-sdk/blob/564225ae5d47/modules/berad-audio/README.md).
 - [Authoring, analysis and publication](https://github.com/bradhannah/berad-sdk/blob/564225ae5d47/modules/berad-audio/docs/AUTHORING.md).
-- [Editor controls and workflows](https://github.com/bradhannah/berad-sdk/blob/ebe61075b92e/tools/berad-audio/docs/EDITOR.md).
-- [Catalog contract](https://github.com/bradhannah/berad-sdk/blob/ebe61075b92e/tools/berad-audio/docs/CATALOG.md)
+- [Editor controls and workflows](https://github.com/bradhannah/berad-sdk/blob/1108faa3303b/tools/berad-audio/docs/EDITOR.md).
+- [Catalog contract](https://github.com/bradhannah/berad-sdk/blob/1108faa3303b/tools/berad-audio/docs/CATALOG.md)
   and [neutral quickstart](https://github.com/bradhannah/berad-sdk/blob/564225ae5d47/modules/berad-audio/docs/QUICKSTART.md).
 
 These are current compatible guidance; `go.mod` remains the authority for the
