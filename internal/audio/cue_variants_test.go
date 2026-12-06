@@ -6,6 +6,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/bradhannah/berad-sdk/modules/berad-audio/authoring"
 	"github.com/stretchr/testify/require"
 
 	"github.com/bradhannah/UltimaVRedux/internal/references"
@@ -70,7 +71,7 @@ func TestCueVariantSchemaAndCatalogLinks(t *testing.T) {
 		},
 		"unsupported music": func(l *LibraryDocument) {
 			c := l.Cues["music/track/town"]
-			c.RecordingID, c.RecordingIDs, c.Selection = "", []string{"stone_steps_01", "stone_steps_02"}, SelectionCycle
+			c.RecordingID, c.RecordingIDs, c.Selection = "", []string{"stone_steps_01", "stone_steps_02"}, authoring.SelectionCycle
 			l.Cues["music/track/town"] = c
 		},
 	} {
@@ -87,7 +88,7 @@ func TestCueVariantSchemaAndCatalogLinks(t *testing.T) {
 	require.NoError(t, err)
 	moment := findCatalogMoment(t, catalog, "sfx/SoundWalkMetal1")
 	require.Len(t, moment.AssetIDs, 4)
-	require.Equal(t, SelectionCycle, moment.Selection)
+	require.Equal(t, authoring.SelectionCycle, moment.Selection)
 	for _, asset := range catalog.Assets {
 		if asset.ID == "stone_steps_02" || asset.ID == "stone_steps_03" || asset.ID == "stone_steps_04" {
 			require.Contains(t, asset.MomentIDs, moment.ID)

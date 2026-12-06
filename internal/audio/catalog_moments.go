@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	sdkcatalog "github.com/bradhannah/berad-sdk/tools/berad-audio/catalog"
+
 	"github.com/bradhannah/UltimaVRedux/internal/game_state"
 )
 
@@ -15,7 +17,7 @@ const catalogMagicFamily = "magic"
 
 func (catalog *Catalog) addEffectMoments() {
 	for effect, symbol := range catalogEffectNames() {
-		moment := newCatalogMoment("sfx/"+symbol, symbol, catalogSFX)
+		moment := sdkcatalog.NewMoment("sfx/"+symbol, symbol, catalogSFX)
 		moment.SourceSymbols = []string{symbol}
 		moment.RelatedIssues = []int{580}
 		if metadata, exists := GetSoundEffectMetadata(effect); exists {
@@ -79,7 +81,7 @@ func (catalog *Catalog) addMusicMoments() {
 }
 
 func (catalog *Catalog) musicMoment(id, name, track string) CatalogMoment {
-	moment := newCatalogMoment(id, name, catalogMusic)
+	moment := sdkcatalog.NewMoment(id, name, catalogMusic)
 	moment.Playback = "finite track; exploration uses quiet intervals, subdued introduction and stable quieter repeats"
 	moment.Overlap = "one score voice; local music and presentation owners suppress score; resume preserves position"
 	moment.GainSemantics = contextGainSemantics
@@ -99,7 +101,7 @@ func (catalog *Catalog) musicMoment(id, name, track string) CatalogMoment {
 func (catalog *Catalog) addAmbientMoments() {
 	definitions := defaultAmbientSoundDefinitions()
 	for soundType, symbol := range catalogAmbientNames() {
-		moment := newCatalogMoment("ambient/"+symbol, symbol, catalogAmbience)
+		moment := sdkcatalog.NewMoment("ambient/"+symbol, symbol, catalogAmbience)
 		catalog.assignCue(&moment, "ambient/"+symbol)
 		moment.Name = productionLibrary().Cues[moment.CueID].Name
 		moment.SourceSymbols = []string{symbol}
@@ -127,7 +129,7 @@ func (catalog *Catalog) addAmbientMoments() {
 		catalog.Moments = append(catalog.Moments, moment)
 	}
 	for target, name := range DungeonTargets() {
-		moment := newCatalogMoment("ambient/dungeon/"+target, name+" background", catalogAmbience)
+		moment := sdkcatalog.NewMoment("ambient/dungeon/"+target, name+" background", catalogAmbience)
 		cue := resolveAudioAssignment(productionLibrary().Routing.Groups[routingGroupDungeon], target)
 		moment.SourceSymbols = []string{"DungeonAmbientSource"}
 		moment.Playback = "non-spatial persistent loop; retained through dungeon room transitions"
@@ -140,7 +142,7 @@ func (catalog *Catalog) addAmbientMoments() {
 		catalog.Moments = append(catalog.Moments, moment)
 	}
 	for _, vessel := range []string{NavalFrigate, NavalSkiff} {
-		moment := newCatalogMoment("ambient/naval/"+vessel, NavalTargets()[vessel], catalogAmbience)
+		moment := sdkcatalog.NewMoment("ambient/naval/"+vessel, NavalTargets()[vessel], catalogAmbience)
 		moment.SourceSymbols = []string{"NavalAmbientSource"}
 		moment.Playback = "persistent non-spatial loop while aboard"
 		if cue := productionLibrary().Routing.Groups[routingGroupNaval][vessel]; cue != nil {

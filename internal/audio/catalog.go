@@ -48,7 +48,7 @@ func BuildCatalog(measure bool) (*Catalog, error) {
 		return nil, fmt.Errorf("mount catalog assets: %w", err)
 	}
 	base, err := sdkcatalog.Build(manifest, files, sdkcatalog.Options{
-		Decode: ebitengine.Decode, Measure: measure, PathPrefix: "assets/", CueCategories: nil})
+		Decode: ebitengine.Decode, Measure: measure, PathPrefix: assetRoot, CueCategories: nil})
 	if err != nil {
 		return nil, fmt.Errorf("build SDK inventory: %w", err)
 	}
@@ -77,49 +77,12 @@ func BuildCatalog(measure bool) (*Catalog, error) {
 	return catalog, nil
 }
 
-func newCatalogMoment(id, name, category string) CatalogMoment {
-	var moment CatalogMoment
-	moment.ID, moment.Name, moment.Category = id, name, category
-	moment.Availability = "missing_definition"
-	moment.AssignmentReview, moment.ListeningReview = CatalogUnreviewed, CatalogUnreviewed
-	moment.TriggerCoverage = catalogNotScanned
-	moment.Evidence, moment.SourceSymbols = []CatalogEvidence{}, []string{}
-	moment.SpriteIndices, moment.RelatedIssues = []int{}, []int{}
-	moment.Playback, moment.Overlap = "not configured", "not configured"
-
-	return moment
-}
-
+// assignCue fills a moment from a library cue through the shared builder; only
+// the Redux category vocabulary is supplied here.
 func (catalog *Catalog) assignCue(moment *CatalogMoment, cueID string) {
-	library := productionLibrary()
-	entry := library.Cues[cueID]
-	moment.SearchTerms = append(slices.Clone(entry.SearchTerms),
-		library.Taxonomy.ProfileSearchTerms[cueProfile(library.Taxonomy, cueID)]...)
-	profile := library.Taxonomy.Profiles[cueProfile(library.Taxonomy, cueID)]
-	moment.Category = cueCategory(cueID)
-	moment.Family, moment.Phase = profile.TargetAcousticFamily, profile.Phase
-	moment.Outcome, moment.MixRole = profile.Outcome, profile.MixRole
-	moment.Emitters, moment.Contexts = slices.Clone(profile.Emitters), slices.Clone(profile.Contexts)
-	moment.CueID, moment.AssetID = cueID, entry.PrimaryRecording()
-	for _, id := range entry.Recordings() {
-		family := recordingFamily(library.Taxonomy, id)
-		if !slices.Contains(moment.AssignedFamilies, family) {
-			moment.AssignedFamilies = append(moment.AssignedFamilies, family)
-		}
-	}
-	if entry.Selection == SelectionCycle {
-		moment.AssetIDs, moment.Selection = entry.Recordings(), entry.Selection
-	}
-	moment.HowToHear, moment.ConfiguredGain = entry.HowToHear, &entry.VolumeModifier
-	moment.ConfiguredFile = assetRecordingPath(library, entry.PrimaryRecording())
-	if window := library.Recordings[entry.PrimaryRecording()].PlaybackWindow; window != nil {
-		selection := *window
-		moment.Window = &selection
-	}
-	moment.Availability = CatalogPresent
-	if moment.ConfiguredFile == "" {
-		moment.Availability, moment.AssignmentReview = CatalogMissing, CatalogPlaceholder
-	}
+	(*sdkcatalog.Catalog)(catalog).AssignCue(moment, cueID, *productionLibrary(), sdkcatalog.Options{
+		Decode: nil, Measure: false, PathPrefix: assetRoot,
+		CueCategories: map[string]string{cueID: cueCategory(cueID)}})
 }
 
 // Validate checks game enrichment and SDK graph integrity.
@@ -140,5 +103,5 @@ func (catalog *Catalog) Validate() error {
 func (catalog *Catalog) GenerationGuide() string {
 	return (*sdkcatalog.Catalog)(catalog).GenerationGuide(sdkcatalog.ReportOptions{
 		ManifestLabel:  LibraryManifestRelativePath,
-		AssetRootLabel: "assets/", ReloadNotice: "Rebuild the game to use saved changes."})
+		AssetRootLabel: assetRoot, ReloadNotice: "Rebuild the game to use saved changes."})
 }

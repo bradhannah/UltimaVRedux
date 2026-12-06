@@ -166,7 +166,7 @@ func TestCatalogIsDeterministicAndPreservesIndependentGaps(t *testing.T) {
 }
 
 func TestCatalogAnnotationsDoNotMisdiagnoseReplacementRecordings(t *testing.T) {
-	moment := newCatalogMoment("sfx/SoundPushObject", "Push", catalogSFX)
+	moment := sdkcatalog.NewMoment("sfx/SoundPushObject", "Push", catalogSFX)
 	moment.AssetID = "object_push_wood_01"
 	catalog := &Catalog{Moments: []CatalogMoment{moment}}
 	applyCatalogNotes(catalog)
