@@ -24,7 +24,7 @@ Paths in this table are relative to `internal/ui/widgets/` unless stated.
 | Timed/acknowledged popup | `overlay_dialog_builder.go`, `overlay_dialog_templates.go` | Exactly one duration mode and one removal owner. |
 | Staged interaction | `interaction_transcript.go` | Captures raw responses; the workflow owns sequencing and authority. |
 | Chest discovery / completed battle totals | `combat_loot_dialog.go` | Detached icon/text rows; discovery owns reveal/acknowledgement. Summary is a narrower bottom-anchored, upward-growing card with right-aligned totals and clipped overflow; constructor requires exact-instance dismissal ownership. |
-| Keyboard menu | `button_list.go`: `ButtonListModal` | Repeated arrow navigation; Enter invokes once; Escape invokes owner close. |
+| Keyboard menu | `button_list.go`: `ButtonListModal` | Repeated arrow navigation; Enter invokes once; Escape invokes owner close. Rows have the requested width, or the longest label's width when a label is wider, so no label wraps. |
 | Scrolling selection | `scrollable_list_state.go` | List state is not a widget or input owner. |
 | Player checkpoint selection | `save_slot_browser.go` | Detached views; no persistence or revision authority. |
 | Journal reading | `quest_journal_dialog.go`, `quest_journal_search.go`, `quest_journal_excerpts.go` | Detached opening snapshot; scene owns pause, acknowledgements, and persistence. |

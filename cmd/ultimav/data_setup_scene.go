@@ -309,14 +309,26 @@ func (s *dataSetupScene) drawValidation(screen *ebiten.Image) {
 	s.heading.Reset()
 	s.heading.AppendLine().WithAlignment(etext.AlignCenter).White("CHECK ULTIMA V GAME FILES").Done()
 	s.heading.DrawPanelContent(screen, image.Pt(width/10, height/5), width*8/10, etext.AlignCenter)
+	s.fitBodyToPanel(setupBodyPanelWidth(width))
 	s.body.Reset()
 	s.body.AppendLine().WithAlignment(etext.AlignCenter).White(s.validationActivity).WordWrap().Done()
 	s.body.AppendLine().WithAlignment(etext.AlignCenter).
 		White("Your original files will not be changed.").Done()
-	s.body.DrawPanelContent(screen, image.Pt(width/8, height*2/5), width*3/4, etext.AlignCenter)
+	s.body.DrawPanelContent(screen, image.Pt(width/8, height*2/5), setupBodyPanelWidth(width), etext.AlignCenter)
 	s.footer.Reset()
 	widgets.AppendControlHints(s.footer.AppendLine().WithAlignment(etext.AlignCenter), "[Esc] Cancel").Done()
 	s.footer.DrawPanelContent(screen, image.Pt(width/10, height*4/5), width*8/10, etext.AlignCenter)
+}
+
+// setupBodyPanelWidth is the width of the centred text panel under the heading.
+func setupBodyPanelWidth(screenWidth int) int {
+	return screenWidth * 3 / 4
+}
+
+// fitBodyToPanel wraps the body text to the panel it is drawn in, so no line is
+// wider than the panel at any window size.
+func (s *dataSetupScene) fitBodyToPanel(panelWidth int) {
+	s.body.SetMaxCharsPerLine(max(1, s.body.Font.CharsForWidth(panelWidth)))
 }
 
 func (s *dataSetupScene) initializeText() {
@@ -332,13 +344,14 @@ func (s *dataSetupScene) drawSearch(screen *ebiten.Image) {
 	s.heading.Reset()
 	s.heading.AppendLine().WithAlignment(etext.AlignCenter).White("LOCATE ULTIMA V GAME FILES").Done()
 	s.heading.DrawPanelContent(screen, image.Pt(width/10, height/5), width*8/10, etext.AlignCenter)
+	s.fitBodyToPanel(setupBodyPanelWidth(width))
 	s.body.Reset()
 	s.body.AppendLine().WithAlignment(etext.AlignCenter).White("Looking in the usual places...").Done()
 	s.body.AppendLine().WithAlignment(etext.AlignCenter).
 		White("Checking configured folders, GOG and Heroic installations, and your home UltimaV folder").WordWrap().Done()
 	s.body.AppendLine().WithAlignment(etext.AlignCenter).
 		White("Recommended fallback: " + originaldata.RecommendedDirectory(s.host)).WordWrap().Done()
-	s.body.DrawPanelContent(screen, image.Pt(width/8, height*2/5), width*3/4, etext.AlignCenter)
+	s.body.DrawPanelContent(screen, image.Pt(width/8, height*2/5), setupBodyPanelWidth(width), etext.AlignCenter)
 	s.footer.Reset()
 	widgets.AppendControlHints(s.footer.AppendLine().WithAlignment(etext.AlignCenter), "[Esc] Cancel").Done()
 	s.footer.DrawPanelContent(screen, image.Pt(width/10, height*4/5), width*8/10, etext.AlignCenter)

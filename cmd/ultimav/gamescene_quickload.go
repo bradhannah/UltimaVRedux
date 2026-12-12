@@ -130,9 +130,16 @@ type quickLoadQuestion struct {
 	game  *Game
 }
 
+// The prompt is its question, a warning and the answer keys: three lines.
+const (
+	quickLoadPromptLines        = 3
+	quickLoadPromptCharsPerLine = 35
+)
+
 func (g *GameScene) askQuickLoad(game *Game) {
 	dialog := widgets.NewOverlayDialog("Load last save?").AsConfirmation().
-		WithPosition(widgets.PositionMapCenterLower).WithSizing(widgets.SizingCompact).
+		WithPosition(widgets.PositionMapCenterLower).
+		WithSizing(widgets.FixedLinesSizing{Lines: quickLoadPromptLines, CharsPerLine: quickLoadPromptCharsPerLine}).
 		WithExternallyManagedDuration(0).Build()
 	dialog.AppendLineBuilder().Text("Unsaved play is lost.", widgets.DialogControlHintColor).Done()
 	dialog.AppendLineBuilder().Text("[Y]", widgets.DialogControlKeyColor).

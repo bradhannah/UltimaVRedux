@@ -370,3 +370,21 @@ func TestQuickLoadAsksFirstWhenConfirmQuickSaveIsOn(t *testing.T) {
 		})
 	}
 }
+
+// The prompt holds its question, its warning and its answer keys together: the
+// question must not scroll out while the player is asked to answer it.
+func TestQuickLoadPromptShowsQuestionWarningAndAnswersTogether(t *testing.T) {
+	scene, held, _, _ := newRunicReferenceTestScene(t, references.Britain)
+	setQuickSaveConfirmationForTest(scene, true)
+	game, _ := quickLoadGameForTest(scene, &playerSaveTestScene{})
+	held[ebiten.KeyControlLeft], held[ebiten.KeyQ] = true, true
+	require.NoError(t, scene.Update(game))
+	prompt, ok := scene.dialogStack.PeekTopModalDialog().(*quickLoadQuestion)
+	require.True(t, ok)
+	screen := newPresentationRaster(1280, 720)
+	t.Cleanup(screen.Deallocate)
+	prompt.Draw(screen)
+	assert.Contains(t, prompt.GetContentText(), "Load last save?")
+	assert.Contains(t, prompt.GetContentText(), "Unsaved play is lost.")
+	assert.Contains(t, prompt.GetContentText(), "[Y]")
+}

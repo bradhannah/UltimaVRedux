@@ -56,6 +56,49 @@ func TestButtonListModalCustomWidthPreservesMeasuredRowHeight(t *testing.T) {
 	require.InDelta(t, customWidth, modal.ButtonWidthPercent(), 0.0001)
 }
 
+// A row is as wide as its longest label needs. The Escape menu asks for 22% of
+// the screen; "Return to Main Menu" is wider than that at every size and used to
+// wrap inside its row, leaving only its last word drawn.
+func TestButtonListModalRowsWidenToTheLongestLabelAtEverySize(t *testing.T) {
+	const (
+		requested = 0.22
+		longLabel = "Return to Main Menu"
+	)
+	for _, size := range [][2]int{{1280, 720}, {1366, 768}, {1920, 1080}, {2560, 1440}, {3840, 2160}} {
+		t.Run(fmt.Sprintf("%dx%d", size[0], size[1]), func(t *testing.T) {
+			setGuidanceTestResolution(t, size[0], size[1])
+			modal := newTestButtonListModal("Ultima V Redux")
+			modal.SetButtonWidthPercent(requested)
+			modal.AddButton("Save", func() {})
+			modal.AddButton(longLabel, func() {})
+			ensureTestButtonListLayout(modal)
+
+			labelWidth, _ := modal.rowOutput.Font.MeasureString(longLabel)
+			for _, row := range modal.layout.rowRects {
+				assert.GreaterOrEqual(t, row.Dx(), int(labelWidth), "every row is as wide as the longest label")
+				assert.Equal(t, modal.layout.rowRects[0].Dx(), row.Dx())
+			}
+			assert.GreaterOrEqual(t, modal.rowOutput.Font.CharsForWidth(modal.layout.rowRects[0].Dx()),
+				len(longLabel), "the label fits on one line in its row")
+			assert.GreaterOrEqual(t, modal.layout.cardRect.Dx(), modal.layout.rowRects[0].Dx())
+		})
+	}
+}
+
+// Labels that already fit keep the requested row width.
+func TestButtonListModalKeepsRequestedRowWidthWhenLabelsFit(t *testing.T) {
+	const requested = 0.22
+	setGuidanceTestResolution(t, 1920, 1080)
+	modal := newTestButtonListModal("Ultima V Redux")
+	modal.SetButtonWidthPercent(requested)
+	modal.AddButton("Quick Save", func() {})
+	modal.AddButton("Help", func() {})
+	ensureTestButtonListLayout(modal)
+
+	screenWidth, _ := display.GetManager().GetCurrentSize()
+	assert.InDelta(t, requested, float64(modal.layout.rowRects[0].Dx())/float64(screenWidth), 0.001)
+}
+
 func TestButtonListModalDescriptionReservesOnlyWrappedTextHeight(t *testing.T) {
 	modal := newTestButtonListModal("Exit to DOS")
 	modal.SetDescription("Unsaved progress will be lost. Save before leaving Ultima V Redux?")
