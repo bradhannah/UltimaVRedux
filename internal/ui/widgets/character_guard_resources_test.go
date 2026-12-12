@@ -1,7 +1,6 @@
 package widgets
 
 import (
-	"fmt"
 	"image"
 	"math"
 	"strings"
@@ -41,13 +40,6 @@ func guardResourceTestOptions() []CharacterSelectionOption {
 	options[2].Resources.CurrentMP = 0
 	options[5].Resources.CurrentMP, options[5].Resources.MaximumMP = 0, 0
 	options[0].Active = true
-	for index := range options {
-		resources := options[index].Resources
-		options[index].Facts = []CharacterSelectionFact{
-			{Label: "HP", Value: fmt.Sprintf("%d/%d", resources.CurrentHP, resources.MaximumHP)},
-			{Label: "MP", Value: fmt.Sprintf("%d/%d", resources.CurrentMP, resources.MaximumMP)},
-		}
-	}
 
 	return append(options, CharacterSelectionOption{
 		CharacterIndex: -1, PartyPosition: 0, Name: "No One", State: CharacterSelectionAvailable,
@@ -65,7 +57,7 @@ func newGuardResourceTestDialog(options []CharacterSelectionOption, onSelect fun
 
 func guardResourceTestView(dialog *CharacterSelectionDialog) characterRosterDialogView {
 	return characterRosterDialogView{
-		title: dialog.title, rosterTitle: "PARTY", options: dialog.options,
+		title: dialog.title, options: dialog.options,
 		selected: dialog.selected, footer: dialog.footer(),
 	}
 }
@@ -144,12 +136,8 @@ func TestGuardResourcesMeasuredLayoutAllRowsAtEveryResolution(t *testing.T) {
 				}
 				shell.appendGuardDetail(option)
 				require.LessOrEqual(t, shell.detailOutput.GetPanelContentLineCount(), shell.detailOutput.GetLineCapacity(layout.detailBodyRect.Dy()))
-				wantDetail := ""
-				for _, fact := range option.Facts {
-					wantDetail += fact.Label + ": " + fact.Value + " "
-				}
-				wantDetail += strings.Join(option.Details, " ")
-				require.Equal(t, strings.Fields(wantDetail), strings.Fields(shell.detailOutput.GetOutputStr(false)))
+				require.Equal(t, strings.Fields(strings.Join(option.Details, " ")),
+					strings.Fields(shell.detailOutput.GetOutputStr(false)), "the table row already gives HP and MP")
 			}
 			shell.appendGuardFooter(dialog.footer(), layout.footerRect.Inset(layout.padding).Dx())
 			require.Equal(t, guardResourceFooterLines, shell.footerOutput.GetPanelContentLineCount())

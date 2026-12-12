@@ -218,7 +218,7 @@ func TestAtlasVisibleTextUsesGlyphsPresentInActualFont(t *testing.T) {
 			view.Filters.Places = category
 			dialog.Refresh(dossier)
 			dialog.Draw(screen)
-			for _, output := range []*text.Output{dialog.header, dialog.zoom, dialog.footer, dialog.details, dialog.panelHeader, dialog.position, dialog.tabText} {
+			for _, output := range []*text.Output{dialog.header, dialog.zoom, dialog.footer, dialog.details, dialog.position, dialog.tabText} {
 				for _, r := range output.GetOutputStr(false) {
 					if r == '\n' {
 						continue

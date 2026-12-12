@@ -866,11 +866,7 @@ func (d *ItemSelectionDialog) drawDetailHeader(screen *ebiten.Image, item game_s
 	textRect := image.Rect(textStart, header.Min.Y, header.Max.X, header.Max.Y)
 	d.itemOutput.SetMaxCharsPerLine(max(1, d.font.CharsForWidth(max(1, textRect.Dx()))))
 	d.itemOutput.Reset()
-	d.itemOutput.AppendLine().Text(item.FullName, DialogHeaderColor).WordWrap().Done()
-	d.itemOutput.AppendLine().
-		Text("Qty: ", DialogLabelColor).
-		Textf("%d", DialogValueColor, item.Quantity).
-		Done()
+	d.itemOutput.AppendLine().Text(itemQuantityTitle(item.FullName, item.Quantity), DialogHeaderColor).WordWrap().Done()
 	d.itemOutput.DrawPanelContent(screen, textRect.Min, max(1, textRect.Dx()), etext.AlignStart)
 }
 

@@ -769,8 +769,10 @@ func (d *ShipShopDialog) populateManifest() {
 		d.manifestOutput.AppendLine().Text("PREVIEW", DialogStatusWarningColor).Done()
 	}
 	d.manifestOutput.AppendLine().LightGray("Harbour: ").White(d.state.Travel.HarbourName).Done()
-	d.manifestOutput.AppendLine().LightGray("Berth: ").White(shipBerthLabel(d.state.Berth)).Done()
-	d.manifestOutput.AppendLine().LightGray("Vessel: ").White(shipBerthVehicleLabel(d.state.Berth)).Done()
+	if d.state.Berth.State != game_state.ShipBerthEmpty {
+		d.manifestOutput.AppendLine().LightGray("Berth: ").White(shipBerthLabel(d.state.Berth)).Done()
+		d.manifestOutput.AppendLine().LightGray("Vessel: ").White(shipBerthVehicleLabel(d.state.Berth)).Done()
+	}
 	if d.state.Berth.VehicleType == references.FrigateVehicle {
 		d.manifestOutput.AppendLine().LightGray("Skiffs aboard: ").Cyanf(
 			"%d/%d", d.state.Berth.SkiffCount, game_state.ShipShopMaximumSkiffs,
@@ -779,12 +781,13 @@ func (d *ShipShopDialog) populateManifest() {
 	frigateAtBerth := quote.VehicleType == references.FrigateVehicle && shipBerthHasFrigate(d.state.Berth)
 	if !frigateAtBerth {
 		d.manifestOutput.AppendLine().LightGray("Action: ").Yellow(shipActionLabel(quote.Action)).Done()
-		consequence := shipQuoteConsequence(quote, d.state.Travel.HarbourName)
-		color := DialogValueColor
-		if quote.BlockReason.IsBlocked() {
-			color = DialogStatusWarningColor
+		if consequence := shipQuoteConsequence(quote); consequence != "" {
+			color := DialogValueColor
+			if quote.BlockReason.IsBlocked() {
+				color = DialogStatusWarningColor
+			}
+			d.manifestOutput.AppendLine().Text(consequence, color).WordWrap().Done()
 		}
-		d.manifestOutput.AppendLine().Text(consequence, color).WordWrap().Done()
 	}
 	escort := fmt.Sprintf("Escort unavailable - %d minutes", d.state.Travel.TimeCostMinutes)
 	escortColor := DialogEmptyColor
@@ -823,14 +826,9 @@ func (d *ShipShopDialog) footerGuidance() string {
 }
 
 func shipShopActiveFooterGuidance(phase ShipShopDialogPhase) string {
-	if phase == ShipShopAwaitingPurchaseApproval {
-		return "Confirm or cancel the purchase."
-	}
-	if phase == ShipShopAwaitingPurchaseResult {
+	if phase == ShipShopAwaitingPurchaseApproval || phase == ShipShopAwaitingPurchaseResult ||
+		phase == ShipShopAwaitingTravelApproval {
 		return ""
-	}
-	if phase == ShipShopAwaitingTravelApproval {
-		return "Confirm or cancel the escort."
 	}
 	if phase == ShipShopAwaitingTravelResult {
 		return "Preparing harbour escort"
@@ -924,9 +922,6 @@ func shipBerthVehicleLabel(berth game_state.ShipBerthReview) string {
 	if berth.State == game_state.ShipBerthObstructed {
 		return "Something blocks the berth!"
 	}
-	if berth.State == game_state.ShipBerthEmpty {
-		return "None"
-	}
 
 	return shipVehicleName(berth.VehicleType)
 }
@@ -944,13 +939,15 @@ func shipActionLabel(action game_state.ShipPurchaseAction) string {
 	}
 }
 
-func shipQuoteConsequence(quote game_state.ShipPurchaseQuote, harbourName string) string {
+// shipQuoteConsequence explains what the action will do; a new frigate is already
+// described by its card and the harbour line, so it adds nothing.
+func shipQuoteConsequence(quote game_state.ShipPurchaseQuote) string {
 	if quote.BlockReason.IsBlocked() {
 		return shipBlockConsequence(quote)
 	}
 	switch quote.Action {
 	case game_state.ShipPurchaseCreateFrigate:
-		return fmt.Sprintf("Includes %d skiffs; arrival at %s.", shipShopFrigateSkiffs, harbourName)
+		return ""
 	case game_state.ShipPurchaseCreateStandaloneSkiff:
 		return "One standalone skiff will arrive at this harbour."
 	case game_state.ShipPurchaseLoadSkiff:

@@ -64,7 +64,7 @@ func TestSaveSlotBrowserConnectedGeometryAtSupportedSizes(t *testing.T) {
 				views[i].Description = strings.Repeat("Checkpoint ", 7)
 			}
 			views[3].Newest = true
-			views[0].Problem = strings.Repeat("Damaged data. ", 30)
+			views[0].Problem = strings.Repeat("Damaged data. ", 120)
 			b := newTestSaveSlotBrowser(newWidgetTestKeyboard(0), views, SaveSlotBrowserConfig{
 				Title: "Select Save Game", PrimaryActionLabel: "Import",
 				NewestLegend: "* Newest save for this playthrough",
@@ -90,7 +90,8 @@ func TestSaveSlotBrowserConnectedGeometryAtSupportedSizes(t *testing.T) {
 			}
 			require.NotContains(t, b.footerOutput.GetOutputStr(false), "Page Up")
 			require.Contains(t, b.footerOutput.GetOutputStr(false), "[Space] Details")
-			require.Contains(t, strings.Join(strings.Fields(b.detailOutput.GetOutputStr(false)), " "), strings.TrimSpace(views[0].Description))
+			require.Contains(t, strings.Join(strings.Fields(b.detailOutput.GetOutputStr(false)), " "),
+				strings.TrimSpace(views[0].Description), "a description the row had to cut is given whole")
 			require.True(t, b.showDescriptions, "measured eight-row layout fits row descriptions at supported sizes")
 			// Geometry covers every preset; pixels cover fractional and dense scaling.
 			if size.X != 1366 && size.X != 2560 {
@@ -243,4 +244,69 @@ func renderedNontransparentBounds(screen *ebiten.Image, region image.Rectangle) 
 		}
 	}
 	return bounds
+}
+
+func TestSaveSlotBrowserDetailsOmitWhatTheRowAlreadyShows(t *testing.T) {
+	setResponsiveDialogTestResolution(t, 1920, 1080)
+	longNote := strings.TrimSpace(strings.Repeat("Before the long road down into Destard. ", 3))
+	require.Greater(t, len(longNote), SaveSlotRowDescriptionMaxRunes)
+	views := []SaveSlotView{
+		{ID: "slot-01", Label: "Slot 1", Status: "Ready", RowSummary: "Brad", HasSave: true, Description: "Before Destard",
+			Details: []SaveSlotDetail{{Label: "Location", Value: "Britain, main"}}},
+		{ID: "slot-02", Label: "Slot 2", Status: "Empty"},
+		{ID: "slot-03", Label: "Slot 3", Status: "Corrupt", HasSave: true, Problem: "This save cannot be loaded."},
+		{ID: "slot-04", Label: "Slot 4", Status: "Ready", RowSummary: "Brad", HasSave: true, Description: longNote},
+	}
+	for index, want := range []struct{ present, absent []string }{
+		{present: []string{"Location: Britain, main"}, absent: []string{"Slot 1", "Before Destard", "Status", "Ready"}},
+		{absent: []string{"Slot 2", "Status", "Empty"}},
+		{present: []string{"Status: Corrupt", "Problem: This save cannot be loaded."}, absent: []string{"Slot 3"}},
+		// A note from an earlier save is longer than its row, so only here is it whole.
+		{present: []string{longNote}, absent: []string{"Slot 4", "Status", "Ready"}},
+	} {
+		browser := newTestSaveSlotBrowser(newWidgetTestKeyboard(0), views, SaveSlotBrowserConfig{
+			InitialSelectionID: views[index].ID,
+		})
+		require.True(t, browser.showDescriptions)
+		detail := strings.Join(strings.Fields(browser.detailOutput.GetOutputStr(false)), " ")
+		for _, present := range want.present {
+			require.Contains(t, detail, present)
+		}
+		for _, absent := range want.absent {
+			require.NotContains(t, detail, absent)
+		}
+	}
+}
+
+func TestSaveSlotBrowserDetailsRestateTheRowForListsThatAsk(t *testing.T) {
+	setResponsiveDialogTestResolution(t, 1920, 1080)
+	views := []SaveSlotView{
+		{ID: "gog", Label: "GOG installation", Status: "All game files found", HasSave: true, PrimaryEnabled: true,
+			Description: "Found beside the launcher", Details: []SaveSlotDetail{{Label: "Folder", Value: "/games/u5"}}},
+		{ID: "root", Label: "Recommended personal folder", Status: "Searched here", RowSummary: "recommended"},
+	}
+	for index, present := range [][]string{
+		{"GOG installation", "Found beside the launcher", "Status: All game files found", "Folder: /games/u5"},
+		{"Recommended personal folder", "Status: Searched here"},
+	} {
+		browser := newTestSaveSlotBrowser(newWidgetTestKeyboard(0), views, SaveSlotBrowserConfig{
+			InitialSelectionID: views[index].ID, DetailsRestateRow: true,
+		})
+		require.True(t, browser.showDescriptions)
+		detail := strings.Join(strings.Fields(browser.detailOutput.GetOutputStr(false)), " ")
+		for _, text := range present {
+			require.Contains(t, detail, text)
+		}
+	}
+}
+
+func TestSaveSlotBrowserNewestLegendNeedsAMarkedRow(t *testing.T) {
+	setResponsiveDialogTestResolution(t, 1920, 1080)
+	const legend = "* Newest save overall"
+	views := makeSaveSlotViews(3)
+	unmarked := newTestSaveSlotBrowser(newWidgetTestKeyboard(0), views, SaveSlotBrowserConfig{NewestLegend: legend})
+	require.NotContains(t, unmarked.footerOutput.GetOutputStr(false), legend)
+	views[1].Newest = true
+	marked := newTestSaveSlotBrowser(newWidgetTestKeyboard(0), views, SaveSlotBrowserConfig{NewestLegend: legend})
+	require.Contains(t, marked.footerOutput.GetOutputStr(false), legend)
 }

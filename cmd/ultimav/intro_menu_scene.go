@@ -984,6 +984,7 @@ func (m *IntroMenuScene) openPlayerSaveBrowserWithState(
 		PrimaryActionLabel:       action,
 		CancelActionLabel:        "",
 		ReviewLabel:              "",
+		DetailsRestateRow:        false,
 		InitialSelectionID:       model.initialSelectionID,
 		NewestLegend:             model.newestLegend,
 		RequireExplicitSelection: model.requireExplicitSelection,

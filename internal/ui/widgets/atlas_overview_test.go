@@ -22,7 +22,11 @@ func TestAtlasOverviewRowsNavigationRefreshAndReopen(t *testing.T) {
 		view.Filters.Places = filter
 		view.Overview = false
 		dialog.Refresh(dossier)
-		require.Equal(t, len(dialog.entries)+1, dialog.presentationRowCount())
+		if len(dialog.entries) == 0 {
+			require.Zero(t, dialog.presentationRowCount(), "an empty tab offers no All row")
+		} else {
+			require.Equal(t, len(dialog.entries)+1, dialog.presentationRowCount())
+		}
 		for range len(dialog.entries) + 1 {
 			dialog.navigate(ebiten.KeyDown)
 		}
@@ -81,38 +85,26 @@ func TestAtlasOverviewEveryAuthorizedVisibleNameWithStableCrowding(t *testing.T)
 	require.Equal(t, 24, dialog.mappedCount())
 }
 
-func TestAtlasCoordinateBadgeColumnAndOverviewResponsiveLayout(t *testing.T) {
+func TestAtlasOverviewResponsiveLayoutAndAllRowWording(t *testing.T) {
 	for _, size := range config.SupportedWindowResolutions() {
 		setQuestJournalTestResolution(t, size.X, size.Y)
 		view := NewAtlasViewState()
 		view.Filters.Places = journal.AtlasTownes
 		dialog := NewAtlasDialog(atlasCleanupDossier(), nil, newWidgetTestKeyboard(0), &view, func() {})
-		rect := image.Rect(dialog.listRect.Min.X, dialog.listRect.Min.Y, dialog.listRect.Max.X, dialog.listRect.Min.Y+dialog.directoryRowHeight())
-		screen := ebiten.NewImageWithOptions(rect, nil)
-		for _, selected := range []bool{false, true} {
-			screen.Clear()
-			dialog.drawPlaceRow(screen, rect, dialog.entries[0], selected)
-			cell := dialog.atlasSymbolCell()
-			badgeRect := image.Rect(rect.Max.X-cell-8, rect.Min.Y, rect.Max.X, rect.Max.Y)
-			with := atlasMarkerPixels(atlasSubImage(screen, badgeRect))
-			screen.Clear()
-			entry := dialog.entries[0]
-			entry.Survey = journal.SurveyedLocation{}
-			dialog.drawPlaceRow(screen, rect, entry, selected)
-			without := atlasMarkerPixels(atlasSubImage(screen, badgeRect))
-			require.NotEqual(t, with.Pix, without.Pix, "badge must be visible at a fixed reserved column")
-		}
 		before := dialog.mapRect
 		dialog.view.Overview = true
 		dialog.refilter()
-		dialog.preparePlacesHeading()
 		dialog.buildFooter()
 		require.Equal(t, before, dialog.mapRect)
 		require.Equal(t, 2, dialog.footer.GetPanelContentLineCount())
 		require.NotContains(t, dialog.footer.GetOutputStr(false), "Enter Show")
-		require.Contains(t, dialog.panelHeader.GetOutputStr(false), "3 total, 2 mapped")
-		require.LessOrEqual(t, dialog.placesHeaderRect.Max.Y, dialog.listRect.Min.Y)
+		require.Equal(t, dialog.mapRect.Min.Y, dialog.listRect.Min.Y, "the list starts at the top of its pane")
 		require.LessOrEqual(t, dialog.detailRect.Max.Y, dialog.positionRect.Min.Y)
+		screen := ebiten.NewImage(size.X, size.Y)
+		rect := image.Rect(dialog.listRect.Min.X, dialog.listRect.Min.Y, dialog.listRect.Max.X,
+			dialog.listRect.Min.Y+dialog.directoryRowHeight())
+		dialog.drawOverviewRow(screen, rect, false)
+		require.Equal(t, "  All settlements", dialog.row.GetOutputStr(false), "the row names what Enter shows")
 		screen.Deallocate()
 	}
 }
@@ -158,4 +150,54 @@ func TestAtlasSuppliedDecorationCannotBecomeNamedSelection(t *testing.T) {
 		require.Len(t, dialog.mapCallouts(), 1)
 		screen.Deallocate()
 	}
+}
+
+// The list pane gives no counts or hints about places not yet found; the pane
+// under the list speaks only when something is missing.
+func TestAtlasListPaneSaysOnlyWhatIsMissing(t *testing.T) {
+	setQuestJournalTestResolution(t, 1280, 720)
+	view := NewAtlasViewState()
+	view.Filters.Places = journal.AtlasTownes
+	dossier := atlasCleanupDossier()
+	dialog := NewAtlasDialog(dossier, nil, newWidgetTestKeyboard(0), &view, func() {})
+	require.Equal(t, [][2]string{{"", "1 place has no coordinates."}}, dialog.overviewFields())
+	dossier.Entries = dossier.Entries[:2]
+	dialog.Refresh(dossier)
+	require.Empty(t, dialog.overviewFields(), "everything mapped and labelled: nothing to say")
+
+	view.Filters.Places = journal.AtlasDungeonPlaces
+	dialog.Refresh(dossier)
+	require.Zero(t, dialog.presentationRowCount(), "an empty tab offers no All row")
+	require.Equal(t, [][2]string{{"", "No known places in this category."}}, dialog.detailFields())
+}
+
+func TestAtlasDetailsShowOnlyDescriptionAndCoordinates(t *testing.T) {
+	setQuestJournalTestResolution(t, 1280, 720)
+	view := NewAtlasViewState()
+	where := journal.SiteLocation{X: 19, Y: 29}
+	dossier := journal.AtlasDossier{Entries: []journal.AtlasEntry{
+		{Key: "frigate-1", Name: "Frigate 1", Kind: "frigate", Category: journal.AtlasVessels,
+			Vessel: journal.AtlasVesselPosition{ID: 1, Position: where}},
+		{Key: "skiff-2", Name: "Skiff 2", Kind: "skiff", Category: journal.AtlasVessels,
+			Vessel: journal.AtlasVesselPosition{ID: 2, Position: where}},
+		{Key: "britain", Name: "Britain", Kind: "towne", Category: journal.AtlasSettlements,
+			Charted: true, Discovered: true, Survey: atlasMeasuredSite(81, 106)},
+		{Key: journal.AtlasNoteKey(7), Name: "Landing", Kind: "note", Category: journal.AtlasNotes,
+			Note: journal.AtlasNoteRecord{ID: 7, Label: "Landing", Position: where}},
+	}}
+	dialog := NewAtlasDialog(dossier, nil, newWidgetTestKeyboard(0), &view, func() {})
+	coordinates := [2]string{atlasCoordinatesLabel, atlasCoordinates(where)}
+	fieldsOf := func(key string) [][2]string {
+		for index, entry := range dialog.entries {
+			if entry.Key == key {
+				dialog.selection = index
+			}
+		}
+		return dialog.detailFields()
+	}
+	require.Equal(t, [][2]string{{"Type", "Frigate"}, coordinates}, fieldsOf("frigate-1"))
+	require.Equal(t, [][2]string{{"Type", "Skiff"}, coordinates}, fieldsOf("skiff-2"))
+	require.Equal(t, [][2]string{{atlasCoordinatesLabel, atlasCoordinates(journal.SiteLocation{X: 81, Y: 106})}},
+		fieldsOf("britain"))
+	require.Equal(t, [][2]string{coordinates}, fieldsOf(journal.AtlasNoteKey(7)))
 }

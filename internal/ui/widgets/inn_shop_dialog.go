@@ -1049,7 +1049,6 @@ func (d *InnShopDialog) populateDetailOutput() {
 
 func (d *InnShopDialog) populateRestDetail() {
 	quote := d.state.Rest
-	d.detailOutput.AppendLine().Text("REST", DialogHeaderColor).Done()
 	d.detailOutput.AppendLine().LightGray("Nightly charge: ").Yellowf("%d gold", quote.Charge).Done()
 	if !quote.Affordable {
 		d.detailOutput.AppendLine().Textf(
@@ -1058,7 +1057,7 @@ func (d *InnShopDialog) populateRestDetail() {
 		).WordWrap().Done()
 	}
 	d.detailOutput.AppendLine().LightGray("Wake: ").LightCyan(innWakeText(quote)).Done()
-	d.detailOutput.AppendLine().White("Living party members fully recover HP and class MP.").Done()
+	d.detailOutput.AppendLine().White("Living party members fully recover HP and MP.").Done()
 	d.appendPoisonWarnings(quote.MemberProjections)
 	if quote.BlockReason != game_state.InnRestBlockNone {
 		d.detailOutput.AppendLine().Text(innRestBlockedText(quote.BlockReason), DialogStatusWarningColor).
@@ -1076,8 +1075,6 @@ func (d *InnShopDialog) populateLeaveDetail() {
 		return
 	}
 	row := d.state.LeaveRows[d.selectedLeave]
-	d.detailOutput.AppendLine().Text("LEAVE: "+row.Identity.Name, DialogHeaderColor).Done()
-	d.detailOutput.AppendLine().LightGray("Status: ").White(innStatusName(row.Status)).Done()
 	d.detailOutput.AppendLine().LightGreen("No charge today.").Done()
 	if rate, ok := trustedInnMonthlyRate(d.state); ok {
 		d.detailOutput.AppendLine().LightGray("Rate: ").Yellowf("%d gold", rate).
@@ -1107,11 +1104,7 @@ func (d *InnShopDialog) populatePickupDetail() {
 		return
 	}
 	row := d.state.GuestRows[d.selectedPickup]
-	d.detailOutput.AppendLine().Text("PICK UP: "+row.Identity.Name, DialogHeaderColor).Done()
-	d.detailOutput.AppendLine().LightGray("Status: ").White(innStatusName(row.Status)).Done()
-	d.detailOutput.AppendLine().LightGray("Months stayed / to pay for: ").Whitef(
-		"%d / %d", row.MonthsAtInn, row.BilledMonths,
-	).Done()
+	d.detailOutput.AppendLine().LightGray("Months to pay for: ").Whitef("%d", row.BilledMonths).Done()
 	if innHasWarning(row.Warnings, game_state.InnWarningMinimumMonthCharge) {
 		d.detailOutput.AppendLine().Text("Minimum charge is one month.", DialogLabelColor).Done()
 	}
@@ -1196,7 +1189,7 @@ func (d *InnShopDialog) footerGuidance() string {
 
 		return pages + "[Up/Down] Select   [Enter] Review   [Esc] Leave the inn"
 	case InnShopAwaitingApproval:
-		return "Confirm or cancel."
+		return ""
 	case InnShopAwaitingResult:
 		return ""
 	case InnShopSessionError:
@@ -1621,7 +1614,7 @@ func innWakeText(quote game_state.InnRestQuote) string {
 	wake := quote.DateTimeAfter
 
 	return fmt.Sprintf(
-		"%s on %s, in the next qualifying 6 o'clock hour.",
+		"%s on %s.",
 		strings.TrimSpace(wake.GetTimeAsString()),
 		wake.GetDateAsString(),
 	)

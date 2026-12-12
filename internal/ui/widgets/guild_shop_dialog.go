@@ -579,7 +579,7 @@ func (d *GuildShopDialog) footerGuidance() string {
 	case GuildShopBrowse:
 		return "[Up/Down] Select   [Enter] Buy   [Esc] Leave"
 	case GuildShopAwaitingQuantity:
-		return "Choose purchase quantity"
+		return ""
 	case GuildShopAwaitingResult:
 		return ""
 	case GuildShopError:

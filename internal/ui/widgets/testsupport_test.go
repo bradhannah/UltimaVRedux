@@ -43,13 +43,6 @@ func (d *ArmsShopDialog) GetDetailBounds() image.Rectangle {
 	return d.detailBounds
 }
 
-// GetSortBounds returns the sort status region below the table frame.
-func (d *ArmsShopDialog) GetSortBounds() image.Rectangle {
-	d.ensureLayout()
-
-	return d.sortBounds
-}
-
 // GetBodyText returns the current finalized prose and projections.
 func (d *ArmsTradeDialog) GetBodyText() string {
 	return outputText(d.window.body)

@@ -34,7 +34,7 @@ label. `WindDisplay.DrawLabel` measures and rebuilds its Output/chrome when the
 label or layout changes.
 
 First-person dungeon exploration uses the same inward-pointing blue/white
-bookends around `L <level>` in the upper frame band and `Dir: <cardinal>` in the
+bookends around `Level <level>` in the upper frame band and `Dir: <cardinal>` in the
 lower band. Each complete label is centred on the rasterized map frame with an
 opaque black backing and scaled clearance around its `text.Output` text. Level
 numbering remains one-based; the four facing names retain their existing meaning.

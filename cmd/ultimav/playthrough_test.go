@@ -304,11 +304,11 @@ func TestManualDescriptionNestedRetryRemovesAllDialogsAndDoesNotAdvanceGameplay(
 func TestSaveLocationAndLocalTimePresentation(t *testing.T) {
 	if zone := os.Getenv(saveTimeFixtureEnvironment); zone != "" {
 		if zone == "named" {
-			assert.Equal(t, "Sep 6, 2026, 6:00 PM PDT", playerSaveLocalTime(time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)))
-			assert.Equal(t, "Mar 8, 2026, 1:59 AM PST", playerSaveLocalTime(time.Date(2026, 3, 8, 9, 59, 0, 0, time.UTC)))
-			assert.Equal(t, "Mar 8, 2026, 3:00 AM PDT", playerSaveLocalTime(time.Date(2026, 3, 8, 10, 0, 0, 0, time.UTC)))
+			assert.Equal(t, "Sep 6, 2026, 6:00 PM", playerSaveLocalTime(time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)))
+			assert.Equal(t, "Mar 8, 2026, 1:59 AM", playerSaveLocalTime(time.Date(2026, 3, 8, 9, 59, 0, 0, time.UTC)))
+			assert.Equal(t, "Mar 8, 2026, 3:00 AM", playerSaveLocalTime(time.Date(2026, 3, 8, 10, 0, 0, 0, time.UTC)))
 		} else {
-			assert.Contains(t, playerSaveLocalTime(time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)), "+0530")
+			assert.Equal(t, "Sep 7, 2026, 6:30 AM", playerSaveLocalTime(time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)))
 		}
 		return
 	}

@@ -52,15 +52,15 @@ func TestCharacterTextRetainsUnchangedRowsAndRefreshesVisibleValues(t *testing.T
 		wantColor           color.Color
 		wantLeft, wantRight string
 	}{
-		{"HP", func() { character.SetHp(50) }, color.White, "50/100HP", "Good"},
-		{"max HP", func() { character.SetMaxHp(200) }, color.White, "50/200HP", "Good"},
+		{"HP", func() { character.SetHp(50) }, color.White, "50/100HP", "30MP"},
+		{"max HP", func() { character.SetMaxHp(200) }, color.White, "50/200HP", "30MP"},
 		{"MP", func() { character.SetMp(17) }, color.White, "50/200HP", "17MP"},
 		{"name", func() { copy(character.Name[:], "New") }, color.White, "New", "17MP"},
 		{"sleep", func() { character.SetStatus(party_state.Sleep) }, statusColors[party_state.Sleep], "New", "Sleep"},
 		{"poison", func() { character.SetStatus(party_state.Poisoned) }, statusColors[party_state.Poisoned], "New", "Pois."},
-		{"good again", func() { character.SetStatus(party_state.Good) }, color.White, "New", "Good"},
-		{"selection dimming", func() {}, ucolor.From(color.White).Intensity(inactivePlayerIntensity).RGBA(), "New", "Good"},
-		{"selection reset", func() {}, color.White, "New", "Good"},
+		{"good again", func() { character.SetStatus(party_state.Good) }, color.White, "New", "17MP"},
+		{"selection dimming", func() {}, ucolor.From(color.White).Intensity(inactivePlayerIntensity).RGBA(), "New", "17MP"},
+		{"selection reset", func() {}, color.White, "New", "17MP"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			before := row.builds
@@ -71,6 +71,7 @@ func TestCharacterTextRetainsUnchangedRowsAndRefreshesVisibleValues(t *testing.T
 			require.Equal(t, before+1, row.builds)
 			require.Contains(t, row.left.GetOutputStr(false), test.wantLeft)
 			require.Contains(t, row.right.GetOutputStr(false), test.wantRight)
+			require.NotContains(t, row.right.GetOutputStr(false), "Good")
 			_, hasColor := row.left.FirstPanelLineWithColor(0, 2, test.wantColor)
 			require.True(t, hasColor, "the rebuilt row must use the new colour")
 			require.Same(t, left, row.left)
@@ -135,7 +136,7 @@ func TestCharacterSummaryRenderingMatchesOriginalPortraitAndTextBaseline(t *test
 			for active := range 6 {
 				expected.Clear()
 				var portraits []image.Rectangle
-				for index, label := range []string{"Good", "Pois.", "Sleep", "Charmed", "Dead", "Good"} {
+				for index, label := range []string{"", "Pois.", "Sleep", "Charmed", "Dead", ""} {
 					character := party.GetCharacter(index)
 					statusColor := []color.Color{nil, ucolor.EGAGreen, ucolor.EGAMagenta, ucolor.EGABlue, ucolor.EGARed, nil}[index]
 					portrait := sheet.GetSprite(character.GetKeySpriteIndex())

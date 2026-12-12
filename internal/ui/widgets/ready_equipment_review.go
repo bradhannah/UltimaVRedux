@@ -47,10 +47,16 @@ func (d *ReadyEquipmentDialog) defaultComparisonHand(equipment references.Equipm
 	return equipment.GetSlotType()
 }
 
+// readyHandChoiceApplies reports whether H can move the selected item to the other
+// hand: only a one-handed weapon or shield that is not already readied has a choice.
+func readyHandChoiceApplies(item *availableEquipment) bool {
+	return item != nil && !item.Equipped && !item.Equipment.IsTwoHanded() &&
+		(item.Equipment.IsWeapon() || item.Equipment.IsShield())
+}
+
 func (d *ReadyEquipmentDialog) switchComparisonHand() {
 	item := d.getSelectedItem()
-	if item == nil || item.Equipped || item.Equipment.IsTwoHanded() ||
-		(!item.Equipment.IsWeapon() && !item.Equipment.IsShield()) {
+	if !readyHandChoiceApplies(item) {
 		return
 	}
 	d.targetHand = references.SlotWeapon
@@ -61,19 +67,36 @@ func (d *ReadyEquipmentDialog) switchComparisonHand() {
 	d.warningMessage = ""
 }
 
+func (d *ReadyEquipmentDialog) appendEquippedPlacement(item *availableEquipment) {
+	for slot := references.SlotHelm; slot <= references.SlotAmulet; slot++ {
+		if d.getSelectedCharacter().GetEquippedItem(slot) != item.Equipment {
+			continue
+		}
+		placement := slot.DisplayName()
+		if item.Equipment.IsTwoHanded() {
+			placement = readyBothHands
+		}
+		d.detailOutput.AppendLine().Text("Equipped: ", DialogLabelColor).
+			Text(placement, DialogValueColor).WordWrap().Done()
+	}
+}
+
+// appendSlotLine names where an item goes unless a Replaces line already names it.
+func (d *ReadyEquipmentDialog) appendSlotLine(item *availableEquipment) {
+	preview := item.Preview
+	slot, named := preview.Slot.DisplayName(), preview.Removes(preview.Slot)
+	if item.Equipment.IsTwoHanded() {
+		slot = readyBothHands
+		named = preview.Removes(references.SlotWeapon) && preview.Removes(references.SlotShield)
+	}
+	if !named {
+		d.detailOutput.AppendLine().Text("Slot: ", DialogLabelColor).Text(slot, DialogValueColor).WordWrap().Done()
+	}
+}
+
 func (d *ReadyEquipmentDialog) appendReplacementTargets(item *availableEquipment) {
 	if item.Equipped {
-		for slot := references.SlotHelm; slot <= references.SlotAmulet; slot++ {
-			if d.getSelectedCharacter().GetEquippedItem(slot) != item.Equipment {
-				continue
-			}
-			placement := slot.DisplayName()
-			if item.Equipment.IsTwoHanded() {
-				placement = readyBothHands
-			}
-			d.detailOutput.AppendLine().Text("Equipped: ", DialogLabelColor).
-				Text(placement, DialogValueColor).WordWrap().Done()
-		}
+		d.appendEquippedPlacement(item)
 
 		return
 	}
@@ -87,11 +110,7 @@ func (d *ReadyEquipmentDialog) appendReplacementTargets(item *availableEquipment
 				Text(preview.Before[slot].String()+" - "+slot.DisplayName(), DialogValueColor).WordWrap().Done()
 		}
 	}
-	affected := preview.Slot.DisplayName()
-	if item.Equipment.IsTwoHanded() {
-		affected = readyBothHands
-	}
-	d.detailOutput.AppendLine().Text("Affects: ", DialogLabelColor).Text(affected, DialogValueColor).WordWrap().Done()
+	d.appendSlotLine(item)
 	if item.Equipment.IsWeapon() || item.Equipment.IsShield() {
 		for _, slot := range []references.EquipmentSlot{references.SlotWeapon, references.SlotShield} {
 			if slot != preview.Slot && preview.After[slot] != references.NoEquipment && !preview.Removes(slot) {
@@ -133,9 +152,11 @@ func (d *ReadyEquipmentDialog) appendComparisonRating(label string, value, delta
 	if value == 0 && delta == 0 {
 		return
 	}
-	deltaColor := d.deltaColor(delta)
-	d.detailOutput.AppendLine().Text(label+": ", DialogLabelColor).
-		Textf("%d ", DialogValueColor, value).Text(d.formatDelta(delta), deltaColor).WordWrap().Done()
+	line := d.detailOutput.AppendLine().Text(label+": ", DialogLabelColor).Textf("%d", DialogValueColor, value)
+	if delta != 0 {
+		line.Text(" ", DialogValueColor).Text(d.formatDelta(delta), d.deltaColor(delta))
+	}
+	line.WordWrap().Done()
 }
 
 func (d *ReadyEquipmentDialog) submitTransaction(transaction game_state.ReadyEquipmentTransaction) {

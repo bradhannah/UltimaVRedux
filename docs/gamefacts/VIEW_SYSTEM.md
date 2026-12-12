@@ -222,11 +222,11 @@ map before journal, with styled hints and History. Readers/load do not replay th
 **Redux:** Unverified
 
 These are current Redux facilities, not a reconstructed original atlas interface.
-Specific categories have an All mapped overview of authorized entries; All has
-no synthetic row. Counts/badges/labels share point authority. Vessels registers
-boats used with a carried Sextant, without pre-ownership backfill, and projects
-currently parked surface vessels. My Notes captures an eligible fix and user text
-through core-validated drafts.
+Specific categories with entries have an overview of their mapped authorized
+entries; All has no synthetic row. The overview and map labels share point
+authority. Vessels registers boats used with a carried Sextant, without
+pre-ownership backfill, and projects currently parked surface vessels. My Notes
+captures an eligible fix and user text through core-validated drafts.
 
 Exact Ctrl-N from safe surface-overworld primary input opens the atlas and existing
 note editor at the current fix, independent of camera. Existing notes are edited,

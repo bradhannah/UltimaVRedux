@@ -255,3 +255,18 @@ func alphaAt(screen *ebiten.Image, point image.Point) uint32 {
 
 	return alpha
 }
+
+func TestQuestJournalListPageHintShownOnlyWhenListOutgrowsScreen(t *testing.T) {
+	setQuestJournalTestResolution(t, 1920, 1080)
+	dossier := testQuestJournalDossier()
+	short := NewQuestJournalDialog(dossier, testQuestJournalConfig(newWidgetTestKeyboard(0)))
+	require.NotContains(t, short.footerGuidance(), "List page")
+	require.Contains(t, short.footerGuidance(), "[Up/Down] Select")
+
+	for range 200 {
+		dossier.Chronicle = append(dossier.Chronicle, game_state.QuestJournalChronicleEntry{DisplayName: "Another entry"})
+	}
+	long := NewQuestJournalDialog(dossier, testQuestJournalConfig(newWidgetTestKeyboard(0)))
+	require.Greater(t, long.currentItemCount(), long.visibleRows(long.listContentRect()))
+	require.Contains(t, long.footerGuidance(), "[Shift+Up/Down] List page")
+}

@@ -294,3 +294,60 @@ func TestReadyBudgetDoesNotHideDifferentRefusalWhenAlsoOverStrength(t *testing.T
 	require.NotContains(t, status, "Too heavy")
 	require.NotContains(t, content, "ammunition")
 }
+
+func TestReadySlotLineAppearsOnlyWhenNoReplacesLineNamesIt(t *testing.T) {
+	state, dialog, _ := newReadyReviewFixture(t)
+	state.PartyState.Inventory.Equipment.Set(references.ScaleMail, 1)
+	dialog.updateAvailableItems()
+	detail := func(equipment references.Equipment) string {
+		selectReadyReviewItem(t, dialog, equipment)
+		dialog.populateDetailOutput()
+
+		return strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(true)), " ")
+	}
+	for equipment, replaces := range map[references.Equipment]string{
+		references.LongSword: "Replaces: Silver Sword - Hand 1",
+		references.ScaleMail: "Replaces: Leather Armour - Armour",
+		references.Halberd:   "Replaces: Silver Sword - Hand 1 Replaces: Small Shield - Hand 2",
+	} {
+		content := detail(equipment)
+		require.Contains(t, content, replaces)
+		require.NotContains(t, content, "Slot:", equipment.String())
+		require.NotContains(t, content, "Affects:", equipment.String())
+	}
+	character := state.PartyState.GetAvatar()
+	character.SetEquippedItem(references.SlotWeapon, references.NoEquipment)
+	character.SetEquippedItem(references.SlotShield, references.NoEquipment)
+	dialog.updateAvailableItems()
+	require.Contains(t, detail(references.LongSword), "Slot: Hand 1")
+	require.Contains(t, detail(references.Halberd), "Slot: Both hands")
+	require.NotContains(t, detail(references.LongSword), "Replaces:")
+}
+
+func TestReadyComparisonRatingShowsOnlyARealDifference(t *testing.T) {
+	_, dialog, _ := newReadyReviewFixture(t)
+	for _, test := range []struct {
+		value, delta int
+		want         string
+	}{{12, 0, "Attack: 12"}, {15, 3, "Attack: 15 (+3)"}, {4, -2, "Attack: 4 (-2)"}} {
+		dialog.detailOutput.Reset()
+		dialog.appendComparisonRating("Attack", test.value, test.delta)
+		require.Equal(t, test.want, strings.TrimSpace(dialog.detailOutput.GetOutputStr(true)))
+	}
+}
+
+func TestReadyHandHintShowsOnlyWhenHCanMoveTheItem(t *testing.T) {
+	state, dialog, _ := newReadyReviewFixture(t)
+	state.PartyState.Inventory.Equipment.Set(references.ScaleMail, 1)
+	dialog.updateAvailableItems()
+	footer := func(equipment references.Equipment) string {
+		selectReadyReviewItem(t, dialog, equipment)
+		dialog.populateStatusOutput(dialog.statusBorder.GetInteriorBounds().Dx() - 2*(itemDialogTextPadding+4))
+
+		return dialog.statusOutput.GetOutputStr(true)
+	}
+	require.Contains(t, footer(references.LongSword), "[H] Hand", "an unreadied one-handed weapon has a hand choice")
+	require.NotContains(t, footer(references.Halberd), "[H]", "a two-handed weapon has no hand choice")
+	require.NotContains(t, footer(references.ScaleMail), "[H]", "armour has no hand choice")
+	require.NotContains(t, footer(references.SilverSword), "[H]", "a readied item has no hand choice")
+}

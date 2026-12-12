@@ -559,9 +559,7 @@ func (d *HorseShopDialog) populateStatusOutput() {
 func (d *HorseShopDialog) populateNonBrowseStatusOutput() {
 	switch d.phase {
 	case HorseShopAwaitingApproval:
-		d.statusOutput.AppendLine().Text(
-			"Review this purchase in the approval dialog.", DialogControlHintColor,
-		).WordWrap().Done()
+		// The approval window owns its own keys; the status stays blank behind it.
 	case HorseShopAwaitingResult:
 		d.statusOutput.AppendLine().Text(horseShopProcessingText+".", DialogNavHintColor).Done()
 	case HorseShopFarewell:
@@ -609,7 +607,7 @@ func (d *HorseShopDialog) footerGuidance() string {
 	case HorseShopBrowse:
 		return "[Enter] Review purchase   [Esc] Leave"
 	case HorseShopAwaitingApproval:
-		return "Confirm or cancel the purchase."
+		return ""
 	case HorseShopAwaitingResult:
 		return ""
 	case HorseShopFarewell, HorseShopSuccess, HorseShopFundsRefusal,

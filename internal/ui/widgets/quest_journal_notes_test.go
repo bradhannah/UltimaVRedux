@@ -330,3 +330,29 @@ func TestMyNotesPlacesListsMapNotesAndHidesDoneNotesOnOpening(t *testing.T) {
 	selectRow("  [Map] Ferry")
 	writeNotesReview(t, dialog, "my-notes-places")
 }
+
+func TestMyNotesDetailLeavesSectionToTheListAndNamesTheMoveKey(t *testing.T) {
+	setQuestJournalTestResolution(t, 1920, 1080)
+	configuration := testQuestJournalConfig(newWidgetTestKeyboard(0))
+	configuration.Notes = notesTestNotebook(t)
+	dialog := NewQuestJournalDialog(testQuestJournalDossier(), configuration)
+	dialog.switchTabBy(int(QuestJournalNotesTab))
+	for index := range dialog.currentItemCount() {
+		dialog.selections[QuestJournalNotesTab] = index
+		if row := dialog.selectedNotesRow(); row.heading() || row.mapNote >= 0 {
+			continue
+		}
+		var labels []string
+		for _, line := range dialog.notesDetailLines() {
+			labels = append(labels, line.label)
+		}
+		require.NotContains(t, labels, "Section")
+		require.Contains(t, labels, "Recorded")
+		require.Contains(t, dialog.footerGuidance(), "[S] Move")
+		require.NotContains(t, dialog.footerGuidance(), "[S] Section")
+		require.Contains(t, dialog.footerGuidance(), "[Tab/Shift+Tab] Section")
+
+		return
+	}
+	require.Fail(t, "no note row found")
+}

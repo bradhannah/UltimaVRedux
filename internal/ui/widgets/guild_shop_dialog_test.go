@@ -237,7 +237,7 @@ func TestGuildShopDialogGuidanceUsesBracketedActionableKeys(t *testing.T) {
 
 	require.Equal(t, "[Up/Down] Select   [Enter] Buy   [Esc] Leave", dialog.footerGuidance())
 	dialog.phase = GuildShopAwaitingQuantity
-	require.Equal(t, "Choose purchase quantity", dialog.footerGuidance())
+	require.Empty(t, dialog.footerGuidance())
 	dialog.phase = GuildShopAwaitingResult
 	require.Empty(t, dialog.footerGuidance())
 	dialog.phase = GuildShopError

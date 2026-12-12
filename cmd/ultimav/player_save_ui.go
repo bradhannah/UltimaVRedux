@@ -227,7 +227,7 @@ func playerSaveStatusLabel(status player_save.SlotStatus) string {
 
 func playerSaveDetails(summary player_save.SlotSummary) []widgets.SaveSlotDetail {
 	if summary.Status == player_save.SlotEmpty {
-		return []widgets.SaveSlotDetail{{Label: "", Value: "No save data."}}
+		return nil
 	}
 	if summary.Status == player_save.SlotCorrupt || summary.Status == player_save.SlotUnavailable {
 		return []widgets.SaveSlotDetail{{Label: "", Value: "This save cannot be read."}}
@@ -235,9 +235,6 @@ func playerSaveDetails(summary player_save.SlotSummary) []widgets.SaveSlotDetail
 
 	metadata := summary.Metadata
 	var details []widgets.SaveSlotDetail
-	if metadata.AvatarName != "" {
-		details = append(details, widgets.SaveSlotDetail{Label: "Avatar", Value: metadata.AvatarName})
-	}
 	details = append(details,
 		widgets.SaveSlotDetail{Label: "Location", Value: playerSaveLocationLabel(metadata.Location, metadata.Floor)},
 		widgets.SaveSlotDetail{Label: playerSavePartyLabel, Value: playerSavePartySize(metadata.ActivePartyCount)},
@@ -346,7 +343,7 @@ func playerSaveLocationLabel(locationID, floor int) string {
 
 //nolint:gosmopolitan // Player save timestamps deliberately use the machine's local timezone for display only.
 func playerSaveLocalTime(saved time.Time) string {
-	return saved.Local().Format("Jan 2, 2006, 3:04 PM MST")
+	return saved.Local().Format("Jan 2, 2006, 3:04 PM")
 }
 
 type playerSaveDescriptionDraft struct {

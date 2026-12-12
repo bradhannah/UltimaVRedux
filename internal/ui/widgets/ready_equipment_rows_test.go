@@ -75,13 +75,13 @@ func TestReadyHandAvailabilityAccountsForTwoHandedReservation(t *testing.T) {
 		firstStatus, firstText, secondStatus, secondText string
 	}{
 		{"empty", references.NoEquipment, references.NoEquipment, "Free", "", "Free", ""},
-		{"one weapon", references.SilverSword, references.NoEquipment, "Occupied", "Silver Sword", "Free", ""},
-		{"shield only", references.NoEquipment, references.SmallShield, "Free", "", "Occupied", "Small Shield"},
-		{"weapon and shield", references.SilverSword, references.SmallShield, "Occupied", "Silver Sword", "Occupied", "Small Shield"},
-		{"two weapons", references.SilverSword, references.LongSword, "Occupied", "Silver Sword", "Occupied", "Long Sword"},
-		{"two handed", references.Halberd, references.NoEquipment, "Occupied (2H)", "Halberd", "Reserved (2H)", "Halberd"},
+		{"one weapon", references.SilverSword, references.NoEquipment, "", "Silver Sword", "Free", ""},
+		{"shield only", references.NoEquipment, references.SmallShield, "Free", "", "", "Small Shield"},
+		{"weapon and shield", references.SilverSword, references.SmallShield, "", "Silver Sword", "", "Small Shield"},
+		{"two weapons", references.SilverSword, references.LongSword, "", "Silver Sword", "", "Long Sword"},
+		{"two handed", references.Halberd, references.NoEquipment, "(2H)", "Halberd", "Reserved (2H)", "Halberd"},
 		{"full two-handed identity", references.TwoHHammer, references.NoEquipment,
-			"Occupied (2H)", "Two-Handed Hammer", "Reserved (2H)", "Two-Handed Hammer"},
+			"(2H)", "Two-Handed Hammer", "Reserved (2H)", "Two-Handed Hammer"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			character.SetEquippedItem(references.SlotWeapon, test.first)
@@ -106,7 +106,7 @@ func TestReadyHandAvailabilityAccountsForTwoHandedReservation(t *testing.T) {
 	}
 }
 
-func TestReadyOccupiedHandLabelsFitCompactPane(t *testing.T) {
+func TestReadyTwoHandedHandLabelsFitCompactPane(t *testing.T) {
 	state, dialog, _ := newReadyReviewFixture(t)
 	character := state.PartyState.GetAvatar()
 	character.SetEquippedItem(references.SlotShield, references.NoEquipment)

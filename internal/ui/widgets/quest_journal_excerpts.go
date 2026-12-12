@@ -349,7 +349,12 @@ func (d *QuestJournalDialog) exchangeHighlightRect() image.Rectangle {
 }
 
 func (d *QuestJournalDialog) exchangeFooterGuidance() string {
-	action := "[K] Keep"
+	action := "[K] Keep  "
+	if d.activeTab == QuestJournalConversationTab && d.currentItemCount() > 0 &&
+		!journal.Excerpts(d.excerpts).KeepWouldChange(d.selectedExchange()) {
+		// K would change nothing, so the hint is not offered.
+		action = ""
+	}
 	if d.activeTab == QuestJournalExcerptsTab {
 		action = "[A] Archive"
 		if d.selectedExchange().Archived {
@@ -361,6 +366,7 @@ func (d *QuestJournalDialog) exchangeFooterGuidance() string {
 		} else {
 			action += "Off"
 		}
+		action += "  "
 	}
 	paging := ""
 	if d.GetDetailPageCount() > 1 {
@@ -374,11 +380,11 @@ func (d *QuestJournalDialog) exchangeFooterGuidance() string {
 
 	reference := ""
 	if d.hasRunicExchange() {
-		reference = "  [Ctrl+R] Rune reference"
+		reference = "[Ctrl+R] Rune reference  "
 	}
 
 	return "[Up/Down] Exchange  " + paging + action + reference +
-		"  [/] Search  [Tab/Shift+Tab] Section  [Esc/Shift+J] Close"
+		"[/] Search  [Tab/Shift+Tab] Section  [Esc/Shift+J] Close"
 }
 
 func (d *QuestJournalDialog) hasRunicExchange() bool {

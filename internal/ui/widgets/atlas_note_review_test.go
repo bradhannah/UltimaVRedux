@@ -125,7 +125,7 @@ func TestAtlasNoteReaderPreservesExplicitPunctuationAndWhitespaceParagraphs(t *t
 	screen := ebiten.NewImage(1280, 720)
 	defer screen.Deallocate()
 	dialog.drawDetails(screen)
-	expected := strings.Join(append([]string{"Description:"}, strings.Split(description, "\n")...), " \n")
+	expected := strings.Join(strings.Split(description, "\n"), " \n")
 	require.Contains(t, dialog.details.GetOutputStr(true), expected)
 	require.NotContains(t, dialog.details.GetOutputStr(true), "Check here???")
 	// Measured soft wrapping must also retain spaces, even at row boundaries.
@@ -135,7 +135,5 @@ func TestAtlasNoteReaderPreservesExplicitPunctuationAndWhitespaceParagraphs(t *t
 	paragraph := "AA  BB   CC  DD"
 	dialog.appendNoteDescription(paragraph)
 	output := dialog.details.GetOutputStr(true)
-	_, body, found := strings.Cut(output, "Description: \n")
-	require.True(t, found)
-	require.Equal(t, paragraph, strings.ReplaceAll(body, " \n", ""))
+	require.Equal(t, paragraph, strings.ReplaceAll(output, " \n", ""))
 }

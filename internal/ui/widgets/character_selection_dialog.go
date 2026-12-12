@@ -107,11 +107,10 @@ func (d *CharacterSelectionDialog) SetOptions(options []CharacterSelectionOption
 // Draw renders the detached roster and the currently inspected option.
 func (d *CharacterSelectionDialog) Draw(screen *ebiten.Image) {
 	d.shell.draw(screen, characterRosterDialogView{
-		title:       d.title,
-		rosterTitle: "PARTY",
-		options:     d.options,
-		selected:    d.selected,
-		footer:      d.footer(),
+		title:    d.title,
+		options:  d.options,
+		selected: d.selected,
+		footer:   d.footer(),
 	})
 }
 

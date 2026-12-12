@@ -50,10 +50,8 @@ type ZStatsCharacter struct {
 	Experience               int
 	Level                    int
 	NextLevelExperience      int
-	ExperienceIntoLevel      int
 	ExperienceForNextLevel   int
 	ExperienceToNextLevel    int
-	NextLevelProgress        float64
 	ReadyToAdvance           bool
 	HighestUsableSpellCircle int
 	// CircleStudied reports the once-only study that lifts the circle above level.
@@ -287,7 +285,7 @@ func (g *GameState) initialZStatsCharacterIndex(activeRosterIndices []int) int {
 }
 
 func projectZStatsCharacter(rosterIndex int, character *party_state.PlayerCharacter) ZStatsCharacter {
-	nextExperience, intoLevel, forNextLevel, toNextLevel, progress, ready := zStatsLevelProgress(character)
+	nextExperience, forNextLevel, toNextLevel, ready := zStatsLevelProgress(character)
 	canCast := character.CanCastSpells()
 	highestCircle := 0
 	if canCast {
@@ -332,10 +330,8 @@ func projectZStatsCharacter(rosterIndex int, character *party_state.PlayerCharac
 		Experience:               int(character.Exp),
 		Level:                    int(character.Level),
 		NextLevelExperience:      nextExperience,
-		ExperienceIntoLevel:      intoLevel,
 		ExperienceForNextLevel:   forNextLevel,
 		ExperienceToNextLevel:    toNextLevel,
-		NextLevelProgress:        progress,
 		ReadyToAdvance:           ready,
 		HighestUsableSpellCircle: highestCircle,
 		CircleStudied:            character.HasCircleStudy(),
@@ -346,21 +342,19 @@ func projectZStatsCharacter(rosterIndex int, character *party_state.PlayerCharac
 	}
 }
 
-func zStatsLevelProgress(character *party_state.PlayerCharacter) (int, int, int, int, float64, bool) {
+func zStatsLevelProgress(character *party_state.PlayerCharacter) (int, int, int, bool) {
 	level := max(int(character.Level), 1)
 	if level >= maximumCharacterLevel {
-		return 0, 0, 0, 0, 1, false
+		return 0, 0, 0, false
 	}
 
 	levelStart := minimumExperienceForLevel(level)
 	nextLevelExperience := minimumExperienceForLevel(level + 1)
-	experienceIntoLevel := max(int(character.Exp)-levelStart, 0)
 	experienceForNextLevel := nextLevelExperience - levelStart
 	experienceToNextLevel := max(nextLevelExperience-int(character.Exp), 0)
-	progress := min(float64(experienceIntoLevel)/float64(experienceForNextLevel), 1)
 	ready := CalculateLevelFromExperience(character.Exp) > character.Level
 
-	return nextLevelExperience, experienceIntoLevel, experienceForNextLevel, experienceToNextLevel, progress, ready
+	return nextLevelExperience, experienceForNextLevel, experienceToNextLevel, ready
 }
 
 func zStatsEquipmentName(equipment references.Equipment) string {

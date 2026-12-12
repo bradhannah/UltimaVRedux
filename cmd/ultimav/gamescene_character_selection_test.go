@@ -52,6 +52,40 @@ func TestHealingChoicesExposeCurrentHealthWithoutChangingEligibility(t *testing.
 	require.Nil(t, selectionOption(t, caster, 0).Health)
 }
 
+func TestHealingChoiceSaysAlreadyFullOnlyForAMemberAtFullHealth(t *testing.T) {
+	scene := newCharacterSelectionProfileScene(t)
+	hurt := scene.gameState.PartyState.GetCharacter(0)
+	hurt.SetHp(hurt.GetMaxHp())
+	hurt.SubtractHp(5)
+	full := scene.gameState.PartyState.GetCharacter(1)
+	full.SetHp(full.GetMaxHp())
+	for _, spell := range []references.Spell{references.Mani, references.VasMani} {
+		options := scene.characterSelectionOptions(characterSelectionContext{Profile: characterSelectionSpellTarget, Spell: spell})
+		assert.NotContains(t, selectionOption(t, options, 0).Details, "Already at full health.")
+		assert.Contains(t, selectionOption(t, options, 1).Details, "Already at full health.")
+		assert.Empty(t, selectionOption(t, options, 1).Facts, "the health columns already show HP")
+	}
+}
+
+func TestSelectionPaneGivesHPOnlyWhereTheRowDoesNot(t *testing.T) {
+	scene := newCharacterSelectionProfileScene(t)
+	for _, test := range []struct {
+		name    string
+		context characterSelectionContext
+		wantHP  bool
+	}{
+		{"cure poison", characterSelectionContext{Profile: characterSelectionSpellTarget, Spell: references.AnNox}, true},
+		{"heal", characterSelectionContext{Profile: characterSelectionSpellTarget, Spell: references.Mani}, false},
+		{"yellow potion", characterSelectionContext{Profile: characterSelectionPotionTarget, Potion: references.Yellow}, false},
+		{"red potion", characterSelectionContext{Profile: characterSelectionPotionTarget, Potion: references.Red}, true},
+		{"resurrection scroll", characterSelectionContext{Profile: characterSelectionResurrectionScroll}, false},
+	} {
+		option := selectionOption(t, scene.characterSelectionOptions(test.context), 0)
+		assert.Equal(t, test.wantHP, len(option.Facts) == 1 && option.Facts[0].Label == "HP", test.name)
+		assert.Equal(t, !test.wantHP, option.Health != nil, test.name)
+	}
+}
+
 func TestCharacterSelectionSpellProfilesKeepIneffectiveTargetsConfirmable(t *testing.T) {
 	scene := newCharacterSelectionProfileScene(t)
 	scene.gameState.PartyState.GetCharacter(0).SetStatus(party_state.Poisoned)

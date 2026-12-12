@@ -159,16 +159,13 @@ func TestCurrentZStatsDossierCalculatesNextLevelProgressAndReadiness(t *testing.
 	characters := state.CurrentZStatsDossier().Characters
 	require.Len(t, characters, 2)
 	assert.Equal(t, 200, characters[0].NextLevelExperience)
-	assert.Equal(t, 50, characters[0].ExperienceIntoLevel)
 	assert.Equal(t, 100, characters[0].ExperienceForNextLevel)
 	assert.Equal(t, 50, characters[0].ExperienceToNextLevel)
-	assert.InDelta(t, 0.5, characters[0].NextLevelProgress, 0.0001)
 	assert.False(t, characters[0].ReadyToAdvance)
 	assert.Equal(t, 2, characters[0].HighestUsableSpellCircle)
 	assert.True(t, characters[0].CanCast)
 
 	assert.Zero(t, characters[1].ExperienceToNextLevel)
-	assert.InDelta(t, 1, characters[1].NextLevelProgress, 0.0001)
 	assert.True(t, characters[1].ReadyToAdvance)
 	assert.Zero(t, characters[1].HighestUsableSpellCircle)
 	assert.False(t, characters[1].CanCast)

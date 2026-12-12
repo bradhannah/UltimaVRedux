@@ -424,7 +424,7 @@ released across a mode switch. Opening resets to Places. There is no Control-arr
 requirement, filter submenu or Space selection mode. Number-row/keypad `0` resets
 the world view; no Home key is required.
 
-Each specific category (not All) has a selectable `All mapped (N)` overview row,
+Each specific category (not All) that has entries ends with a selectable `All <category>` overview row,
 independent of individual selection. `L` shows/hides all authorised labels in overview or the
 single selected label in ordinary selection. `N` requests a note at the current
 eligible sextant fix; `E` edits a selected note and `D` requests its deletion.

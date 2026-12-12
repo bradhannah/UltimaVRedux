@@ -348,7 +348,7 @@ func TestInheritedDungeonHeaderMatchesAfterResizeAndLevelChanges(t *testing.T) {
 				g.drawSkyStrip(inherited)
 				assert.Equal(t, want, dissolveMaskPixels(inherited), "size=%v level=%d combat=%t entire header", size, floor+1, combat)
 				assert.False(t, g.sky.strip.visible)
-				assert.Equal(t, fmt.Sprintf("L %d", floor+1), g.dungeonHUD.level.GetOutputStr(false))
+				assert.Equal(t, fmt.Sprintf("Level %d", floor+1), g.dungeonHUD.level.GetOutputStr(false))
 				assertDungeonBorderLabelLayout(t, &g.dungeonHUD.levelLabel,
 					image.Rect(outer.Min.X, outer.Min.Y, outer.Max.X, g.borders.surfaceAperture.Min.Y), size.X)
 			}

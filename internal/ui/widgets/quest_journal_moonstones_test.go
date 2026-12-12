@@ -70,13 +70,16 @@ func TestQuestJournalMoonstoneDetailDisclosureAndSurveyStates(t *testing.T) {
 	entry.Carried, entry.Placed = true, false
 	carried := moonstoneDetailText(entry)
 	assert.Contains(t, carried, "Status: Carried by the party")
-	assert.Contains(t, carried, "Gate destination: None while carried")
+	assert.NotContains(t, carried, "Gate destination")
+	assert.NotContains(t, carried, "Discovery source")
 	assert.NotContains(t, carried, coordinates)
 	entry.HistoricalSurvey, entry.DiscoveredAt, entry.ObservedAt = journal.SurveyedLocation{}, journal.OptionalGameTime{}, journal.OptionalGameTime{}
 	entry.FirstSource = journal.MoonstoneSourcePossession
 	imported := moonstoneDetailText(entry)
-	assert.Contains(t, imported, "Discovery source: Known from possession")
-	assert.Contains(t, imported, "First discovered: Not recorded")
+	assert.Equal(t, "Status: Carried by the party\n", imported)
+	assert.NotContains(t, imported, "Discovery source")
+	assert.NotContains(t, imported, "First discovered")
+	assert.NotContains(t, imported, "Last observed")
 	assert.NotContains(t, imported, coordinates)
 }
 

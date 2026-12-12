@@ -1107,8 +1107,8 @@ initially selects the newest ready slot belonging to the current playthrough,
 not merely the same Avatar name. Save falls back to the first empty slot; if
 none exists and no matching ready save exists, the player must deliberately
 select a destination. Equal timestamps use lowest slot number. A stable `*`
-marks the applicable newest save, with its meaning in the footer; navigation
-does not move that marker or reorder the eight slots.
+marks the applicable newest save, with its meaning in the footer while a row
+carries the mark; navigation does not move that marker or reorder the eight slots.
 
 Manual saving uses one combined optional-description/overwrite confirmation.
 The same-playthrough destination's note is prefilled; empty and unrelated slots
@@ -1165,11 +1165,13 @@ corrupt or incompatible checkpoints require ordinary reviewed Load instead of
 silently adopting a new revision. No snapshot schema/version change is involved.
 
 Rows use `Slot N`, Avatar, and a secondary note when measured space permits;
-Details retains the full wrapped note. Main title and DETAILS use the Z-Stats
+Details repeats none of these while the row shows them, and keeps the full
+wrapped note only when the row cannot. Details show `Status:` only for a problem
+and stay blank for an empty slot. Main title and DETAILS use the Z-Stats
 title-font role. Inset rectangular selection fills stay inside connected pane
 interiors. Up/Down selects, Enter acts, Escape cancels; Page Up/Page Down have no
 slot action. Left/Right detail guidance appears only for overflowing detail
-content. Saved timestamps display in the computer's local timezone while storage
+content. Saved timestamps display in the computer's local time, without a zone suffix, while storage
 and newest ordering remain UTC-based. Building floors display basement/main/
 ordinals, dungeon floors display one-based levels, and world-map names retain
 Britannia/Underworld without an artificial floor label.

@@ -536,9 +536,6 @@ func TestZStatsDossierDialogSpaceLoopsCapacityBoundDetailPagesAndSelectionResets
 	dialog.prepareItemDetail(dialog.layout.globalDetailRect)
 	pages := dialog.detailPageCount()
 	require.Greater(t, pages, 1)
-	_, _, bodyRect := dialog.catalogDetailRects(dialog.layout.globalDetailRect)
-	capacity := max(1, dialog.detailOutput.GetLineCapacity(bodyRect.Dy()))
-	require.Greater(t, dialog.detailOutput.GetPanelContentLineCount(), capacity)
 	dialog.prepareFooter()
 	dialog.prepareFooter()
 	footer := dialog.footerOutput.GetOutputStr(false)
@@ -665,10 +662,8 @@ func testZStatsDossier() game_state.ZStatsDossier {
 			MaximumMP:                30,
 			Experience:               900,
 			Level:                    5,
-			ExperienceIntoLevel:      400,
 			ExperienceForNextLevel:   500,
 			ExperienceToNextLevel:    100,
-			NextLevelProgress:        0.8,
 			ReadyToAdvance:           index == 0,
 			HighestUsableSpellCircle: 5,
 			CanCast:                  true,
@@ -904,4 +899,50 @@ func TestZStatsMoonstoneBypassesSpriteWhileQuestPortraitStillDraws(t *testing.T)
 			requireColorNotRGBA(t, pkgcolor.EGALightGreen, screen.At(x, y))
 		}
 	}
+}
+
+func TestZStatsItemTabsTitleCountInBracketsAndStartDescriptionUnderTheName(t *testing.T) {
+	setZStatsTestResolution(t, 1280, 720)
+	dossier := testZStatsDossier()
+	dossier.Magic.Reagents[0].Quantity = 9
+	dossier.Magic.Reagents[0].Description = "Ancient reagent used extensively in healing."
+	dialog := newTestZStatsDossierDialog(dossier, newWidgetTestKeyboard(0))
+	dialog.switchTab(ZStatsDossierReagentsTab)
+	dialog.prepareMagicInventoryDetail(dialog.layout.globalDetailRect)
+	summary := strings.Join(strings.Fields(dialog.summaryOutput.GetOutputStr(false)), " ")
+	require.Equal(t, "Garlic (9) Ancient reagent used extensively in healing.", summary)
+	require.Zero(t, dialog.detailOutput.GetPanelContentLineCount(), "nothing is drawn under the picture")
+	require.Equal(t, 1, dialog.detailPageCount(), "a short description does not overflow the column")
+	require.Empty(t, dialog.listHeader(), "the tab already names the list")
+
+	dossier.Magic.Reagents[0].Description = strings.Repeat("The description keeps flowing. ", 40)
+	dialog = newTestZStatsDossierDialog(dossier, newWidgetTestKeyboard(0))
+	dialog.switchTab(ZStatsDossierReagentsTab)
+	dialog.prepareMagicInventoryDetail(dialog.layout.globalDetailRect)
+	require.Zero(t, dialog.detailOutput.GetPanelContentLineCount(), "the description is never split under the picture")
+	require.Greater(t, dialog.detailPageCount(), 1, "a description longer than the column pages")
+}
+
+func TestZStatsCharacterShowsNextLevelAndCircleOnlyForCasters(t *testing.T) {
+	setZStatsTestResolution(t, 1280, 720)
+	dossier := testZStatsDossier()
+	dossier.Characters[1].ReadyToAdvance = false
+	dossier.Characters[1].CanCast = false
+	dossier.Characters[1].HighestUsableSpellCircle = 0
+	dossier.Characters[2].ReadyToAdvance = false
+	dossier.Characters[2].CanCast = true
+	dossier.Characters[2].HighestUsableSpellCircle = 3
+	dialog := newTestZStatsDossierDialog(dossier, newWidgetTestKeyboard(0))
+	describe := func(character *game_state.ZStatsCharacter) string {
+		dialog.detailOutput.SetMaxCharsPerLine(200)
+		dialog.detailOutput.Reset()
+		dialog.appendCharacterStats(dialog.detailOutput, character)
+
+		return strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(false)), " ")
+	}
+	fighter := describe(&dossier.Characters[1])
+	require.Contains(t, fighter, "Next level: 100 XP")
+	require.NotContains(t, fighter, "Circle")
+	require.NotContains(t, fighter, "XP progress")
+	require.Contains(t, describe(&dossier.Characters[2]), "Highest Circle: 3")
 }

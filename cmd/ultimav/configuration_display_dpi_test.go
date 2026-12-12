@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/bradhannah/UltimaVRedux/internal/config"
@@ -97,4 +98,49 @@ func TestDisplayHelpAndControlsFitTitleAndGameplayPlacements(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestDisplayConfirmationShowsGameAreaOnlyWhenItDiffersFromTheWindow(t *testing.T) {
+	manager := newConfigurationDisplayManagerStub()
+	dialog, _ := newDisplayTestDialog(manager, func() {})
+	dialog.ensureLayout(1920, 1080)
+	dialog.displayConfirmationTicks = configurationDisplayConfirmationTime
+	confirmation := func() string {
+		screen := ebiten.NewImage(1920, 1080)
+		defer screen.Deallocate()
+		dialog.drawDisplayConfirmation(screen)
+
+		return strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(false)), " ")
+	}
+	dialog.stagedDisplay.Mode = config.ModeWindowed
+	dialog.stagedDisplay.WindowWidth, dialog.stagedDisplay.WindowHeight = 1280, 720
+	manager.logicalWidth, manager.logicalHeight = 1280, 720
+	same := confirmation()
+	assert.Contains(t, same, "Window: 1280 x 720 pixels")
+	assert.NotContains(t, same, "Game Area")
+
+	manager.logicalWidth, manager.logicalHeight = 1280, 698
+	assert.Contains(t, confirmation(), "Game Area: 1280 x 698 (16:9)")
+
+	dialog.stagedDisplay.Mode = config.ModeMaximized
+	manager.logicalWidth, manager.logicalHeight = 1280, 720
+	assert.Contains(t, confirmation(), "Game Area: 1280 x 720 (16:9)", "a maximized window has no stated size to repeat")
+}
+
+func TestDisplayTabNamesTheSizeRowOnceAndExplainsOnlyWhatTheCardsDoNot(t *testing.T) {
+	manager := newConfigurationDisplayManagerStub()
+	dialog, _ := newDisplayTestDialog(manager, func() {})
+	dialog.ensureLayout(1920, 1080)
+	screen := ebiten.NewImage(1920, 1080)
+	defer screen.Deallocate()
+	dialog.focusedDisplayIndex = configurationDisplayModeRow
+	dialog.drawDisplayContent(screen)
+	help := strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(false)), " ")
+	assert.Equal(t, "Fits any size from 720p to 4K. The picture stays 16:9, so black bars may appear.", help)
+
+	dialog.focusedDisplayIndex = configurationDisplaySizeRow
+	dialog.drawDisplayContent(screen)
+	help = strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(false)), " ")
+	assert.True(t, strings.HasPrefix(help, "Window size Choose the image size on your desktop."), help)
+	assert.True(t, strings.HasSuffix(help, "The picture stays 16:9, so black bars may appear."), help)
 }

@@ -28,6 +28,7 @@ const (
 	hintKeyEsc       = "Esc"
 	hintKeySpace     = "Space"
 	hintKeyUpDown    = "Up/Down"
+	hintKeyTab       = "Tab"
 	hintKeyTabCycle  = "Tab/Shift+Tab"
 	hintKeyShiftPage = "Shift+Up/Down"
 	hintActionClose  = "Close"

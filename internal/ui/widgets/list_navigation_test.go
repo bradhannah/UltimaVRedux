@@ -2,6 +2,7 @@ package widgets
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -134,12 +135,32 @@ func TestZStatsPagingFooterFitsMinimumAndLargerSizes(t *testing.T) {
 				dialog.prepareFooter()
 				footer := dialog.footerOutput.GetOutputStr(false)
 				require.Contains(t, footer, "[Tab/Shift+Tab]")
-				require.Contains(t, footer, "[Shift+Up/Down]")
 				require.Contains(t, footer, "[Esc")
 				require.LessOrEqual(t, dialog.footerOutput.GetTotalHeightForLines(
 					dialog.footerOutput.GetPanelContentLineCount()),
 					float64(dialog.layout.footerRect.Dy()-2*dialog.layout.padding))
 			}
 		})
+	}
+}
+
+func TestZStatsListPageHintShowsOnlyForListsLongerThanTheScreen(t *testing.T) {
+	setZStatsTestResolution(t, 1280, 720)
+	dossier := testZStatsDossier()
+	long := dossier.Armory[0]
+	dossier.Armory = make([]game_state.ZStatsArmoryItem, 60)
+	for index := range dossier.Armory {
+		dossier.Armory[index] = long
+	}
+	dialog := newTestZStatsDossierDialog(dossier, newWidgetTestKeyboard(0))
+	for tab, wantHint := range map[ZStatsDossierTab]bool{
+		ZStatsDossierCharacterTab: false,
+		ZStatsDossierReagentsTab:  false,
+		ZStatsDossierArmoryTab:    true,
+	} {
+		dialog.switchTab(tab)
+		dialog.prepareFooter()
+		require.Equal(t, wantHint, strings.Contains(dialog.footerOutput.GetOutputStr(false), "[Shift+Up/Down]"),
+			"tab %d", tab)
 	}
 }

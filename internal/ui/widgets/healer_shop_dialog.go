@@ -25,17 +25,27 @@ const (
 	healerShopMaximumRecipients     = party_state.MaxActiveParty
 	healerShopRecipientColumns      = 3
 	healerShopServiceWidthRatio     = 0.30
+	healerShopServiceSplitRatio     = 0.58
+	healerShopRecipientNameRatio    = 0.46
+	healerShopRecipientStateRatio   = 0.24
 	healerShopMinimumInset          = 4
 	healerShopInsetDivisor          = 64
 	healerShopCenterDivisor         = 2
 	healerShopDoubleInset           = 2
 	healerShopCellInsetUnits        = 2
+	healerShopTightCellInsetUnits   = 1
 	healerShopLineSpacing           = 1.06
 	healerShopMinimumTextChars      = 8
 	healerShopDetailLines           = 5
 	healerShopServiceLines          = 1
 	healerShopWorkspaceVerticalGaps = 1
 )
+
+const healerServiceHeading = "Service"
+
+func healerRecipientHeadings() [healerShopRecipientColumns]string {
+	return [healerShopRecipientColumns]string{"Name", "State", "HP"}
+}
 
 var _ Widget = (*HealerShopDialog)(nil)
 
@@ -122,6 +132,7 @@ type HealerShopDialog struct {
 	cellOutput   *text.Output
 	detailOutput *text.Output
 	cellFont     *text.UltimaFont
+	cellInset    int
 	detailFont   *text.UltimaFont
 
 	workspaceContent image.Rectangle
@@ -172,6 +183,7 @@ func NewHealerShopDialog(config HealerShopDialogConfig) *HealerShopDialog {
 		cellOutput:        nil,
 		detailOutput:      nil,
 		cellFont:          nil,
+		cellInset:         0,
 		detailFont:        nil,
 		workspaceContent:  emptyBounds,
 		serviceBounds:     emptyBounds,
@@ -483,7 +495,18 @@ func (d *HealerShopDialog) calculateLayout() {
 		d.workspaceContent.Max.X,
 		min(d.workspaceContent.Max.Y, d.workspaceContent.Min.Y+paneHeight),
 	)
-	serviceWidth := max(1, int(math.Round(float64(panes.Dx())*healerShopServiceWidthRatio)))
+	// The tables keep their usual cell inset; the tightest party (the longest
+	// names, three-digit HP) takes a thinner one so whole words still fit.
+	d.cellInset = d.pixelUnit() * healerShopCellInsetUnits
+	if d.tablesNeedWidth() > panes.Dx()-gap {
+		d.cellInset = d.pixelUnit() * healerShopTightCellInsetUnits
+	}
+	serviceNeed0, serviceNeed1 := d.serviceColumnNeeds()
+	serviceWidth := max(
+		1,
+		int(math.Round(float64(panes.Dx())*healerShopServiceWidthRatio)),
+		serviceNeed0+serviceNeed1,
+	)
 	d.serviceBounds = image.Rect(panes.Min.X, panes.Min.Y, panes.Min.X+serviceWidth, panes.Max.Y)
 	d.recipientBounds = image.Rect(min(panes.Max.X, d.serviceBounds.Max.X+gap), panes.Min.Y, panes.Max.X, panes.Max.Y)
 	d.detailBounds = image.Rect(
@@ -524,26 +547,90 @@ func (d *HealerShopDialog) calculateLayout() {
 	)
 }
 
-func (d *HealerShopDialog) configureColumns() {
-	serviceRatios := [...]float64{0, 0.58, 1}
-	for index := range healerShopServiceColumns {
-		left := d.serviceBounds.Min.X + int(math.Round(float64(d.serviceBounds.Dx())*serviceRatios[index]))
-		right := d.serviceBounds.Min.X + int(math.Round(float64(d.serviceBounds.Dx())*serviceRatios[index+1]))
-		d.serviceColumns[index] = image.Rect(left, d.serviceBounds.Min.Y, right, d.serviceBounds.Max.Y)
+// columnNeed is the width a column needs so its widest value shows whole, with
+// the cell inset on both sides.
+func (d *HealerShopDialog) columnNeed(values ...string) int {
+	widest := 0.0
+	for _, value := range values {
+		width, _ := d.cellFont.MeasureString(value)
+		widest = max(widest, width)
 	}
 
-	recipientRatios := [...]float64{0, 0.46, 0.70, 1}
+	return int(math.Ceil(widest)) + d.cellInset*healerShopDoubleInset
+}
+
+// tablesNeedWidth is the width both tables need side by side at the current inset.
+func (d *HealerShopDialog) tablesNeedWidth() int {
+	serviceNeed0, serviceNeed1 := d.serviceColumnNeeds()
+	total := serviceNeed0 + serviceNeed1
+	for _, need := range d.recipientColumnNeeds() {
+		total += need
+	}
+
+	return total
+}
+
+// serviceColumnNeeds measures the service table so whole words fit.
+func (d *HealerShopDialog) serviceColumnNeeds() (int, int) {
+	names := make([]string, 1, 1+len(d.state.Services))
+	prices := make([]string, 1, 1+len(d.state.Services))
+	names[0], prices[0] = healerServiceHeading, shopHeadingPrice
+	for _, quote := range d.state.Services {
+		names = append(names, healerServiceDisplayName(quote.Service))
+		prices = append(prices, healerServicePriceLabel(quote))
+	}
+
+	return d.columnNeed(names...), d.columnNeed(prices...)
+}
+
+// recipientColumnNeeds measures the member table for the names and figures it holds.
+func (d *HealerShopDialog) recipientColumnNeeds() [healerShopRecipientColumns]int {
+	count := 1 + len(d.state.Recipients)
+	headings := healerRecipientHeadings()
+	names := append(make([]string, 0, count), headings[0])
+	states := append(make([]string, 0, count), headings[1])
+	hitPoints := append(make([]string, 0, count), headings[2])
+	for _, recipient := range d.state.Recipients {
+		names = append(names, recipient.Name)
+		states = append(states, healerStatusLabel(recipient.Status))
+		hitPoints = append(hitPoints, fmt.Sprintf("%d/%d", recipient.HP, recipient.MaxHP))
+	}
+
+	return [healerShopRecipientColumns]int{
+		d.columnNeed(names...), d.columnNeed(states...), d.columnNeed(hitPoints...),
+	}
+}
+
+func (d *HealerShopDialog) configureColumns() {
+	need0, _ := d.serviceColumnNeeds()
+	split := d.serviceBounds.Min.X + max(
+		int(math.Round(float64(d.serviceBounds.Dx())*healerShopServiceSplitRatio)),
+		need0,
+	)
+	d.serviceColumns[0] = image.Rect(d.serviceBounds.Min.X, d.serviceBounds.Min.Y, split, d.serviceBounds.Max.Y)
+	d.serviceColumns[1] = image.Rect(split, d.serviceBounds.Min.Y, d.serviceBounds.Max.X, d.serviceBounds.Max.Y)
+
+	needs := d.recipientColumnNeeds()
+	width := d.recipientBounds.Dx()
+	nameWidth := max(int(math.Round(float64(width)*healerShopRecipientNameRatio)), needs[0])
+	stateWidth := max(int(math.Round(float64(width)*healerShopRecipientStateRatio)), needs[1])
+	stateWidth = min(stateWidth, max(needs[1], width-nameWidth-needs[2]))
+	nameWidth = min(nameWidth, max(needs[0], width-stateWidth-needs[2]))
+	edges := [...]int{
+		0, nameWidth, nameWidth + stateWidth, width,
+	}
 	for index := range healerShopRecipientColumns {
-		left := d.recipientBounds.Min.X + int(math.Round(float64(d.recipientBounds.Dx())*recipientRatios[index]))
-		right := d.recipientBounds.Min.X + int(math.Round(float64(d.recipientBounds.Dx())*recipientRatios[index+1]))
-		d.recipientColumns[index] = image.Rect(left, d.recipientBounds.Min.Y, right, d.recipientBounds.Max.Y)
+		d.recipientColumns[index] = image.Rect(
+			d.recipientBounds.Min.X+edges[index], d.recipientBounds.Min.Y,
+			d.recipientBounds.Min.X+edges[index+1], d.recipientBounds.Max.Y,
+		)
 	}
 }
 
 func (d *HealerShopDialog) drawServicePane(screen *ebiten.Image) {
 	drawMerchantPane(screen, d.serviceBounds, d.pixelUnit())
-	d.drawCell(screen, d.serviceHeader, d.serviceColumns[0], "Svc", DialogLabelColor, etext.AlignCenter)
-	d.drawCell(screen, d.serviceHeader, d.serviceColumns[1], "Price", DialogLabelColor, etext.AlignCenter)
+	d.drawCell(screen, d.serviceHeader, d.serviceColumns[0], healerServiceHeading, DialogLabelColor, etext.AlignCenter)
+	d.drawCell(screen, d.serviceHeader, d.serviceColumns[1], shopHeadingPrice, DialogLabelColor, etext.AlignCenter)
 	d.drawHeaderRule(screen, d.serviceHeader)
 	for index, quote := range d.state.Services {
 		row := d.serviceRows[index]
@@ -574,8 +661,7 @@ func (d *HealerShopDialog) drawServicePane(screen *ebiten.Image) {
 
 func (d *HealerShopDialog) drawRecipientPane(screen *ebiten.Image) {
 	drawMerchantPane(screen, d.recipientBounds, d.pixelUnit())
-	headings := [...]string{"Name", "State", "HP"}
-	for index, heading := range headings {
+	for index, heading := range healerRecipientHeadings() {
 		d.drawCell(screen, d.recipientHeader, d.recipientColumns[index], heading, DialogLabelColor, etext.AlignStart)
 	}
 	d.drawHeaderRule(screen, d.recipientHeader)
@@ -653,8 +739,9 @@ func (d *HealerShopDialog) drawCell(
 	textColor stdcolor.Color,
 	alignment etext.Align,
 ) {
-	inset := d.pixelUnit() * healerShopCellInsetUnits
+	inset := d.cellInset
 	cell := image.Rect(column.Min.X+inset, row.Min.Y, column.Max.X-inset, row.Max.Y)
+	d.cellOutput.SetMaxCharsPerLine(d.cellFont.CharsForWidth(max(1, cell.Dx())))
 	d.cellOutput.Reset()
 	d.cellOutput.AppendLine().Text(value, textColor).Done()
 	textHeight := int(math.Ceil(d.cellOutput.GetFontHeight()))
@@ -670,8 +757,9 @@ func (d *HealerShopDialog) drawHotkeyCell(
 	textColor stdcolor.Color,
 	focused bool,
 ) {
-	inset := d.pixelUnit() * healerShopCellInsetUnits
+	inset := d.cellInset
 	cell := image.Rect(column.Min.X+inset, row.Min.Y, column.Max.X-inset, row.Max.Y)
+	d.cellOutput.SetMaxCharsPerLine(d.cellFont.CharsForWidth(max(1, cell.Dx())))
 	d.cellOutput.Reset()
 	line := d.cellOutput.AppendLine()
 	if focused {
@@ -761,10 +849,6 @@ func (d *HealerShopDialog) populateServiceDetail(service game_state.HealerServic
 	d.detailOutput.AppendLine().Text(healerServiceDescription(service.Service), DialogValueColor).Done()
 	priceText, priceColor := healerChargeText(service, d.state.Gold)
 	d.detailOutput.AppendLine().Text(priceText, priceColor).Done()
-	d.detailOutput.AppendLine().Text(
-		"Choose a party member.",
-		DialogControlHintColor,
-	).Done()
 }
 
 func (d *HealerShopDialog) detailStatusText(
@@ -788,9 +872,9 @@ func (d *HealerShopDialog) detailActionText(eligible bool, affordable bool) (str
 		}
 
 		return "Enter to review.", DialogControlKeyColor
-	case HealerShopAwaitingApproval:
-		return "Confirm or cancel the treatment.", DialogControlHintColor
-	case HealerShopAwaitingResult:
+	case HealerShopAwaitingApproval, HealerShopAwaitingResult:
+		// The approval window carries its own keys. The line stays, blank, so the
+		// text above it does not move when the window opens.
 		return "", DialogNavHintColor
 	case HealerShopSessionError:
 		return "Enter or Esc to leave.", DialogStatusWarningColor
@@ -813,9 +897,7 @@ func (d *HealerShopDialog) footerGuidance() string {
 		}
 
 		return "[Left/Right] Pane   [Up/Down] Select\n[A] All   " + action + "   [Esc] Leave"
-	case HealerShopAwaitingApproval:
-		return "Confirm or cancel the treatment."
-	case HealerShopAwaitingResult:
+	case HealerShopAwaitingApproval, HealerShopAwaitingResult:
 		return ""
 	case HealerShopSessionError:
 		return merchantLeaveFooter
@@ -988,7 +1070,7 @@ func (d *HealerShopDialog) pixelUnit() int {
 
 func healerServiceDisplayName(service references.HealerService) string {
 	if service == references.HealerResurrect {
-		return "Ress."
+		return "Resurrect"
 	}
 
 	return service.String()
@@ -1010,7 +1092,7 @@ func healerServicePriceLabel(quote game_state.HealerServiceQuote) string {
 func healerChargeText(quote game_state.HealerServiceQuote, gold uint16) (string, stdcolor.Color) {
 	switch quote.ChargeKind {
 	case game_state.HealerChargeFree:
-		return "Free care. No payment.", DialogDeltaPositive
+		return "Free care.", DialogDeltaPositive
 	case game_state.HealerChargeCharitable:
 		return "Charitable care. No payment.", DialogDeltaPositive
 	case game_state.HealerChargePaid:

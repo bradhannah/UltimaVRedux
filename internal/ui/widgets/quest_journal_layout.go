@@ -251,7 +251,12 @@ func (d *QuestJournalDialog) footerGuidance() string {
 		paging = fmt.Sprintf("[Space] Details %d/%d  ", d.detailPage+1, pages)
 	}
 
-	return "[Up/Down] Select  [Shift+Up/Down] List page  [/] Search  " +
+	listPage := ""
+	if d.currentItemCount() > d.visibleRows(d.listContentRect()) {
+		listPage = "[Shift+Up/Down] List page  "
+	}
+
+	return "[Up/Down] Select  " + listPage + "[/] Search  " +
 		"[Tab/Shift+Tab] Section  " + paging + "[Esc/Shift+J] Close"
 }
 

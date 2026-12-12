@@ -137,7 +137,7 @@ func TestCharacterRosterStatusColorIgnoresSelectionAndEligibility(t *testing.T) 
 	}
 }
 
-func TestCharacterRosterDrawPreservesStatusColorInBothPanes(t *testing.T) {
+func TestCharacterRosterDrawNamesStatusOnceInItsRowColour(t *testing.T) {
 	setResponsiveDialogTestResolution(t, 1280, 720)
 	tests := []struct {
 		status party_state.CharacterStatus
@@ -171,8 +171,7 @@ func TestCharacterRosterDrawPreservesStatusColorInBothPanes(t *testing.T) {
 					requireImageRegionContainsColor(t, screen, nameRect, characterRosterRowColor(state, position == 2))
 					if position == 2 {
 						requireImageRegionContainsColor(t, screen, nameRect, pkgcolor.FocusIndicator.RGBA())
-						requireImageRegionContainsColor(t, screen, layout.detailBodyRect, test.color)
-						assert.Contains(t, dialog.shell.detailOutput.GetOutputStr(false), "Status: "+test.label)
+						assert.NotContains(t, dialog.shell.detailOutput.GetOutputStr(false), "Status")
 					}
 				}
 			})

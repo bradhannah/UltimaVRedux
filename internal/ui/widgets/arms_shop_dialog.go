@@ -74,11 +74,11 @@ const (
 func (s ArmsShopSort) String() string {
 	switch s {
 	case ArmsSortName:
-		return "Name A-Z"
+		return guardResourceNameLabel
 	case ArmsSortQuantity:
-		return "Quantity high-low"
+		return "Quantity"
 	case ArmsSortValue:
-		return "Value high-low"
+		return "Value"
 	default:
 		panic("ArmsShopSort.String: unknown sort")
 	}
@@ -209,7 +209,6 @@ type ArmsShopDialog struct {
 
 	shell        *MerchantDialogShell
 	headerOutput *text.Output
-	sortOutput   *text.Output
 	rowOutput    *text.Output
 	detailOutput *text.Output
 	rowFont      *text.UltimaFont
@@ -218,7 +217,6 @@ type ArmsShopDialog struct {
 	modeHeader       image.Rectangle
 	tableHeader      image.Rectangle
 	tableBounds      image.Rectangle
-	sortBounds       image.Rectangle
 	rowBounds        []image.Rectangle
 	columns          [armsShopColumnCount]image.Rectangle
 	detailBounds     image.Rectangle
@@ -508,10 +506,7 @@ func (d *ArmsShopDialog) rebuildModeRows(mode ArmsShopMode, selected references.
 	if mode == ArmsShopSell {
 		count = len(modeState.sellRows)
 	}
-	visible := armsShopMaximumVisibleRows
-	if len(d.rowBounds) > 0 {
-		visible = len(d.rowBounds)
-	}
+	visible := d.visibleRowCount()
 	modeState.list = NewScrollableListState(count, max(1, visible))
 	index := min(fallbackIndex, count-1)
 	if selected != references.NoEquipment {
@@ -880,10 +875,6 @@ func (d *ArmsShopDialog) ensureLayout() {
 		Size: FontSizeBody, LineSpacingMultiplier: armsShopLineSpacing,
 		MaxLines: 1, MaxChars: armsShopMinimumTextChars,
 	})
-	_, d.sortOutput = GetScaledFontWithOutput(FontConfig{
-		Size: FontSizeBody, LineSpacingMultiplier: armsShopLineSpacing,
-		MaxLines: 1, MaxChars: armsShopMinimumTextChars,
-	})
 	d.rowFont, d.rowOutput = GetScaledFontWithOutput(FontConfig{
 		Size: FontSizeBody, LineSpacingMultiplier: armsShopLineSpacing,
 		MaxLines: armsShopDetailLines, MaxChars: armsShopMinimumTextChars,
@@ -896,7 +887,6 @@ func (d *ArmsShopDialog) ensureLayout() {
 	d.populateWorkspaceOutput()
 }
 
-//nolint:funlen // One geometry pass budgets header, complete item rows, sort strip and remaining detail space together.
 func (d *ArmsShopDialog) calculateLayout() {
 	workspace := d.shell.GetWorkspaceBounds()
 	inset := max(armsShopMinimumInset, min(workspace.Dx(), workspace.Dy())/armsShopInsetDivisor)
@@ -912,11 +902,10 @@ func (d *ArmsShopDialog) calculateLayout() {
 	d.modeHeader = image.Rect(d.workspaceContent.Min.X, d.workspaceContent.Min.Y,
 		d.workspaceContent.Max.X, min(d.workspaceContent.Max.Y, d.workspaceContent.Min.Y+modeHeight))
 	gap := inset
-	sortHeight := lineHeight
 	visible := min(d.rowCount(), armsShopMaximumVisibleRows)
 	minimumVisible := min(1, visible)
 	tableBudget := max(1,
-		d.workspaceContent.Max.Y-minimumDetailHeight-gap-sortHeight-d.modeHeader.Max.Y)
+		d.workspaceContent.Max.Y-minimumDetailHeight-gap-d.modeHeader.Max.Y)
 	bottomInset := 0
 	if visible > 0 {
 		bottomInset = min(
@@ -943,15 +932,9 @@ func (d *ArmsShopDialog) calculateLayout() {
 		tableMaxY = d.rowBounds[len(d.rowBounds)-1].Max.Y + bottomInset
 	}
 	d.tableBounds = image.Rect(d.workspaceContent.Min.X, d.tableHeader.Min.Y, d.workspaceContent.Max.X, tableMaxY)
-	d.sortBounds = image.Rect(
-		d.tableBounds.Min.X,
-		d.tableBounds.Max.Y,
-		d.tableBounds.Max.X,
-		d.tableBounds.Max.Y+sortHeight,
-	)
 	d.detailBounds = image.Rect(
 		d.workspaceContent.Min.X,
-		d.sortBounds.Max.Y+gap,
+		d.tableBounds.Max.Y+gap,
 		d.workspaceContent.Max.X,
 		d.workspaceContent.Max.Y,
 	)
@@ -986,8 +969,6 @@ func (d *ArmsShopDialog) configureTableLayout(inset int) {
 	}
 	d.headerOutput.SetMaxCharsPerLine(max(armsShopMinimumTextChars,
 		d.headerOutput.Font.CharsForWidth(max(1, d.modeHeader.Dx()-inset*2))))
-	d.sortOutput.SetMaxCharsPerLine(max(armsShopMinimumTextChars,
-		d.sortOutput.Font.CharsForWidth(max(1, d.sortBounds.Dx()-inset*2))))
 	d.detailOutput.SetMaxCharsPerLine(max(armsShopMinimumTextChars,
 		d.detailOutput.Font.CharsForWidth(max(1, d.detailTextBounds.Dx()))))
 }
@@ -1016,9 +997,6 @@ func (d *ArmsShopDialog) drawWorkspace(screen *ebiten.Image) {
 	d.headerOutput.DrawPanelContent(screen,
 		image.Pt(d.modeHeader.Min.X, verticallyCenteredOutputY(d.modeHeader, d.headerOutput)),
 		d.modeHeader.Dx(), etext.AlignCenter)
-	d.sortOutput.DrawPanelContent(screen,
-		image.Pt(d.sortBounds.Min.X, verticallyCenteredOutputY(d.sortBounds, d.sortOutput)),
-		d.sortBounds.Dx()-max(1, d.pixelUnit()*armsShopCellInsetUnits), etext.AlignEnd)
 	headings := [armsShopColumnCount]string{"Item", "Carried", shopHeadingReady, shopHeadingPrice}
 	if d.mode == ArmsShopSell {
 		headings[3] = "Offer"
@@ -1118,8 +1096,22 @@ func (d *ArmsShopDialog) tableHeaderContentBounds() image.Rectangle {
 	return bounds
 }
 
+// visibleRowCount is how many table rows fit on screen.
+func (d *ArmsShopDialog) visibleRowCount() int {
+	if len(d.rowBounds) > 0 {
+		return len(d.rowBounds)
+	}
+
+	return armsShopMaximumVisibleRows
+}
+
+// pagingNeeded reports whether the active table is longer than the rows on screen.
+func (d *ArmsShopDialog) pagingNeeded() bool {
+	return d.rowCount() > d.visibleRowCount()
+}
+
 func (d *ArmsShopDialog) populateWorkspaceOutput() {
-	if d.headerOutput == nil || d.sortOutput == nil || d.detailOutput == nil {
+	if d.headerOutput == nil || d.detailOutput == nil {
 		return
 	}
 	d.headerOutput.Reset()
@@ -1128,9 +1120,6 @@ func (d *ArmsShopDialog) populateWorkspaceOutput() {
 		header.Text(d.previewLead(), DialogStatusWarningColor)
 	}
 	appendShopTabs(header, d.tabs())
-	d.sortOutput.Reset()
-	d.sortOutput.AppendLine().WithAlignment(etext.AlignEnd).
-		Text("Sort: ", DialogLabelColor).Text(d.GetSort().String(), DialogValueColor).Done()
 	d.detailOutput.Reset()
 	if d.receiptText != "" {
 		d.detailOutput.AppendLine().Text(d.receiptText, DialogValueColor).WordWrap().Done()
@@ -1146,28 +1135,31 @@ func (d *ArmsShopDialog) populateWorkspaceOutput() {
 	}
 	d.detailOutput.AppendLine().
 		Yellow(equipment.String()).LightGray("  " + equipment.GetCategory().String()).WordWrap().Done()
-	d.detailOutput.AppendLine().Whitef(
-		"ATK %d  DEF %d  RNG %d",
-		equipment.GetAttackValue(), equipment.GetDefenseValue(), equipment.GetAttackRange(),
-	).Done()
+	if ratings := armsRatingsText(equipment); ratings != "" {
+		d.detailOutput.AppendLine().White(ratings).Done()
+	}
 	view := d.rowView(d.GetSelectedIndex(), false)
 	if view.Reason != "" {
 		d.populateUnavailableDetail()
 
 		return
 	}
-	if d.mode == ArmsShopBuy {
-		quote := d.activeMode().buyRows[d.GetSelectedIndex()]
-		d.detailOutput.AppendLine().LightGray("Carried ").Cyanf("%d", quote.QuantityBefore).
-			LightGray("  Ready ").LightGreenf("%d", quote.ReadiedQuantity).
-			LightGray("  Price ").Yellowf("%d", quote.UnitPrice).Done()
-	} else {
-		quote := d.activeMode().sellRows[d.GetSelectedIndex()]
-		offer := d.rowView(d.GetSelectedIndex(), false).ValueText
-		d.detailOutput.AppendLine().LightGray("Carried ").Cyanf("%d", quote.QuantityBefore).
-			LightGray("  Ready ").LightGreenf("%d", quote.ReadiedQuantity).
-			LightGray("  Offer ").Yellow(offer).Done()
+}
+
+// armsRatingsText lists only the ratings the equipment has.
+func armsRatingsText(equipment references.Equipment) string {
+	var parts []string
+	if value := equipment.GetAttackValue(); value != 0 {
+		parts = append(parts, fmt.Sprintf("ATK %d", value))
 	}
+	if value := equipment.GetDefenseValue(); value != 0 {
+		parts = append(parts, fmt.Sprintf("DEF %d", value))
+	}
+	if value := equipment.GetAttackRange(); value != 0 {
+		parts = append(parts, fmt.Sprintf("RNG %d", value))
+	}
+
+	return strings.Join(parts, "  ")
 }
 
 func (d *ArmsShopDialog) populateUnavailableDetail() {
@@ -1224,9 +1216,15 @@ func (d *ArmsShopDialog) syncPresentation() {
 func (d *ArmsShopDialog) footerGuidance() string {
 	switch d.phase {
 	case ArmsShopBrowse:
-		return "[B] Buy  [S] Sell  [R] Sort  [Shift+Up/Down/PgUp/PgDn] Page\n[Up/Down] Select  [Enter] Trade  [Esc] Leave"
+		tabs := "[B] Buy  [S] Sell  [R] Sort: " + d.GetSort().String()
+		if d.pagingNeeded() {
+			// The page keys need the room of a hint on each line.
+			return tabs + "  [Up/Down] Select\n[Enter] Trade  [Esc] Leave  [Shift+Up/Down/PgUp/PgDn] Page"
+		}
+
+		return tabs + "\n[Up/Down] Select  [Enter] Trade  [Esc] Leave"
 	case ArmsShopAwaitingTrade:
-		return "Confirm or cancel the trade."
+		return ""
 	case ArmsShopAwaitingResult:
 		return ""
 	case ArmsShopTerminalRefusal, ArmsShopSessionError:

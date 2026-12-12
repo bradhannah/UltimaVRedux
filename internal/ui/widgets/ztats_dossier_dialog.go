@@ -40,7 +40,6 @@ const (
 	zStatsDossierTitleFontSize         = FontSizeTitle
 	zStatsDossierTabRows               = 2
 	zStatsDossierTabColumns            = 4
-	zStatsDossierPercentMultiplier     = 100
 	zStatsDossierBorderWidth           = BorderWidthStandard
 	zStatsDossierCenterDivisor         = 2
 	zStatsDossierFooterMaxLines        = 3
@@ -50,7 +49,6 @@ const (
 	zStatsDossierMinimumTextChars      = 8
 	zStatsDossierPaneInsetMultiplier   = 2
 	zStatsDossierPortraitWidthDivisor  = 3
-	zStatsDecimalBase                  = 10
 	zStatsNoneLabel                    = "None"
 	zStatsFooterControlWidthDivisor    = 5
 	zStatsMoonstoneHeaderLines         = 2
@@ -921,17 +919,11 @@ func (d *ZStatsDossierDialog) appendCharacterStats(
 	if character.ReadyToAdvance {
 		d.appendDetailTextTo(output, "READY TO ADVANCE", DialogStatusOKColor)
 	} else if character.ExperienceForNextLevel > 0 {
-		d.appendDetailPairTo(output, "XP progress", fmt.Sprintf(
-			"%d/%d (%d%%), %d remaining",
-			character.ExperienceIntoLevel,
-			character.ExperienceForNextLevel,
-			int(math.Round(character.NextLevelProgress*zStatsDossierPercentMultiplier)),
-			character.ExperienceToNextLevel,
-		), DialogValueColor)
+		d.appendDetailPairTo(output, "Next level", fmt.Sprintf("%d XP", character.ExperienceToNextLevel), DialogValueColor)
 	}
 	switch {
 	case !character.CanCast:
-		d.appendDetailPairTo(output, "Highest Circle", "none", DialogValueColor)
+		// A class that cannot cast has no circle to report.
 	case character.CircleStudied:
 		d.appendDetailPairTo(
 			output,
@@ -991,7 +983,9 @@ func (d *ZStatsDossierDialog) prepareCharacterItemDetail() zStatsCatalogDetailLa
 }
 
 func (d *ZStatsDossierDialog) drawListPane(screen *ebiten.Image, rect image.Rectangle) {
-	d.drawPanelHeader(screen, rect, d.listHeader())
+	if d.listHeader() != "" {
+		d.drawPanelHeader(screen, rect, d.listHeader())
+	}
 	body := d.panelBodyRect(rect)
 	if d.activeTab == ZStatsDossierSpellsTab {
 		heading := image.Rect(body.Min.X, rect.Min.Y+d.layout.padding,
@@ -1128,7 +1122,7 @@ func (d *ZStatsDossierDialog) appendProvisionListRow(
 	if item.Quantity == 0 && !selected {
 		textColor = DialogEmptyColor
 	}
-	d.appendFullNameRow(line, item.Name, fmt.Sprintf(" (%d)", item.Quantity), textColor)
+	d.appendFullNameRow(line, item.Name, itemQuantitySuffix(int(item.Quantity)), textColor)
 }
 
 func (d *ZStatsDossierDialog) appendCharacterListRow(
@@ -1186,7 +1180,7 @@ func (d *ZStatsDossierDialog) appendMagicInventoryListRow(
 	if item.Quantity == 0 && !selected {
 		textColor = DialogEmptyColor
 	}
-	d.appendFullNameRow(line, item.Name, fmt.Sprintf(" (%d)", item.Quantity), textColor)
+	d.appendFullNameRow(line, item.Name, itemQuantitySuffix(int(item.Quantity)), textColor)
 }
 
 func (d *ZStatsDossierDialog) appendItemListRow(
@@ -1200,7 +1194,7 @@ func (d *ZStatsDossierDialog) appendItemListRow(
 		d.rowIconOutput.SetFont(d.bodyFont, float64(scale*text.BitmapCharHeight))
 		d.prepareRowIcon(appendMoonPhaseGlyph(d.rowIconOutput.AppendLine(), item.MoonPhase.Phase, textColor))
 	}
-	d.appendFullNameRow(line, item.Name, fmt.Sprintf(" (%d)", item.Quantity), textColor)
+	d.appendFullNameRow(line, item.Name, itemQuantitySuffix(int(item.Quantity)), textColor)
 }
 
 func (d *ZStatsDossierDialog) prepareRowIcon(line *text.LineBuilder) {
@@ -1272,17 +1266,9 @@ func (d *ZStatsDossierDialog) prepareProvisionDetail(rect image.Rectangle) zStat
 	}
 	item := d.dossier.Provisions[selection]
 
-	return d.prepareCatalogDetail(rect, func(output *text.Output) {
-		d.appendDetailHeaderTo(output, item.Name)
-		d.appendDetailPairTo(
-			output,
-			"Quantity",
-			strconv.FormatUint(uint64(item.Quantity), zStatsDecimalBase),
-			DialogValueColor,
-		)
-	}, func(output *text.Output) {
-		d.appendDetailPairTo(output, "Description", item.Description, DialogValueColor)
-	})
+	return d.prepareDescribedDetail(rect, func(output *text.Output) {
+		d.appendDetailHeaderTo(output, itemQuantityTitle(item.Name, int(item.Quantity)))
+	}, item.Description)
 }
 
 func (d *ZStatsDossierDialog) drawArmoryDetail(screen *ebiten.Image, rect image.Rectangle) {
@@ -1374,18 +1360,9 @@ func (d *ZStatsDossierDialog) prepareMagicInventoryDetail(rect image.Rectangle) 
 		return empty
 	}
 
-	return d.prepareCatalogDetail(rect, func(output *text.Output) {
-		d.appendDetailHeaderTo(output, item.Name)
-		d.appendDetailPairTo(output, "Section", d.tabTitle(d.activeTab), DialogValueColor)
-		d.appendDetailPairTo(
-			output,
-			"Quantity",
-			strconv.FormatUint(uint64(item.Quantity), zStatsDecimalBase),
-			DialogValueColor,
-		)
-	}, func(output *text.Output) {
-		d.appendDetailPairTo(output, "Description", item.Description, DialogValueColor)
-	})
+	return d.prepareDescribedDetail(rect, func(output *text.Output) {
+		d.appendDetailHeaderTo(output, itemQuantityTitle(item.Name, int(item.Quantity)))
+	}, item.Description)
 }
 
 func (d *ZStatsDossierDialog) drawItemDetail(screen *ebiten.Image, rect image.Rectangle) {
@@ -1413,18 +1390,10 @@ func (d *ZStatsDossierDialog) prepareItemDetail(rect image.Rectangle) zStatsCata
 		return d.prepareMoonstoneDetail(rect, item)
 	}
 
-	return d.prepareCatalogDetail(rect, func(output *text.Output) {
-		d.appendDetailHeaderTo(output, item.Name)
+	return d.prepareDescribedDetail(rect, func(output *text.Output) {
+		d.appendDetailHeaderTo(output, itemQuantityTitle(item.Name, int(item.Quantity)))
 		d.appendDetailPairTo(output, labelCategory, item.Category, DialogValueColor)
-		d.appendDetailPairTo(
-			output,
-			"Quantity",
-			strconv.FormatUint(uint64(item.Quantity), zStatsDecimalBase),
-			DialogValueColor,
-		)
-	}, func(output *text.Output) {
-		d.appendDetailPairTo(output, "Description", item.Description, DialogValueColor)
-	})
+	}, item.Description)
 }
 
 type zStatsCatalogDetailLayout struct {
@@ -1456,21 +1425,40 @@ func (d *ZStatsDossierDialog) prepareMoonstoneDetail(
 	summary := image.Rect(icon.Max.X+d.layout.padding, top, content.Max.X, content.Max.Y)
 	d.summaryOutput.SetMaxCharsPerLine(max(1, d.bodyFont.CharsForWidth(summary.Dx())))
 	d.summaryOutput.Reset()
-	d.appendDetailHeaderTo(d.summaryOutput, item.Name)
-	d.summaryOutput.AppendLine().Text(item.Category+" · ", DialogValueColor).
-		Text("Quantity: ", DialogLabelColor).Text(strconv.Itoa(int(item.Quantity)), DialogValueColor).WordWrap().Done()
+	d.appendDetailHeaderTo(d.summaryOutput, itemQuantityTitle(item.Name, int(item.Quantity)))
 	summary.Max.Y = summary.Min.Y + int(math.Ceil(d.summaryOutput.GetTotalHeightForLines(
 		d.summaryOutput.GetPanelContentLineCount(),
 	)))
 	body := image.Rect(content.Min.X, max(icon.Max.Y, summary.Max.Y)+d.layout.padding, content.Max.X, content.Max.Y)
 	d.detailOutput.SetMaxCharsPerLine(max(1, d.bodyFont.CharsForWidth(body.Dx())))
 	d.detailOutput.Reset()
-	d.appendDetailPairTo(d.detailOutput, "Description", item.Description, DialogValueColor)
+	d.appendDetailTextTo(d.detailOutput, item.Description, DialogValueColor)
 	d.preparePanelPage(d.detailOutput, body)
 	d.phaseOutput.Reset()
 	appendMoonPhaseGlyph(d.phaseOutput.AppendLine(), item.MoonPhase.Phase, DialogHeaderColor).Done()
 
 	return zStatsCatalogDetailLayout{portrait: image.Rect(0, 0, 0, 0), phaseIcon: icon, summary: summary, body: body}
+}
+
+// prepareDescribedDetail lays out a picture beside one text column: the header
+// lines, then the whole description. The column runs to the bottom of the pane
+// and pages there if it overflows; nothing is drawn under the picture.
+func (d *ZStatsDossierDialog) prepareDescribedDetail(
+	rect image.Rectangle, populateHeader func(*text.Output), description string,
+) zStatsCatalogDetailLayout {
+	portraitRect, column, _ := d.catalogDetailRects(rect)
+	column.Max.Y = insetZStatsRect(rect, d.layout.padding*zStatsDossierPaneInsetMultiplier).Max.Y
+
+	d.summaryOutput.SetMaxCharsPerLine(max(1, d.bodyFont.CharsForWidth(column.Dx())))
+	d.summaryOutput.Reset()
+	populateHeader(d.summaryOutput)
+	d.appendDetailTextTo(d.summaryOutput, description, DialogValueColor)
+	d.preparePanelPage(d.summaryOutput, column)
+	d.detailOutput.Reset()
+
+	return zStatsCatalogDetailLayout{
+		portrait: portraitRect, phaseIcon: image.Rect(0, 0, 0, 0), summary: column, body: image.Rect(0, 0, 0, 0),
+	}
 }
 
 func (d *ZStatsDossierDialog) prepareCatalogDetail(
@@ -1649,6 +1637,9 @@ func (d *ZStatsDossierDialog) preparePanelHeader(rect image.Rectangle, value str
 
 func (d *ZStatsDossierDialog) panelBodyRect(rect image.Rectangle) image.Rectangle {
 	content := insetZStatsRect(rect, d.layout.padding*zStatsDossierPaneInsetMultiplier)
+	if d.listHeader() == "" {
+		return content
+	}
 	content.Min.Y = min(content.Max.Y, content.Min.Y+int(math.Ceil(d.titleOutput.GetLineSpacing())))
 
 	return content
@@ -1660,13 +1651,10 @@ func (d *ZStatsDossierDialog) listHeader() string {
 		return "READIED"
 	case ZStatsDossierProvisionsTab:
 		return "PROVISIONS"
-	case ZStatsDossierArmoryTab:
-		return "ARMORY"
-	case ZStatsDossierSpellsTab,
-		ZStatsDossierReagentsTab,
-		ZStatsDossierPotionsTab,
-		ZStatsDossierScrollsTab:
+	case ZStatsDossierSpellsTab:
 		return strings.ToUpper(d.tabTitle(d.activeTab))
+	case ZStatsDossierArmoryTab, ZStatsDossierReagentsTab, ZStatsDossierPotionsTab, ZStatsDossierScrollsTab:
+		return "" // The tab names the list.
 	case ZStatsDossierItemsTab:
 		return "POSSESSIONS"
 	default:
@@ -1748,7 +1736,9 @@ func (d *ZStatsDossierDialog) prepareFooter() image.Rectangle {
 		ZStatsDossierPotionsTab, ZStatsDossierScrollsTab, ZStatsDossierItemsTab:
 		hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem})
 	}
-	hints = append(hints, ControlHint{hintKeyShiftPage, hintActionListPage})
+	if start, end, _ := d.visibleListWindow(d.activeListRect()); start > 0 || end < d.currentItemCount() {
+		hints = append(hints, ControlHint{hintKeyShiftPage, hintActionListPage})
+	}
 	if d.detailPageCount() > 1 && !searching {
 		hints = append(hints, ControlHint{hintKeySpace, hintActionDetails})
 	}

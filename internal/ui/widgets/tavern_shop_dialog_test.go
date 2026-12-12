@@ -300,7 +300,8 @@ func TestTavernShopDialogMealDrinkWineProvisionAndEscapePaths(t *testing.T) {
 			Action: TavernActionDrink, MerchantExchange: `"Ah, a fine choice, sir. Enjoy!"`,
 		})
 		require.Equal(t, TavernOrderMenu, dialog.GetOrderSubflow())
-		require.Contains(t, dialog.GetWorkspaceText(), "ORDER")
+		require.NotContains(t, dialog.GetWorkspaceText(), "ORDER")
+		require.Contains(t, dialog.GetWorkspaceText(), "[C] Cheese")
 	})
 
 	t.Run("provision quantity modal", func(t *testing.T) {
@@ -767,3 +768,16 @@ func pressTavernShopKey(dialog *TavernShopDialog, keyboard *input.Keyboard, key 
 }
 
 func compactTavernText(value string) string { return strings.Join(strings.Fields(value), " ") }
+
+func TestTavernShopBodiesRepeatNeitherTabName(t *testing.T) {
+	keyboard := newWidgetTestKeyboard(0)
+	state := testTavernState(references.TavernMenuMuttonAleRations)
+	state.CustomerEligible = true
+	dialog := newTestTavernShopDialog(keyboard, state, nil)
+
+	require.NotContains(t, dialog.GetWorkspaceText(), "ORDER")
+	pressTavernShopKey(dialog, keyboard, ebiten.KeyC)
+	require.Equal(t, TavernShopConversation, dialog.GetMode())
+	require.NotContains(t, dialog.GetWorkspaceText(), "CHAT")
+	require.Contains(t, dialog.GetWorkspaceText(), "Subject:")
+}

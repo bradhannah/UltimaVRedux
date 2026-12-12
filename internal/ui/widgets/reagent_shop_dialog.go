@@ -555,7 +555,7 @@ func (d *ReagentShopDialog) footerGuidance() string {
 	case ReagentShopBrowse:
 		return "[Up/Down] Select   [Enter] Buy   [Esc] Leave"
 	case ReagentShopAwaitingQuantity:
-		return "Choose purchase quantity"
+		return ""
 	case ReagentShopAwaitingResult:
 		return ""
 	case ReagentShopFarewell, ReagentShopSessionError:

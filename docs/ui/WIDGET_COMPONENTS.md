@@ -198,15 +198,18 @@ same identity and position coalesces visually with its supplied symbol. Printed
 moonstone-origin artwork remains fixed after pickup/relocation; current personal
 destination markers and retired regional notes retain their separate rules.
 
-The Places heading shows `N total, M mapped` and a `Coordinates recorded` legend;
-only entries accepted by `PlotPosition` get the row's coordinate stamp. Each
-specific category, including Vessels and My Notes, ends with `All mapped (N)`.
-All has no synthetic overview row. Overview is presentation-only, excluded from
+The Places list starts at the top of its pane, with no heading, counts or legend,
+and its rows carry no coordinate stamp. Each specific category that has entries,
+including Vessels and My Notes, ends with an `All <category>` row (for example
+`All keeps`) that says what Enter shows; a category with no entries offers no
+such row and its explanation takes the top of the list pane. All has no
+synthetic overview row. Overview is presentation-only, excluded from
 counts and persistence, has no selected-point brackets or Enter-centering, and
 preserves camera/zoom. With labels enabled it lays out every authorised in-view
 nameplate deterministically, using bounded collision search and a crowded fallback
 rather than silently dropping labels. Offscreen, empty and unmapped states are
-explained in text. Selecting an ordinary row restores the single-place label.
+explained in text; the pane under the list speaks only when something is
+missing, such as `1 place has no coordinates.` Selecting an ordinary row restores the single-place label.
 
 The player's own notes are presented so they are hard to miss. Tabs are offered
 as All, My Notes, then the place families (`atlasTabOrder`); this is display
@@ -217,11 +220,13 @@ list, and notes lead the All list. On the My Notes tab, while labels are shown,
 each unselected note in view also carries a short name tag beside its flag; on
 every other tab a note is named only when it is selected. A tag is framed like a place's
 nameplate but in the note ink and cut plainly, with no ellipsis, when long; a tag yields to any nameplate and to the pane
-edge. A framed notes bar at the foot of the right-hand
-pane holds `[N] New here`, `[E] Edit` and `[D] Delete`. A key that cannot be
-used is dimmed and the bar's second row says why in words: the sextant reason
-for N, or that no note is selected for E and D. With nothing to explain, the
-keys sit centred in the bar. An empty My Notes tab names the
+edge. A framed one-row notes bar at the foot of the right-hand
+pane holds `[N] New here`, plus `[E] Edit` and `[D] Delete` only while one of the
+player's notes is selected. `[N]` is dimmed when no reading is possible, and the
+position block above the bar says why in words. The bar's `NOTES` label shows
+whenever it fits beside the keys at their normal gap; at the two smallest window
+sizes all three keys take the row and the frame's note colour stands for the
+label. An empty My Notes tab names the
 two ways to add a note (N on the Map, Ctrl+N while exploring), that both need
 a sextant reading, and, when only daylight is in the way, the Flexible Sextant
 Use setting.
@@ -236,7 +241,11 @@ across save/load and flexible-use changes; a stored Greyhaven point does not
 enable a strict-mode interior Avatar fix.
 
 The footer has exactly two measured physical help rows at supported sizes, with
-normal body typography and complete key/action segments.
+normal body typography, complete key/action segments and one gap between hints
+in both rows. The first row holds the list's keys (`[Tab]` for category,
+Up/Down, Enter, and `[P]` in zoomed views); the second holds the map's (zoom,
+`[0] World` when zoomed, labels, grid, `[A] Avatar` only with a known position,
+Esc). A key that does nothing in the current view is not shown.
 Current position and transient status live in the right pane, never enlarging
 the footer. A fixed measured status block takes space from the list/details, so
 changing fix eligibility never changes the map size. `YOUR POSITION` heads a
@@ -254,8 +263,11 @@ discovered but unmeasured site says `Coordinates: Not measured`; only a genuine
 sextant survey supplies their numeric coordinates or interactive map geometry.
 Supplied references never serve as an entry plotting/focus fallback, including original moon sites. Phase
 names and original regional notes remain reference text without exact points. A printed name or
-symbol does not count as personal discovery. Only relevant current-placement
-observation and real measurement dates add further rows.
+symbol does not count as personal discovery. Only a relevant
+current-placement observation adds a further row. A place's details are its
+description, if any, and its coordinates; no measurement or record dates are
+shown. A boat's details are its type (`Type: Frigate`, `Type: Skiff`) and
+coordinates.
 
 Player text uses font-supported punctuation, including `...` for measured name
 truncation. Supplied townes and principle keeps begin as Towne/Keep plus a stable
@@ -270,7 +282,7 @@ the checkpoint, without fabricating a learned-name event.
 Successful entry replaces the generic label with the actual revealed name,
 independently of sextant eligibility, and save/load retains that knowledge. Older
 saves without visit/name evidence do not fabricate it. Castles, principle strongholds, discovered keeps, settlements
-and huts have distinct compact five-cell pixel stamps shared by the map and Places rows:
+and huts have distinct compact five-cell pixel stamps on the map and in the Places rows:
 a single house, battlement tower, twin-tower stronghold, wide castle, stepped
 shrine diamond, beacon tower and cave arch. Artwork stays two `ClassicUIPixelUnit`
 widths across. Its dark outline is approximately one of the five artwork cells
@@ -313,7 +325,7 @@ underlay at the same resolution-scaled thickness. Markers render above the line.
 Placement avoids other markers and selection geometry where space permits;
 the bounded crowded fallback retains authorised labels. Offscreen selection stays in the list and
 can be centred with Enter, without a fictitious edge marker. Region names always
-remain subdued, unboxed area text in every category and L mode, yielding when
+remain unboxed area text at about half strength in every category and L mode, yielding when
 they overlap the selected plate. Multiword names use measured, balanced two-line
 blocks (for example `Valorian / Isles` and `Isle of / the Avatar`). The complete
 block is positioned inside map margins at each zoom and seam; clamping decoration
@@ -593,8 +605,14 @@ body size. The player's description editor accepts at most
 `SaveSlotRowDescriptionMaxRunes` (22) characters, the most that fits whole on a
 row in the narrow in-game layout at every supported size. Longer notes from earlier
 saves or imports end in an ellipsis on the row; saving over one pre-fills its
-first 22 characters for review. The selected save's description also leads its
-details, in full, directly under the slot name.
+first 22 characters for review. The details pane does not repeat the selected
+row: it leaves out the slot name, a description the row shows whole, and the
+status of a ready or empty slot. A description the row had to cut, or had no line
+for, leads the details in full, and a slot with a problem keeps its `Status:`
+line. A list that borrows the browser with rows too narrow for a whole name, as
+the first-run game-files screens do, sets `DetailsRestateRow`; its details then
+open with the entry's name, description and status. The newest-save legend is
+shown only while a listed row carries the mark.
 The application chooses the newest marker independently of cursor position:
 Save uses the active playthrough, Load the overall newest ready checkpoint.
 Load skips empty slots; Save retains them. Require explicit selection when there
@@ -670,7 +688,9 @@ acknowledgements, and excerpt and note persistence. Browsing never mutates gamep
 ### Navigation And New Entries
 
 - Curated tabs retain independent selections. Up/Down clamps; Page Up/Page Down
-  moves a full visible-item screen; Home/End selects first/last.
+  moves a full visible-item screen; Home/End selects first/last. The footer
+  lists `[Shift+Up/Down] List page` only when the tab's list is longer than the
+  rows that fit.
 - Tab/Shift+Tab cycles tabs; Space pages measured details. Selection/tab changes
   reset detail paging; resize preserves valid selection and pages.
 - Escape or Shift+J closes, except Escape from search returns to browsing.
@@ -737,8 +757,10 @@ glyphs use the selected text foreground, preserving the New Moon outline against
 both backgrounds. Moonstones and My Notes occupy the second measured header row.
 
 Moonstone details distinguish carried, current last-observed placement, and
-unmeasured states. Coordinates appear only from public current surveyed records,
-with world/floor and independent observation/measurement dates. The glyph heading
+unmeasured states. A carried stone shows its status only; the gate destination
+and discovery source are not listed. First discovered and Last observed appear
+only when a date is recorded. Coordinates appear only from public current
+surveyed records, with world/floor and independent observation/measurement dates. The glyph heading
 remains above every detail page. Search includes chart labels, phase names, safe
 sources, status, dates, and current measured facts; it excludes unknown placeholders,
 glyph bytes, retired origins and stale prior-placement coordinates. Pickup shows
@@ -790,8 +812,10 @@ selection, status line and search entries.
   the Journal with a status line. Esc, F6 or Shift+M returns to the same row.
 - **Keys on a note.** N writes a new note in the same section, E or Enter edits, M
   opens the Map when the note is linked, X ticks or unticks, S moves it with an
-  inline section chooser, and D or Delete deletes after the footer asks. Left
-  folds its section.
+  inline section chooser (the footer says `[S] Move`; `[Tab/Shift+Tab] Section`
+  changes tabs), and D or Delete deletes after the footer asks. Left folds its
+  section. The details show the note's words, when it was recorded and its place;
+  the list already groups the note under its section heading.
 - **Keys on a heading.** Left/Right fold, N writes in that section, R renames, and D
   deletes a player-made section after asking; its notes move to To Do. Shift+N adds
   a section from any row. Refusals (renaming Places, deleting a built-in section, a
@@ -840,7 +864,10 @@ have no Page Up/Page Down or Ctrl+arrow paging aliases. Hints/page indicators
 appear only when needed.
 
 K keeps the complete selected exchange, including offscreen pages, without moving
-the selection or reading position. Excerpts shows saved source text normally,
+the selection or reading position. The footer lists `[K] Keep` only while keeping
+would change the notebook (`journal.Excerpts.KeepWouldChange`): the exchange is
+new or archived, or it has gained speech, a speaker's name or another place since
+it was kept. Excerpts shows saved source text normally,
 without capture inversion, summarization, or whitespace collapse. Delete or D
 requests permanent removal; Enter confirms and Escape cancels. A archives the
 selected active excerpt or restores an archived one. H toggles Show Archived,
@@ -930,12 +957,14 @@ widget tests rather than designing a parallel transaction framework.
 
 | Family / widget sources | Preserve when extending |
 |---|---|
-| Arms: `arms_shop_dialog.go`, `arms_trade_dialog.go` | Carried inventory is sale authority; READY counts are informational. Buy/Sell retain independent selection/scroll/sort. M ("Most") selects the Buy maximum or the gold-safe Sell maximum (A remains a Sell alias); ammo is a fixed refill. Headings and the Buy/Sell titles are in ordinary case; the open table's title sits on the shared tab plate and B, S and R are shown only in the hint row. Used-ammo refusal ends the session; zero-price/headroom refusals return to Sell. Capacity refusal returns to Buy; insufficient Buy funds terminate after acknowledgement. |
-| Healer: `healer_shop_dialog.go`, `healer_treatment_dialog.go` | Services focus does not silently select a recipient. Individual and All intents require approval in the fitted amount window: the title is the service and the patient ("Cure Shamino", "Heal All"), rows show HP, Max HP, Level and Gold as Have/Change/Then, a note names a status change, and free care says so. A party that cannot pay still sends the request: the reason with its figures shows in the readable red, "The healer will refuse." follows, and Enter reads "Cure anyway". Preserve distinct eligibility, funds blockers, and authoritative effect projections; refresh all recipients/prices after outcomes. |
+| Arms: `arms_shop_dialog.go`, `arms_trade_dialog.go` | Carried inventory is sale authority; READY counts are informational. Buy/Sell retain independent selection/scroll/sort. M ("Most") selects the Buy maximum or the gold-safe Sell maximum (A remains a Sell alias); ammo is a fixed refill. Headings and the Buy/Sell titles are in ordinary case; the open table's title sits on the shared tab plate and B, S and R are shown only in the hint row, where R reads "Sort: " plus the current order's short name, and the page keys appear there only when the table is longer than the rows that fit. The detail box lists only the ratings the item has (ATK, DEF, RNG); carried, ready and price are read from the selected row. Used-ammo refusal ends the session; zero-price/headroom refusals return to Sell. Capacity refusal returns to Buy; insufficient Buy funds terminate after acknowledgement. |
+| Healer: `healer_shop_dialog.go`, `healer_treatment_dialog.go` | Services focus does not silently select a recipient. The service and member tables spell their words whole ("Service", "Resurrect") and size their columns to the longest names the party holds, taking a thinner cell inset only when the widest party needs it; text is never cut or shrunk. Individual and All intents require approval in the fitted amount window: the title is the service and the patient ("Cure Shamino", "Heal All"), rows show HP, Max HP, Level and Gold as Have/Change/Then, a note names a status change, and free care says so. A party that cannot pay still sends the request: the reason with its figures shows in the readable red, "The healer will refuse." follows, and Enter reads "Cure anyway". Preserve distinct eligibility, funds blockers, and authoritative effect projections; refresh all recipients/prices after outcomes. |
 | Horse: `horse_shop_dialog.go`, `horse_purchase_dialog.go` | The approval is the fitted amount window ("Buy Horse", one Gold row; short of gold it says so, "Buying anyway ends the talk.", and Enter reads "Buy anyway"). Placement/ownership/terrain details stay out of shopping UI. Approval Escape returns to Browse (a documented Redux deviation); success/funds/stable-closure outcomes remain one-shot terminal acknowledgements. Remote Preview does not claim Live placement availability. |
-| Ships: `ship_shop_dialog.go`, `ship_purchase_dialog.go`, `ship_dispatch_dialog.go`, `ship_travel_dialog.go` | The selected card uses the shared white selection bar. Parent shows trusted berth/delivery projections. Frigate loading uses aggregate quantities; standalone delivery is one. Refresh after purchase/stale refusal. First vessel creation can open dispatch ("Frigate Dispatched": the harbour, berth, skiffs aboard and whether an escort is available; Enter returns to the showroom, D escorts); the reviewed escort ("Escort the Frigate", Enter "Travel") is separate from boarding. All four are fitted amount windows. Preview stops before purchase or travel. |
-| Inn: `inn_shop_dialog.go`, `inn_action_dialog.go` | Rest/Leave/Pick Up retain mode; the open page's title sits on the shared tab plate (`shop_tabs.go`, as in the Arms and Tavern tab rows) and R, L and P appear only in the hint row. The Tavern's Tab hint reads "Order or" plus its information page's name. Ineligible rows remain inspectable with reasons; poison death and insufficient-funds guard consequences are visible before approval. The approval is a fitted amount window: "Rest at <inn>" ("Rest" when the name does not fit), "Leave <name>", "Pick Up <name>"; Enter repeats the verb. Rest and Pick Up show the Gold row, Leave and Pick Up the Party and Rooms rows; who will die, the wake time, who heals and who is dead and unchanged are notes, the death warning first in the readable red. Without the gold Enter reads "Rest anyway" or "Pick Up anyway" and one line says what follows (the keeper turns the party out; the guards are called). Last-living-member Leave remains reviewable with warning. Approval Escape returns to Browse. Refresh complete roster/charge/result data; clear stale receipts on navigation. |
+| Ships: `ship_shop_dialog.go`, `ship_purchase_dialog.go`, `ship_dispatch_dialog.go`, `ship_travel_dialog.go` | The selected card uses the shared white selection bar. Parent shows trusted berth/delivery projections; the manifest names the berth and vessel only when the berth holds something, and the new-frigate action adds no line beyond the card and the harbour. Frigate loading uses aggregate quantities; standalone delivery is one. Refresh after purchase/stale refusal. First vessel creation can open dispatch ("Frigate Dispatched": the harbour, berth, skiffs aboard and whether an escort is available; Enter returns to the showroom, D escorts); the reviewed escort ("Escort the Frigate", Enter "Travel") is separate from boarding. All four are fitted amount windows. Preview stops before purchase or travel. |
+| Inn: `inn_shop_dialog.go`, `inn_action_dialog.go` | Rest/Leave/Pick Up retain mode; the open page's title sits on the shared tab plate (`shop_tabs.go`, as in the Arms and Tavern tab rows) and R, L and P appear only in the hint row; the detail card does not repeat the tab's name, nor does the Tavern's body repeat its Order or information page. The Tavern's Tab hint reads "Order or" plus its information page's name. Ineligible rows remain inspectable with reasons; poison death and insufficient-funds guard consequences are visible before approval. The approval is a fitted amount window: "Rest at <inn>" ("Rest" when the name does not fit), "Leave <name>", "Pick Up <name>"; Enter repeats the verb. Rest and Pick Up show the Gold row, Leave and Pick Up the Party and Rooms rows; who will die, the wake time, who heals and who is dead and unchanged are notes, the death warning first in the readable red. Without the gold Enter reads "Rest anyway" or "Pick Up anyway" and one line says what follows (the keeper turns the party out; the guards are called). Last-living-member Leave remains reviewable with warning. Approval Escape returns to Browse. Refresh complete roster/charge/result data; clear stale receipts on navigation. |
 | Guild: `guild_shop_dialog.go`, `guild_purchase_dialog.go` | Browsing does not replace latest speech; pitch appears in quantity approval. Cancellation retains exchange. Maximum comes from authority and permits a saturating final bundle. Zero maximum emits no request. Session errors disable purchase until dismissal. |
+
+While an approval window is open, the family behind it prints no guidance about that window (no footer line, no note in its status box); the window carries its own keys.
 
 All approval dialogs consume requests once. Do not normalize distinct family
 refusal/termination policies into a generic modal rule. Inspect the family tests
@@ -1018,8 +1047,13 @@ not substitute for a live keyboard acceptance pass.
 `CharacterSelectionDialog` and `NewOrderDialog` share a roster/detail renderer
 but keep separate input state machines. Every row is inspectable; Enter confirms
 only actionable or warning rows. Status color describes the detached condition,
-not eligibility or encounter possession. Owners supply action-specific facts and
-availability. New Order keeps Avatar inspectable but immovable, previews both
+not eligibility or encounter possession; the row names the condition in words
+(`Poisoned`, `Asleep`, `Dead`), and the detail pane does not repeat it. The
+plain list has no heading; the health-columns list has its column labels and New
+Order heads its list `CURRENT ORDER`. Owners supply action-specific facts and
+availability; a fact the row already shows is left out of the pane, so HP appears
+there only for rows without an HP column, and New Order does not repeat a row's
+position. New Order keeps Avatar inspectable but immovable, previews both
 exact positions, and returns from stage 2 to stage 1 on Escape. The footer packs
 its control hints by measured width and reserves every packed row, so no hint is
 dropped.
@@ -1029,6 +1063,8 @@ Those selectors use a wider roster with current/max HP, missing HP, and conditio
 columns for every candidate. Dead members show no recoverable-HP estimate; the
 existing warning/availability rules and resource commitment remain authoritative.
 The detail pane prioritizes the action explanation over a portrait in this mode.
+A healing spell adds `Already at full health.` only for a member who is at full
+health.
 
 A selector normally closes after one confirmation. An owner that keeps it open
 after changing game state, as circle study does so a second member can study,
@@ -1052,7 +1088,9 @@ the explicit flag also takes precedence over healing Health data.
 
 The guard layout measures all names/identity markers, HP/MP fractions and
 conditions, then centres a content-sized card inside the supplied map workspace.
-Larger windows add space around the card, not between the resource columns.
+The explanation under the table is only the guard sentence; HP and MP are in the
+member's table row. Larger windows add space around the card, not between the
+resource columns.
 Title/footer requirements may widen the card without spreading the column group.
 Width is selected before wrapping the longest explanation, reserving stable
 height across selection. Constrained screens retain the measured two-line
@@ -1084,6 +1122,9 @@ shrinking text. Page counts/Space hints appear only for overflow. There is no
 Action/Effect/Next/Now/Consumed form stack or separate "Why unavailable" layer.
 Wearables say worn/not worn; names include item families and the artifact tab is
 labelled Artifacts.
+
+The detail pane titles the selected item `Name (N)` through the same
+`itemQuantityTitle` as Z-stats; list rows keep their own right-hand count column.
 
 Owning/highlighting an item grants no knowledge of hidden powers, rituals, required
 quest locations/objects or conversation-earned clues. This applies to lore,
@@ -1117,17 +1158,16 @@ polling differ by component; there is no generic result-bearing dialog type.
 Ready deliberately retains its compact 20-size body. Its character name uses
 the 26-size title; EQUIPPED, AVAILABLE and DETAILS are 23-size section labels. A
 full-width character header shows the selected character's `GetKeySpriteIndex`
-sprite at integer nearest-neighbour scale, name, and `CHAR N/count` in active-party
-order (including dead members in the count). Its measured text bounds reserve the
-portrait and position label. It labels the actual loadout `Strength in use: N of M`,
+sprite at integer nearest-neighbour scale and name; Tab alone moves through the
+party. Its measured text bounds reserve the portrait. It labels the actual loadout `Strength in use: N of M`,
 adding `K over` in the readable light red only when the loadout exceeds Strength
 (never a negative remainder). Tab/Shift+Tab cycles living
 present members with wraparound; Left/Right and 1–6 remain shortcuts. Combat locks
 the acting character and omits character-switch hints. Footer hints wrap as
-measured key/action pairs so a key never separates from its description. Hand
-slots explicitly say
-`Free` or `Occupied`; the second hand reserved by a two-handed weapon identifies
-that weapon rather than appearing empty. The equipped and available panes start
+measured key/action pairs so a key never separates from its description. A free
+hand says `Free`; an occupied hand shows only the item it holds, with `(2H)`
+beside a two-handed weapon, and the second hand reserved by that weapon identifies
+it rather than appearing empty. The equipped and available panes start
 at minimum shares of 27% and 38%, expanding as required by measured full identities
 and row decorations; the comparison pane receives the remaining width. Do not
 normalize its body to the larger main-screen font. Complete gear
@@ -1139,8 +1179,11 @@ its hand-status line. Arms-shop lists likewise reserve numeric columns before
 wrapping complete names and scroll whole item rows. Details include range,
 required ammunition and stock, catalog special properties,
 and the slot or hands affected by the authoritative preview. Comparisons name all
-removed items and use the authoritative resulting loadout, including invalid
-Strength totals and shield Defense lost to a two-handed weapon.
+removed items (`Replaces: Long Sword - Hand 1`) and use the authoritative resulting
+loadout, including invalid Strength totals and shield Defense lost to a two-handed
+weapon. A `Slot:` line (`Slot: Hand 1`, `Slot: Both hands`) appears only when no
+`Replaces` line already names where the item goes. A rating shows its difference
+only when it changes: `Attack: 15 (+3)` when it does, `Attack: 15` when it does not.
 Candidates show a compact `Strength budget`: character Strength, minus retained
 other equipment, minus the selected item, and `Remaining` or `Short by`. Other
 equipment excludes every displaced item, including both hands for two-handed
@@ -1152,7 +1195,8 @@ one sentence with its reason on the status line (`DialogWarningColor`), not in
 details and not as "Unavailable": Strength reads `Too heavy: the Bow needs 8
 Strength; Avatar has none to spare.`, any other refusal keeps the authority's own
 message, and a refused attempt shows the same sentence. The hint rows list Tab
-(Shift+Tab keeps working but is unlisted), Up/Down, H, B (`Strength`), Enter, Space
+(Shift+Tab keeps working but is unlisted), Up/Down, H (only while the selection is
+a one-handed weapon or shield that is not readied), B (`Strength`), Enter, Space
 and Esc; Enter keeps its name (`Ready` or `Unready`) and is dimmed whole while the
 selection cannot be readied (`PackControlHintsDimming`). H switches the
 one-handed target; B opens an equipment Strength breakdown. Enter readies an
@@ -1324,11 +1368,24 @@ with MP, the three attributes, Attack with Defense), and the party numbers take
 its last line, the open member's number on the light blue tab plate
 (`DrawActiveTabPlate`) like an open tab.
 
+The stats box says `Next level: N XP` for the experience still needed, or
+`READY TO ADVANCE`; a class that cannot cast has no circle line, while casters
+show their studied or limited circle.
+
 An item's details (equipped box and Armory) leave out a fact with nothing to say:
 no Attack, Defense, Strength required or Range of zero, no Hands required unless
 the item is a weapon or shield (it takes a hand), no Abilities line without an
 ability, and, in the equipped box, no Category that only repeats the slot label.
 Reagents and the other lists are unchanged.
+
+Supplies, Reagents, Potions, Scrolls and Items title an item `Name (N)`, the same
+text `itemQuantityTitle` gives the Use Item window. The title (and, on Items, the
+category line) and the whole description form one text column beside the picture;
+the column runs to the bottom of the pane and pages there only if it overflows.
+Nothing is drawn under the picture. The Armory, Reagents, Potions and Scrolls
+lists carry no heading, since the active tab names them; Character, Supplies,
+Spells and Items keep theirs. The footer's **[Shift+Up/Down] List page** hint
+appears only when the list is longer than the rows that fit.
 
 Every Z-stats list except Spells (equipment, supplies, reagents, potions, scrolls
 and owned items) shows full names with measured wrapping; no name is cut short.
@@ -1341,9 +1398,9 @@ Refreshing a reordered owned-item projection retains selection by typed identity
 
 Carried moonstones supply explicit optional phase identity, including a present
 phase-zero New Moon. A small phase glyph accompanies each Items row. Their detail
-header uses a compact framed glyph beside the full name and category/quantity,
-approximately two text lines high. It replaces the moonstone's large portrait
-allocation rather than enlarging to fill available pane space. Whole-number pixel
+header uses a compact framed glyph beside the name with its bracketed
+quantity (no category line), approximately two text lines high. It replaces the
+moonstone's large portrait allocation rather than enlarging to fill available pane space. Whole-number pixel
 scaling, nearest-neighbour rendering and the visible New Moon outline match the
 shared journal glyph path. The header stays fixed while overflowing lore pages
 below it. Other catalog and character portraits retain their normal layout.

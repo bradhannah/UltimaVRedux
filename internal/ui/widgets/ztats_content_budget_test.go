@@ -122,9 +122,7 @@ func TestZStatsMoonstoneHeaderIsBoundedAndReclaimsPortraitBudgetAfterResize(t *t
 				require.Greater(t, dialog.detailPageCount(), 1)
 				require.Equal(t, outer, dialog.outerBorder.GetBounds())
 				heading := strings.Join(strings.Fields(dialog.summaryOutput.GetOutputStr(false)), " ")
-				require.Contains(t, heading, item.Name)
-				require.Contains(t, heading, "Moonstone · Quantity: 1")
-				require.Equal(t, 2, dialog.summaryOutput.GetPanelContentLineCount(), "canonical phase heading and category/quantity form two lines")
+				require.Equal(t, item.Name+" (1)", heading, "the title alone; the category only repeats it")
 				// A much taller pane never grows the art, and leaves more room for lore.
 				taller := dialog.layout.globalDetailRect
 				taller.Max.Y += size.Y

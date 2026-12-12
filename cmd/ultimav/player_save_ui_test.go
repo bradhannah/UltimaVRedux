@@ -177,16 +177,17 @@ func TestPlayerSaveBrowserModelBuildsFriendlyDetails(t *testing.T) {
 
 	model := buildPlayerSaveBrowserModel([]player_save.SlotSummary{summary}, playerSaveBrowserLoad, "")
 
-	assert.Equal(t, []string{"Avatar", "Location", "Party", "Britannian", "Saved"}, []string{
+	assert.Equal(t, []string{"Location", "Party", "Britannian", "Saved"}, []string{
 		model.views[0].Details[0].Label,
 		model.views[0].Details[1].Label,
 		model.views[0].Details[2].Label,
 		model.views[0].Details[3].Label,
-		model.views[0].Details[4].Label,
 	})
-	assert.Equal(t, "Britain, main", model.views[0].Details[1].Value)
-	assert.Equal(t, "3 members", model.views[0].Details[2].Value)
-	assert.Equal(t, "8-17-142, 9:05PM", model.views[0].Details[3].Value)
+	assert.Equal(t, "Britain, main", model.views[0].Details[0].Value)
+	assert.Equal(t, "3 members", model.views[0].Details[1].Value)
+	assert.Equal(t, "8-17-142, 9:05PM", model.views[0].Details[2].Value)
+	assert.Regexp(t, `^[A-Z][a-z]{2} \d+, \d{4}, \d+:\d{2} [AP]M$`, model.views[0].Details[3].Value,
+		"the saved time carries no zone suffix")
 	assert.Equal(t, "Slot 2", model.views[0].Label)
 	assert.Equal(t, "Shamino", model.views[0].RowSummary)
 	assert.True(t, model.views[0].HasSave)

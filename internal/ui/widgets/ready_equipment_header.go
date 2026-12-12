@@ -1,7 +1,6 @@
 package widgets
 
 import (
-	"fmt"
 	"image"
 	"math"
 
@@ -14,15 +13,10 @@ import (
 type readyCharacterHeaderLayout struct {
 	portrait image.Rectangle
 	name     image.Rectangle
-	position image.Rectangle
 	strength image.Rectangle
 }
 
-func (d *ReadyEquipmentDialog) characterPositionLabel() string {
-	return fmt.Sprintf("CHAR %d/%d", d.selectedCharIdx+1, d.partyState.GetActivePartyCount())
-}
-
-// Reserve actual glyph heights and the position label before fitting the name.
+// Reserve actual glyph heights before fitting the name.
 // The portrait is an integer multiple of the original tile, never filtered/stretch-scaled.
 func (d *ReadyEquipmentDialog) characterHeaderLayout() readyCharacterHeaderLayout {
 	bounds := d.charBorder.GetInteriorBounds().Inset(itemDialogTextPadding)
@@ -34,13 +28,10 @@ func (d *ReadyEquipmentDialog) characterHeaderLayout() readyCharacterHeaderLayou
 	portraitTop := bounds.Min.Y + (bounds.Dy()-size)/readyCenterDivisor
 	portrait := image.Rect(bounds.Min.X, portraitTop, bounds.Min.X+size, portraitTop+size)
 	textLeft := portrait.Max.X + itemDialogTextPadding
-	positionWidth, _ := d.font.MeasureString(d.characterPositionLabel())
-	positionLeft := bounds.Max.X - int(math.Ceil(positionWidth))
 
 	return readyCharacterHeaderLayout{
 		portrait: portrait,
-		name:     image.Rect(textLeft, top, positionLeft-itemDialogTextPadding, top+titleHeight),
-		position: image.Rect(positionLeft, top, bounds.Max.X, top+bodyHeight),
+		name:     image.Rect(textLeft, top, bounds.Max.X, top+titleHeight),
 		strength: image.Rect(textLeft, top+titleHeight+itemDialogTextPadding, bounds.Max.X, top+textHeight),
 	}
 }
@@ -53,7 +44,6 @@ func (d *ReadyEquipmentDialog) drawCharacterPanel(screen *ebiten.Image) {
 	}
 	d.titleOutput.DrawPanelContent(screen, layout.name.Min, layout.name.Dx(), etext.AlignStart)
 	d.charOutput.DrawPanelContent(screen, layout.strength.Min, layout.strength.Dx(), etext.AlignStart)
-	d.indicatorOutput.DrawPanelContent(screen, layout.position.Min, layout.position.Dx(), etext.AlignStart)
 }
 
 func (d *ReadyEquipmentDialog) populateCharacterOutput(layout readyCharacterHeaderLayout) {
@@ -74,9 +64,6 @@ func (d *ReadyEquipmentDialog) populateCharacterOutput(layout readyCharacterHead
 		d.titleOutput.AppendLine().Text("CHARACTER", DialogHeaderColor).Done()
 		d.charOutput.AppendLine().Text("[No character]", DialogEmptyColor).Done()
 	}
-	d.indicatorOutput.Reset()
-	d.indicatorOutput.AppendLine().Text("CHAR ", DialogLabelColor).
-		Textf("%d/%d", DialogValueColor, d.selectedCharIdx+1, d.partyState.GetActivePartyCount()).Done()
 }
 
 func (d *ReadyEquipmentDialog) drawCharacterSprite(screen *ebiten.Image, bounds image.Rectangle) {

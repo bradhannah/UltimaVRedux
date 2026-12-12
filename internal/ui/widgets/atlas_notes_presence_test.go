@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bradhannah/UltimaVRedux/internal/config"
 	"github.com/bradhannah/UltimaVRedux/internal/journal"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/require"
@@ -29,8 +30,12 @@ func TestAtlasNotesLeadTheListAndExplainTheirKeys(t *testing.T) {
 	require.Contains(t, teaching, "Ctrl+N while exploring.")
 	require.Contains(t, teaching, "By day Configure, Flexible Sextant Use.")
 	dialog.drawNotesBar(screen)
-	require.Contains(t, dialog.row.GetOutputStr(false), "N: Only at night!",
-		"an unavailable key says why in words")
+	require.Equal(t, 1, dialog.row.GetPanelContentLineCount(), "the notes bar is one row")
+	require.Contains(t, dialog.row.GetOutputStr(false), "[N] New here")
+	require.NotContains(t, dialog.row.GetOutputStr(false), "Only at night!")
+	dialog.buildPositionStatus()
+	require.Contains(t, atlasStatusWords(dialog.position), "Only at night!",
+		"the position block says in words why New here cannot be used")
 
 	noted := atlasCleanupDossier()
 	noted.CurrentFix, noted.FixUnavailable = atlasMeasuredSite(19, 29), ""
@@ -42,7 +47,48 @@ func TestAtlasNotesLeadTheListAndExplainTheirKeys(t *testing.T) {
 	dialog.SetNoteIntentHandler(func(AtlasNoteIntent) {})
 	require.Equal(t, journal.AtlasNoteKey(7), dialog.entries[0].Key, "notes lead All instead of trailing every place")
 	require.Equal(t, "My Notes (1)", dialog.atlasTabLabel(journal.AtlasNotePlaces))
+	dialog.drawNotesBar(screen)
+	require.Equal(t, 1, dialog.row.GetPanelContentLineCount())
+	for _, hint := range []string{"[N] New here", "[E] Edit", "[D] Delete"} {
+		require.Contains(t, dialog.row.GetOutputStr(false), hint,
+			"Edit and Delete appear while one of the player's notes is selected")
+	}
 	dialog.navigate(ebiten.KeyDown)
 	dialog.drawNotesBar(screen)
-	require.Contains(t, dialog.row.GetOutputStr(false), "E, D: select one of your notes.")
+	require.Contains(t, dialog.row.GetOutputStr(false), "[N] New here")
+	require.NotContains(t, dialog.row.GetOutputStr(false), "Edit")
+	require.NotContains(t, dialog.row.GetOutputStr(false), "Delete")
+}
+
+// The bar is one row whose keys keep their gap at every supported size. The
+// label shows wherever it fits beside them.
+func TestAtlasNotesBarFitsAtEverySize(t *testing.T) {
+	for _, size := range config.SupportedWindowResolutions() {
+		setQuestJournalTestResolution(t, size.X, size.Y)
+		dossier := atlasCleanupDossier()
+		note := journal.AtlasNoteRecord{ID: 7, Label: "Landing", Position: journal.SiteLocation{X: 19, Y: 29}}
+		dossier.Entries = append(dossier.Entries, journal.AtlasEntry{Key: journal.AtlasNoteKey(7), Name: note.Label,
+			Kind: "note", Category: journal.AtlasNotes, Note: note})
+		view := NewAtlasViewState()
+		dialog := NewAtlasDialog(dossier, nil, newWidgetTestKeyboard(0), &view, func() {})
+		dialog.SetNoteIntentHandler(func(AtlasNoteIntent) {})
+		screen := ebiten.NewImage(size.X, size.Y)
+		dialog.drawNotesBar(screen)
+		shown := dialog.row.GetOutputStr(false)
+		require.Equal(t, 1, dialog.row.GetPanelContentLineCount(), "%v", size)
+		require.Contains(t, shown, "[N] New here  [E] Edit  [D] Delete", "%v: the keys keep their gap", size)
+		width, _ := dialog.font.MeasureString(shown)
+		require.LessOrEqual(t, width, float64(dialog.notesRect.Dx()), "%v", size)
+		if size.X >= 1920 {
+			require.Contains(t, shown, "NOTES", "%v: the label shows wherever it fits beside all three keys", size)
+		}
+
+		dialog.selection = len(dialog.entries) - 1 // A place: only New here is offered, and the label always fits.
+		require.Zero(t, dialog.selectedNoteID())
+		dialog.drawNotesBar(screen)
+		shown = dialog.row.GetOutputStr(false)
+		require.Contains(t, shown, "NOTES  [N] New here", "%v", size)
+		require.NotContains(t, shown, "Edit", "%v", size)
+		screen.Deallocate()
+	}
 }

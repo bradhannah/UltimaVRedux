@@ -2,6 +2,7 @@ package journal
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -44,6 +45,35 @@ func TestExcerptsKeepRestoresWithoutShorteningSpeechOrLosingName(t *testing.T) {
 	require.False(t, excerpts[1].Archived)
 	newer.Passages[0].Text = "Mutated caller"
 	require.Equal(t, "Greeting", excerpts[1].Passages[0].Text)
+}
+
+func TestExcerptsKeepWouldChangeAgreesWithWhatKeepDoes(t *testing.T) {
+	kept := testExchange("kept", "Greeting")
+	longer := kept.Clone()
+	longer.Passages = append(longer.Passages, Passage{Text: " and further speech"})
+	named := kept.Clone()
+	named.Speaker = "Iolo"
+	moved := kept.Clone()
+	moved.Location = "Yew"
+	shorter := testExchange("kept", "Gr")
+	shelved := testExchange("shelved", "Farewell")
+	for name, exchange := range map[string]Exchange{
+		"the same exchange": kept, "more speech": longer, "a name learned since": named, "another place": moved,
+		"less speech": shorter, "an archived exchange": shelved, "a new exchange": testExchange("new", "Hail"),
+	} {
+		var excerpts Excerpts
+		require.NoError(t, excerpts.Keep(kept))
+		require.NoError(t, excerpts.Keep(shelved))
+		excerpts.SetArchived(shelved.ID, true)
+		before := excerpts.Clone()
+		would := excerpts.KeepWouldChange(exchange)
+		require.NoError(t, excerpts.Keep(exchange))
+		require.Equal(t, !reflect.DeepEqual(before, excerpts), would, name)
+	}
+	var none Excerpts
+	require.True(t, none.KeepWouldChange(kept))
+	require.NoError(t, none.Keep(kept))
+	require.False(t, none.KeepWouldChange(kept), "keeping what is already kept changes nothing")
 }
 
 func TestExcerptsLimitsAreTransactionalAndArchiveRetainsCapacity(t *testing.T) {

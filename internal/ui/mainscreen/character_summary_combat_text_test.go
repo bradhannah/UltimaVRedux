@@ -249,5 +249,6 @@ func TestCharacterSummaryCombatTextCacheIncludesEffectiveLabel(t *testing.T) {
 	summary.SetCombatText([party_state.MaxCharactersInParty]CharacterCombatText{})
 	summary.prepareCharacterText(0, character, color.White)
 	require.Equal(t, builds+4, row.builds)
-	require.Contains(t, row.right.GetOutputStr(false), "Good")
+	require.NotContains(t, row.right.GetOutputStr(false), "Possessed")
+	require.NotContains(t, row.right.GetOutputStr(false), "Good")
 }

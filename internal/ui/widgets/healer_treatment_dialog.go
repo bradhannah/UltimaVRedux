@@ -167,7 +167,7 @@ func freeCareText(kind game_state.HealerChargeKind) string {
 		return "Charitable care. No payment."
 	}
 
-	return "Free care. No payment."
+	return "Free care."
 }
 
 func healerAllRecipients(count int) string {

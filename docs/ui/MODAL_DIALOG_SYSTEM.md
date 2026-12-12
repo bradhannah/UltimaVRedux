@@ -328,14 +328,15 @@ The additional Gameplay preferences are:
 The details pane uses short player-facing sentences and blank paragraph rows,
 appended as separate `Output` lines with natural wrapping. Measurement uses the
 same populated Output as drawing, including blank rows, at the established font
-size. Numeric choices, adjustments and defaults derive from the shared specs:
-for example, "Choose 0.5x, 1x, 1.5x, 2x, 3x, 4x, 6x, 8x, 12x, 16x, 20x or Ludicrous." and
-"Choose Off, 1, 2 or 3." Speeds omit a trailing `.0`. Checkbox rows share a
+size. The pane starts with the description: it repeats neither the selected
+setting's name nor its current value, which the highlighted row already shows,
+and it does not list the Left/Right choices. It ends with the `Default:` line,
+which derives from the shared spec. Speeds omit a trailing `.0`. Checkbox rows share a
 narrow `[X]` column; each numeric row shows its value at the row's right edge,
 measured from that row's own widest choice, so a long choice such as Ludicrous
 narrows only its own label. UI copy uses
 font-safe ASCII punctuation rather than an en dash or compact technical range
-syntax. The current value remains separately labeled. Combat speed shortens animations and action pauses while
+syntax. Combat speed shortens animations and action pauses while
 preserving combat rules; different elapsed timelines need not produce identical
 seeded outcomes. Popup Off retains messages in the lower-right output. Quick-save
 confirmation Off still reports success. HP-bars Off adds general monster injury
@@ -369,7 +370,9 @@ figure at the right and a line saying where the selected channel is heard.
 Display shows every mode at once as three cards (`displayModeCards`), each with a
 small picture of the game on a display; the chosen mode's card is framed in
 white, or filled while the cards have the cursor, and the others are dim. The
-size row sits under its own heading and the help text in a framed box.
+size row follows the cards, labelled by its own row, and the help text sits in a
+framed box that holds only what the cards do not say. In the Keep or Revert
+window, `Game Area` appears only when it differs from the window size.
 
 Display offers Windowed, Maximized Window, and Borderless Fullscreen. Windowed
 mode offers output-pixel presets (including 1600×900), quantized to the nearest

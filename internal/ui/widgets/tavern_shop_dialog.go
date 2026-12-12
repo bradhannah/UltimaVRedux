@@ -30,7 +30,7 @@ const (
 	tavernShopMinimumTextChars   = 8
 	tavernShopMaximumBodyLines   = 64
 	tavernShopModeHeaderMaxLines = 2
-	tavernConversationBaseLines  = 3
+	tavernConversationBaseLines  = 2
 	tavernTranscriptMinimumLines = 2
 	tavernActionUnknownLabel     = "Unknown"
 )
@@ -1041,8 +1041,7 @@ func (d *TavernShopDialog) conversationNonTranscriptLineCount() int {
 	if d.bodyFont == nil || d.bodyOutput == nil {
 		return tavernConversationBaseLines
 	}
-	lines := d.conversationLineCount(strings.ToUpper(d.state.Menu.Information.Name))
-	lines += d.conversationLineCount("Subject: " + d.topicRenderingText() + "_")
+	lines := d.conversationLineCount("Subject: " + d.topicRenderingText() + "_")
 	lines += d.conversationLineCount(d.receiptText)
 	lines += d.conversationLineCount(d.inlineFeedback)
 
@@ -1134,7 +1133,9 @@ func (d *TavernShopDialog) calculateLayout() {
 		d.workspaceContent.Min.X, d.modeBounds.Max.Y,
 		d.workspaceContent.Max.X, d.workspaceContent.Max.Y,
 	)
+	// A little air keeps the first row clear of the tab plate.
 	d.bodyText = insetRectangle(d.bodyBounds, inset)
+	d.bodyText.Min.Y = min(d.bodyText.Max.Y-1, d.bodyText.Min.Y+inset)
 	d.modeOutput.SetMaxCharsPerLine(max(
 		tavernShopMinimumTextChars,
 		d.modeOutput.Font.CharsForWidth(max(1, d.modeBounds.Dx())),
@@ -1207,7 +1208,6 @@ func (d *TavernShopDialog) populateBodyOutput() {
 }
 
 func (d *TavernShopDialog) populateOrderBody() {
-	d.bodyOutput.AppendLine().Text("ORDER", DialogHeaderColor).Done()
 	for index, row := range tavernOrderRows(d.state) {
 		charge, affordable := uint16(0), true
 		switch row.Item {
@@ -1255,7 +1255,6 @@ func (d *TavernShopDialog) appendTavernRow(selected bool, label string, charge u
 }
 
 func (d *TavernShopDialog) populateConversationBody() {
-	d.bodyOutput.AppendLine().Text(strings.ToUpper(d.state.Menu.Information.Name), DialogHeaderColor).Done()
 	if !d.state.CustomerEligible {
 		d.bodyOutput.AppendLine().Text(
 			d.state.Menu.Information.Name+" becomes available after an order.",
@@ -1323,7 +1322,7 @@ func (d *TavernShopDialog) footerGuidance() string {
 	case TavernShopAwaitingTopicQuote:
 		return "Checking subject"
 	case TavernShopAwaitingApproval:
-		return "Confirm or cancel."
+		return ""
 	case TavernShopAwaitingResult:
 		return ""
 	case TavernShopSessionError:

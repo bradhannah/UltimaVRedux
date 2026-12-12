@@ -600,21 +600,15 @@ func TestConfigurationDialogFitsEverySupportedResolution(t *testing.T) {
 			dialog.layout.gameplayDetail.Dx() - detailInset*audioSettingsCenterDivisor,
 		)
 		for index, setting := range gameplaySettings() {
-			titleLines := gametext.MeasureText(
-				setting.label,
-				dialog.detailOutput.Font,
-				dialog.detailOutput.GetLineSpacing(),
-				detailChars,
-			).Lines
 			detailLines := 0
 			for _, line := range setting.detailLines() {
 				detailLines += max(1, gametext.MeasureText(line, dialog.detailOutput.Font,
 					dialog.detailOutput.GetLineSpacing(), detailChars).Lines)
 			}
-			assert.LessOrEqual(t, titleLines+detailLines, audioSettingsDetailLines, setting.label)
+			assert.LessOrEqual(t, detailLines, audioSettingsDetailLines, setting.label)
 			dialog.focusedGameplayIndex = index
 			dialog.prepareGameplayDetail()
-			expected := setting.label + " " + strings.Join(setting.detailLines(), " ") + " Value: " + dialog.gameplaySettingDisplayValue()
+			expected := strings.Join(setting.detailLines(), " ")
 			assert.Equal(t, strings.Fields(expected), strings.Fields(dialog.detailOutput.GetOutputStr(false)), "preparation must retain the complete setting text")
 			assert.LessOrEqual(t, int(math.Ceil(dialog.detailOutput.GetTotalHeightForLines(dialog.detailOutput.GetPanelContentLineCount()))), dialog.layout.gameplayDetail.Dy()-detailInset*audioSettingsCenterDivisor)
 			assert.LessOrEqual(t, dialog.detailOutput.GetPanelContentLineCount(), audioSettingsDetailLines, setting.label)
@@ -728,8 +722,9 @@ func TestConfigurationDialogFlexibleSextantKeyboardApplyCancelAndReload(t *testi
 		dialog.ensureLayout(resolution.X, resolution.Y)
 		dialog.prepareGameplayDetail()
 		require.Equal(t, "X", dialog.gameplayCheckmark(gameplayFlexibleSextantUseIndex))
-		require.Contains(t, dialog.detailOutput.GetOutputStr(false), "Flexible Sextant Use")
-		require.Contains(t, dialog.detailOutput.GetOutputStr(false), "Value: On")
+		require.NotContains(t, dialog.detailOutput.GetOutputStr(false), "Flexible Sextant Use", "the row names the setting")
+		require.NotContains(t, dialog.detailOutput.GetOutputStr(false), "Value:", "the row shows the value")
+		require.Contains(t, dialog.detailOutput.GetOutputStr(false), "On: the sextant works")
 		require.LessOrEqual(t, dialog.detailOutput.GetPanelContentLineCount(), audioSettingsDetailLines)
 	}
 	pressAudioSettingsKey(dialog, ebiten.KeyEscape)

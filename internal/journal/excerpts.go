@@ -54,6 +54,21 @@ func (e *Excerpts) Keep(exchange Exchange) error {
 	return nil
 }
 
+// KeepWouldChange reports whether Keep would alter the collection: the exchange
+// is new or archived, or the kept copy would gain speech, a speaker's name or a
+// different location. The Journal offers Keep only when it would.
+func (e Excerpts) KeepWouldChange(exchange Exchange) bool {
+	index := slices.IndexFunc(e, func(previous Exchange) bool { return previous.ID == exchange.ID })
+	if index < 0 {
+		return true
+	}
+	previous := e[index]
+
+	return previous.Archived || exchange.speechSize() > previous.speechSize() ||
+		(previous.Speaker == UnknownSpeaker && exchange.Speaker != UnknownSpeaker) ||
+		previous.Location != exchange.Location
+}
+
 // SetArchived changes only existing entries; a stale selection cannot recreate one.
 func (e Excerpts) SetArchived(id string, archived bool) {
 	for i := range e {

@@ -5,6 +5,7 @@ import (
 	"image"
 	stdcolor "image/color"
 	"math"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -85,6 +86,10 @@ type SaveSlotBrowserConfig struct {
 	OnPrimary                func(SaveSlotView)
 	OnCancel                 func()
 	IsKeyPressed             func(ebiten.Key) bool
+	// DetailsRestateRow opens the details pane with the selected entry's name,
+	// description and status. Save lists leave it off, because a save's row already
+	// shows them; lists whose rows are too narrow for a whole name turn it on.
+	DetailsRestateRow bool
 }
 
 // SaveSlotBrowser presents save-slot view models without owning save persistence.
@@ -102,6 +107,7 @@ type SaveSlotBrowser struct {
 	notice             string
 	newestLegend       string
 	reviewLabel        string
+	detailsRestateRow  bool
 
 	listState    *ScrollableListState
 	hasSelection bool
@@ -167,7 +173,12 @@ func NewSaveSlotBrowser(views []SaveSlotView, config SaveSlotBrowserConfig) *Sav
 	browser.navigation = newNavigation(browser.isKeyPressed)
 	browser.notice = strings.TrimSpace(config.Notice)
 	browser.newestLegend = strings.TrimSpace(config.NewestLegend)
+	if !slices.ContainsFunc(views, func(view SaveSlotView) bool { return view.Newest }) {
+		// The legend explains a mark; without a marked row it explains nothing.
+		browser.newestLegend = ""
+	}
 	browser.reviewLabel = strings.TrimSpace(config.ReviewLabel)
+	browser.detailsRestateRow = config.DetailsRestateRow
 	browser.listState = NewScrollableListState(len(views), saveSlotBrowserVisibleRows)
 	initialIndex := initialNavigableSaveSlotIndex(views, config.InitialSelectionID)
 	if config.RequireExplicitSelection && strings.TrimSpace(config.InitialSelectionID) == "" {
@@ -508,7 +519,7 @@ func (b *SaveSlotBrowser) drawSlotRow(
 		)
 	}
 
-	textWidth := max(1, rowRect.Dx()-saveSlotBrowserRowHorizontalPadding*saveSlotBrowserCenterDivisor)
+	textWidth := saveSlotRowTextWidth(rowRect)
 	rowText := saveSlotRowText(view, b.bodyFont.CharsForWidth(textWidth))
 	rowColor := DialogItemNameColor
 	if !view.HasSave {
@@ -732,12 +743,12 @@ func (b *SaveSlotBrowser) populateDetailOutput() {
 
 func (b *SaveSlotBrowser) populateSelectedDetailOutput(view SaveSlotView) {
 	remaining := b.detailContentCapacity
-	remaining -= b.appendDetailText(
-		saveSlotDisplayLabel(view),
-		DialogHeaderColor,
-		remaining,
-	)
-	if remaining > 0 && view.Description != "" {
+	if b.detailsRestateRow {
+		remaining -= b.appendDetailText(saveSlotDisplayLabel(view), DialogHeaderColor, remaining)
+	}
+	if remaining > 0 && view.Description != "" && (b.detailsRestateRow || !b.rowShowsWholeDescription(view)) {
+		// The highlighted row shows a description that fits it; one it had to cut, or
+		// had no line for, is given whole here.
 		remaining -= b.appendDetailText(view.Description, DialogValueColor, remaining)
 	}
 	remaining = b.appendDetailStatus(view, remaining)
@@ -759,20 +770,35 @@ func (b *SaveSlotBrowser) populateSelectedDetailOutput(view SaveSlotView) {
 }
 
 func (b *SaveSlotBrowser) appendDetailStatus(view SaveSlotView, remaining int) int {
-	if remaining > 0 && view.Status != "" {
-		statusColor := DialogValueColor
-		if view.Problem != "" {
-			statusColor = DialogStatusWarningColor
-		}
-		remaining -= b.appendDetailPair(
-			"Status",
-			view.Status,
-			statusColor,
-			remaining,
-		)
+	if remaining <= 0 || view.Status == "" {
+		return remaining
+	}
+	if view.Problem != "" {
+		return remaining - b.appendDetailPair("Status", view.Status, DialogStatusWarningColor, remaining)
+	}
+	// A save's row already says Ready or Empty, so its status is worth a line only
+	// for a problem.
+	if b.detailsRestateRow {
+		remaining -= b.appendDetailPair("Status", view.Status, DialogValueColor, remaining)
 	}
 
 	return remaining
+}
+
+// rowShowsWholeDescription reports whether the entry's list row prints its
+// description uncut.
+func (b *SaveSlotBrowser) rowShowsWholeDescription(view SaveSlotView) bool {
+	if !b.showDescriptions || len(b.rowRects) == 0 {
+		return false
+	}
+	rowChars := b.bodyFont.CharsForWidth(saveSlotRowTextWidth(b.rowRects[0]))
+
+	return utf8.RuneCountInString(view.Description) <= rowChars
+}
+
+// saveSlotRowTextWidth is the width a slot row leaves for its text.
+func saveSlotRowTextWidth(rowRect image.Rectangle) int {
+	return max(1, rowRect.Dx()-saveSlotBrowserRowHorizontalPadding*saveSlotBrowserCenterDivisor)
 }
 
 func (b *SaveSlotBrowser) appendDetailRows(view SaveSlotView, remaining int) int {
@@ -796,12 +822,7 @@ func (b *SaveSlotBrowser) appendDetailPair(
 	label = strings.TrimSpace(label)
 	value = strings.TrimSpace(value)
 	if label == "" {
-		textColor := valueColor
-		if value == "No save data." {
-			textColor = DialogEmptyColor
-		}
-
-		return b.appendDetailText(value, textColor, maxLines)
+		return b.appendDetailText(value, valueColor, maxLines)
 	}
 
 	prefix := label + ": "

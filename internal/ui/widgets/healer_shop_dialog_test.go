@@ -1,9 +1,12 @@
 package widgets
 
 import (
+	"image"
 	"math"
 	"strings"
 	"testing"
+
+	"github.com/bradhannah/UltimaVRedux/internal/config"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
@@ -26,7 +29,7 @@ func TestHealerShopDialogUsesExistingShellAndBoundedTwoPaneWorkspace(t *testing.
 		assert.True(t, dialog.GetDetailBounds().In(shellWorkspace))
 		assert.Less(t, dialog.GetServicePaneBounds().Max.X, dialog.GetRecipientPaneBounds().Min.X)
 		assert.LessOrEqual(t, dialog.GetRecipientPaneBounds().Max.Y, dialog.GetDetailBounds().Min.Y)
-		assert.Greater(t, dialog.GetRecipientPaneBounds().Dx(), dialog.GetServicePaneBounds().Dx()*2)
+		assert.Greater(t, dialog.GetRecipientPaneBounds().Dx(), dialog.GetServicePaneBounds().Dx())
 	}
 }
 
@@ -59,7 +62,8 @@ func TestHealerShopDialogResizePreservesSelectionPhaseAndIntent(t *testing.T) {
 	require.Equal(t, references.HealerCure, dialog.GetSelectedService())
 	require.Equal(t, 0, dialog.GetSelectedRecipient().CharacterIndex)
 	require.Equal(t, HealerShopAwaitingApproval, dialog.GetPhase())
-	require.Contains(t, dialog.GetDetailText(), "Confirm or cancel")
+	require.NotContains(t, dialog.GetDetailText(), "Confirm or cancel")
+	require.Empty(t, dialog.footerGuidance())
 	require.Less(t, dialog.GetDetailBounds().Dx(), fullDetail.Dx())
 	requireHealerStatusConsumesRemainingSpace(t, dialog)
 	intent, ok := dialog.ConsumePendingTreatmentIntent()
@@ -140,7 +144,7 @@ func TestHealerShopDialogIneligibleSelectionSpeaksWithoutRequest(t *testing.T) {
 func TestHealerShopDialogEnterOnServiceMovesToPartyWithoutReviewingHiddenSelection(t *testing.T) {
 	keyboard := newWidgetTestKeyboard(0)
 	dialog := newTestHealerShopDialog(keyboard, testHealerShopState())
-	require.Contains(t, dialog.GetDetailText(), "Choose a party member")
+	require.NotContains(t, dialog.GetDetailText(), "Choose a party member")
 
 	pressHealerShopKey(dialog, keyboard, ebiten.KeyEnter)
 
@@ -297,7 +301,7 @@ func TestHealerShopDialogUsesCompactMixedCaseLabelsAndSemanticEligibilityColors(
 
 	assert.Equal(t, "Cure", state.Services[references.HealerCure].Service.String())
 	assert.Equal(t, "Free", healerServicePriceLabel(state.Services[references.HealerCure]))
-	assert.Equal(t, "Ress.", healerServiceDisplayName(references.HealerResurrect))
+	assert.Equal(t, "Resurrect", healerServiceDisplayName(references.HealerResurrect))
 	assert.Equal(t, "P", healerStatusLabel(party_state.Poisoned))
 	assert.Equal(t, "D", healerStatusLabel(party_state.Dead))
 	assert.Equal(t, DialogDeltaPositive, healerRecipientRowColor(game_state.HealerEligible, true, false))
@@ -491,4 +495,28 @@ func requireHealerStatusConsumesRemainingSpace(t *testing.T, dialog *HealerShopD
 	require.Greater(t, detail.Dy(), 0)
 	require.GreaterOrEqual(t, dialog.detailTextBounds.Dy(),
 		int(math.Ceil(dialog.detailOutput.GetTotalHeightForLines(healerShopDetailLines))))
+}
+
+func TestHealerShopTablesShowWholeWordsAndLongestNamesAtEverySupportedSize(t *testing.T) {
+	state := testHealerShopState()
+	state.Recipients[0] = testHealerRecipient(0, "Mariahxxx", party_state.Poisoned, 240, 240)
+	state.Recipients[1] = testHealerRecipient(1, "Wwwwwwwww", party_state.Sleep, 240, 240)
+	for _, size := range config.SupportedWindowResolutions() {
+		setMerchantShellTestResolution(t, size.X, size.Y)
+		dialog := newTestHealerShopDialog(newWidgetTestKeyboard(0), state)
+		dialog.GetDetailBounds()
+
+		fits := func(column image.Rectangle, values ...string) {
+			t.Helper()
+			for _, value := range values {
+				width, _ := dialog.cellFont.MeasureString(value)
+				assert.LessOrEqual(t, int(math.Ceil(width))+2*dialog.cellInset, column.Dx(),
+					"%dx%d %q", size.X, size.Y, value)
+			}
+		}
+		fits(dialog.serviceColumns[0], "Service", "Resurrect")
+		fits(dialog.recipientColumns[0], "Name", "Mariahxxx", "Wwwwwwwww")
+		fits(dialog.recipientColumns[2], "HP", "240/240")
+		assert.LessOrEqual(t, dialog.recipientColumns[2].Max.X, dialog.recipientBounds.Max.X)
+	}
 }

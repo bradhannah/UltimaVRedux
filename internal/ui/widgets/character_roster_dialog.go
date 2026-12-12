@@ -110,11 +110,10 @@ func (o CharacterSelectionOption) statusColor(fallback stdcolor.Color) stdcolor.
 }
 
 type characterRosterDialogView struct {
-	title       string
-	rosterTitle string
-	options     []CharacterSelectionOption
-	selected    int
-	footer      string
+	title    string
+	options  []CharacterSelectionOption
+	selected int
+	footer   string
 }
 
 type characterRosterDialogLayout struct {
@@ -138,6 +137,7 @@ type characterRosterDialogShell struct {
 	guardResources        bool
 	guardResourcesCompact bool
 	healthRoster          bool
+	rosterTitle           string // Heads the plain roster list; empty leaves it unheaded.
 	placement             sprites.PercentBasedPlacement
 	spriteSheet           *sprites.SpriteSheet
 
@@ -245,9 +245,14 @@ func (s *characterRosterDialogShell) calculateLayout(width, height, rowCount int
 			padding*characterRosterDialogCenterDivisor)
 	_, rowCharacterHeight := GetScaledFont(FontSizeCompact).MeasureString("M")
 	rowHeight := max(1, int(math.Ceil(rowCharacterHeight*(1+characterRosterDialogRowSpacingChars))))
+	// The roster list starts below a heading only when it has one: a title, or the health columns.
+	rosterHeaderHeight := 0
+	if s.rosterHasHeader() {
+		rosterHeaderHeight = paneHeaderHeight
+	}
 	desiredBodyHeight := max(
 		pixelUnit*characterRosterDialogMinimumBodyUnits,
-		rowCount*rowHeight+paneHeaderHeight+padding*characterRosterDialogSectionMaxDivisor,
+		rowCount*rowHeight+rosterHeaderHeight+padding*characterRosterDialogSectionMaxDivisor,
 	)
 	if s.healthRoster {
 		detailHeight := int(math.Ceil(rowCharacterHeight * characterRosterDialogLineSpacing * characterHealthDetailLines))
@@ -278,7 +283,7 @@ func (s *characterRosterDialogShell) calculateLayout(width, height, rowCount int
 	footer := image.Rect(panel.Min.X, bodyBottom, panel.Max.X, panel.Max.Y)
 	rosterBody := insetCharacterRosterRect(roster, padding*characterRosterDialogCenterDivisor)
 	detailBody := insetCharacterRosterRect(detail, padding*characterRosterDialogCenterDivisor)
-	rosterBody.Min.Y = min(rosterBody.Max.Y, rosterBody.Min.Y+paneHeaderHeight)
+	rosterBody.Min.Y = min(rosterBody.Max.Y, rosterBody.Min.Y+rosterHeaderHeight)
 	detailBody.Min.Y = min(detailBody.Max.Y, detailBody.Min.Y+paneHeaderHeight)
 	portraitWidth := max(1, min(workspace.Dx()/characterRosterDialogMapColumns, detailBody.Dx()))
 	portraitHeight := max(1, min(workspace.Dy()/characterRosterDialogMapRows, detailBody.Dy()))
@@ -308,6 +313,12 @@ func (s *characterRosterDialogShell) calculateLayout(width, height, rowCount int
 		rosterBodyRect: rosterBody, detailBodyRect: detailBody, portraitRect: portrait,
 		detailTextRect: detailText, rowRects: rows, padding: padding, pixelUnit: pixelUnit,
 	}
+}
+
+// rosterHasHeader reports whether a heading row sits above the roster list: the
+// health roster's column labels, or an explicit title.
+func (s *characterRosterDialogShell) rosterHasHeader() bool {
+	return s.healthRoster || s.rosterTitle != ""
 }
 
 func (s *characterRosterDialogShell) createOutputs() {
@@ -403,7 +414,9 @@ func (s *characterRosterDialogShell) drawRoster(screen *ebiten.Image, view chara
 
 		return
 	}
-	s.drawPaneHeader(screen, s.layout.rosterRect, view.rosterTitle)
+	if s.rosterTitle != "" {
+		s.drawPaneHeader(screen, s.layout.rosterRect, s.rosterTitle)
+	}
 	for index, option := range view.options {
 		row := s.layout.rowRects[index]
 		nameRect, statusRect := s.rosterRowTextRects(row, option.Status)
@@ -491,14 +504,10 @@ func (s *characterRosterDialogShell) drawDetail(screen *ebiten.Image, view chara
 }
 
 func (s *characterRosterDialogShell) appendDetailText(option CharacterSelectionOption) {
-	if option.Status != "" {
-		s.detailOutput.AppendLine().Text("Status: ", DialogLabelColor).
-			Text(option.Status, option.statusColor(DialogValueColor)).Done()
-	}
 	for _, fact := range option.Facts {
 		s.detailOutput.AppendLine().Text(fact.Label+": ", DialogLabelColor).Text(fact.Value, DialogValueColor).Done()
 	}
-	if len(option.Details) > 0 && (option.Status != "" || len(option.Facts) > 0) {
+	if len(option.Details) > 0 && len(option.Facts) > 0 {
 		s.detailOutput.AppendLine().White("").Done()
 	}
 	for _, detail := range option.Details {

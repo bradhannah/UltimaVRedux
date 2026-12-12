@@ -70,7 +70,6 @@ func TestReadyTabSingleMemberSkipsAbsentRosterSlots(t *testing.T) {
 	for _, shift := range []bool{false, true} {
 		pressReadyNavigation(dialog, held, ebiten.KeyTab, shift)
 		require.Zero(t, dialog.selectedCharIdx)
-		require.Equal(t, "CHAR 1/1", dialog.characterPositionLabel())
 	}
 }
 
@@ -89,14 +88,13 @@ func TestReadyCharacterChangeRefreshesActualSpriteAndSummary(t *testing.T) {
 	screen := ebiten.NewImageWithOptions(dialog.charBorder.GetBounds(), nil)
 	t.Cleanup(screen.Dispose)
 	selectReadyReviewItem(t, dialog, references.Halberd)
-	for index, label := range []string{"CHAR 1/2", "CHAR 2/2"} {
+	for index := range 2 {
 		if index > 0 {
 			pressReadyNavigation(dialog, held, ebiten.KeyTab, false)
 		}
 		dialog.drawCharacterPanel(screen)
 		character := state.PartyState.GetCharacter(index)
 		require.Equal(t, character.GetNameAsString(), dialog.titleOutput.GetOutputStr(false))
-		require.Equal(t, label, dialog.indicatorOutput.GetOutputStr(false))
 		require.Equal(t, int(character.Strength), dialog.getSelectedItem().Preview.Strength)
 		raw := dialog.spriteSheet.GetRawSprite(character.GetKeySpriteIndex())
 		source := make([]byte, sprites.TileSize*sprites.TileSize*4)
@@ -153,12 +151,11 @@ func TestReadyNavigationRespectsCombatAndModalOwnership(t *testing.T) {
 }
 
 func TestReadySpaceAndBracketsPageAllDetailsWithoutChangingCharacterOrEquipping(t *testing.T) {
-	_, dialog, held := newReadyReviewFixture(t)
-	selectReadyReviewItem(t, dialog, references.Halberd)
-	// An actual long refusal exercises wrapping and pagination through Update.
-	item := dialog.getSelectedItem()
-	item.CanEquip = false
-	item.EquipError = strings.Repeat("Equipment is unavailable. ", 30)
+	state, dialog, held := newReadyReviewFixture(t)
+	// The Chaos Sword's comparison and properties overflow one details page.
+	state.PartyState.Inventory.Equipment.Set(references.ChaosSword, 1)
+	dialog.updateAvailableItems()
+	selectReadyReviewItem(t, dialog, references.ChaosSword)
 	dialog.populateDetailOutput()
 	pages := dialog.detailPageCount()
 	require.Greater(t, pages, 1)
@@ -185,7 +182,6 @@ func TestReadySpaceAndBracketsPageAllDetailsWithoutChangingCharacterOrEquipping(
 
 func TestReadyHeaderAndHintsFitSupportedResolutions(t *testing.T) {
 	state, dialog, _ := newReadyReviewFixture(t)
-	// The count includes dead active members; the selected position is party order.
 	state.PartyState.GetCharacter(1).SetStatus(party_state.Dead)
 	for _, size := range []image.Point{{1280, 720}, {1366, 768}, {1920, 1080}, {3840, 2160}} {
 		setResponsiveDialogTestResolution(t, size.X, size.Y)
@@ -196,10 +192,10 @@ func TestReadyHeaderAndHintsFitSupportedResolutions(t *testing.T) {
 		dialog.populateDetailOutput()
 		layout := dialog.characterHeaderLayout()
 		dialog.populateCharacterOutput(layout)
-		for _, rect := range []image.Rectangle{layout.portrait, layout.name, layout.position, layout.strength} {
+		for _, rect := range []image.Rectangle{layout.portrait, layout.name, layout.strength} {
 			require.True(t, rect.In(dialog.charBorder.GetInteriorBounds()), "%s: %v", size, rect)
 		}
-		require.False(t, layout.name.Overlaps(layout.position))
+		require.False(t, layout.name.Overlaps(layout.strength))
 		require.False(t, layout.portrait.Overlaps(layout.strength))
 		require.Zero(t, layout.portrait.Dx()%16)
 		strengthWidth, _ := dialog.font.MeasureString(strings.TrimSpace(dialog.charOutput.GetOutputStr(false)))

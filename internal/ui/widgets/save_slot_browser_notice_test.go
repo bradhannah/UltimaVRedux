@@ -18,7 +18,6 @@ func TestSaveSlotBrowserImportFailureNoticeVisibleOnEmptySlot(t *testing.T) {
 			setResponsiveDialogTestResolution(t, size.X, size.Y)
 			browser := newTestSaveSlotBrowser(newWidgetTestKeyboard(0), []SaveSlotView{{
 				ID: "slot-01", Label: "Slot 1", Status: "Empty", PrimaryEnabled: true,
-				Details: []SaveSlotDetail{{Value: "No save data."}},
 			}}, SaveSlotBrowserConfig{
 				Title: "Import Legacy Save", PrimaryActionLabel: "Import",
 				InitialSelectionID: "slot-01", Notice: notice,

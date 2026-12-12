@@ -27,7 +27,7 @@ func TestHealerTreatmentDialogShowsIndividualTargetEffectAndCharge(t *testing.T)
 	words := dialog.window.flatText()
 	lowBounds := dialog.GetBounds()
 
-	assert.Equal(t, "Cure Shamino Poisoned becomes Good. Free care. No payment. [Enter] Cure [Esc] Back", words)
+	assert.Equal(t, "Cure Shamino Poisoned becomes Good. Free care. [Enter] Cure [Esc] Back", words)
 	setResponsiveDialogTestResolution(t, 1280, 720)
 	dialog.window.ensureLayout()
 	require.Greater(t, dialog.GetBounds().Dx(), lowBounds.Dx())
@@ -50,7 +50,7 @@ func TestHealerTreatmentDialogAllIsShortcutTargetNotPartyRow(t *testing.T) {
 
 	dialog := NewHealerTreatmentDialog(HealerTreatmentDialogConfig{Keyboard: keyboard, Intent: intent})
 
-	assert.Equal(t, "Cure All 1 party member needs it Free care. No payment. [Enter] Cure [Esc] Back",
+	assert.Equal(t, "Cure All 1 party member needs it Free care. [Enter] Cure [Esc] Back",
 		dialog.window.flatText())
 }
 
@@ -84,7 +84,7 @@ func TestHealerTreatmentDialogShowsEffectRowsAndShortfall(t *testing.T) {
 			"Dead becomes Good. [Enter] Resurrect [Esc] Back"},
 		{"short", "Resurrect Dupre Thou hast not enough gold. It costs 200 and the party has 50. " +
 			"The healer will refuse. [Enter] Resurrect anyway [Esc] Back"},
-		{"heal", "Heal Iolo Have Then HP 18 +42 60 Still Sleeping. Free care. No payment. [Enter] Heal [Esc] Back"},
+		{"heal", "Heal Iolo Have Then HP 18 +42 60 Still Sleeping. Free care. [Enter] Heal [Esc] Back"},
 		{"all", "Resurrect All 1 party member needs it Have Then Gold 312 -200 112 [Enter] Resurrect [Esc] Back"},
 	}
 	intents := map[string]HealerTreatmentIntent{

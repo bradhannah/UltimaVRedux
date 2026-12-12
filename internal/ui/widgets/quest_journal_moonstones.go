@@ -36,8 +36,7 @@ func questJournalMoonstoneDetail(entry journal.MoonstoneEntry) []detailLine {
 	}
 	switch {
 	case entry.Carried:
-		lines = append(lines, questJournalLearnedField("Status", "Carried by the party"),
-			questJournalLearnedField("Gate destination", "None while carried"))
+		lines = append(lines, questJournalLearnedField("Status", "Carried by the party"))
 	case entry.Placed:
 		lines = append(lines, questJournalLearnedField("Status", "Placed (last observed)"))
 	default:
@@ -52,9 +51,12 @@ func questJournalMoonstoneDetail(entry journal.MoonstoneEntry) []detailLine {
 				detailLine{label: "", value: moonstoneSurveyHelp, color: DialogNavHintColor, header: false})
 		}
 	}
-	lines = append(lines, questJournalLearnedField("Discovery source", entry.FirstSource.String()),
-		questJournalLearnedField("First discovered", moonstoneDate(entry.DiscoveredAt)),
-		questJournalLearnedField("Last observed", moonstoneDate(entry.ObservedAt)))
+	if entry.DiscoveredAt.Known {
+		lines = append(lines, questJournalLearnedField("First discovered", moonstoneDate(entry.DiscoveredAt)))
+	}
+	if entry.ObservedAt.Known {
+		lines = append(lines, questJournalLearnedField("Last observed", moonstoneDate(entry.ObservedAt)))
+	}
 
 	return lines
 }

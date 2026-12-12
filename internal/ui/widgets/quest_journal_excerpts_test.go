@@ -312,3 +312,30 @@ func TestExcerptReaderKeepsLongResponsesBeyondLegacyDetailLimit(t *testing.T) {
 	require.Contains(t, output.GetOutputStr(false), "START")
 	require.Contains(t, output.GetOutputStr(false), "END")
 }
+
+func TestConversationKeepHintShownOnlyForExchangesNotYetKept(t *testing.T) {
+	setQuestJournalTestResolution(t, 1920, 1080)
+	keyboard := newWidgetTestKeyboard(0)
+	configuration := testQuestJournalConfig(keyboard)
+	grown := archiveTestExchange("grown", false)
+	grown.Passages = append(grown.Passages, journal.Passage{Text: " And more was said since."})
+	configuration.Excerpts = []journal.Exchange{
+		archiveTestExchange("kept", false), archiveTestExchange("shelved", true), archiveTestExchange("grown", false),
+	}
+	configuration.LastConversation = journal.Conversation{Exchanges: []journal.Exchange{
+		archiveTestExchange("kept", false), archiveTestExchange("fresh", false), archiveTestExchange("shelved", true), grown,
+	}}
+	dialog := NewQuestJournalDialog(testQuestJournalDossier(), configuration)
+	dialog.switchTabBy(int(QuestJournalConversationTab))
+	require.Equal(t, "kept", dialog.selectedExchange().ID)
+	require.NotContains(t, dialog.footerGuidance(), "[K] Keep", "pressing K on a kept exchange changes nothing")
+	pressQuestJournalKey(dialog, keyboard, ebiten.KeyDown)
+	require.Equal(t, "fresh", dialog.selectedExchange().ID)
+	require.Contains(t, dialog.footerGuidance(), "[K] Keep")
+	pressQuestJournalKey(dialog, keyboard, ebiten.KeyDown)
+	require.Equal(t, "shelved", dialog.selectedExchange().ID)
+	require.Contains(t, dialog.footerGuidance(), "[K] Keep", "K restores an archived exchange")
+	pressQuestJournalKey(dialog, keyboard, ebiten.KeyDown)
+	require.Equal(t, "grown", dialog.selectedExchange().ID)
+	require.Contains(t, dialog.footerGuidance(), "[K] Keep", "K adds the speech heard since it was kept")
+}

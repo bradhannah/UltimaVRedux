@@ -6,7 +6,6 @@ import (
 	"image/color"
 	"math"
 	"strconv"
-	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	etext "github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -449,7 +448,6 @@ func (d *ConfigurationDialog) drawDisplayContent(screen *ebiten.Image) {
 	labels, values := d.displayContentRows()
 	d.drawDisplayHeading(screen, d.layout.displayHeading, "DISPLAY MODE")
 	d.drawDisplayModeCards(screen)
-	d.drawDisplayHeading(screen, d.layout.displaySizeHeading, strings.ToUpper(labels[configurationDisplaySizeRow]))
 	index := configurationDisplaySizeRow
 	textColor := widgets.DialogValueColor
 	labelColor := widgets.DialogLabelColor
@@ -594,19 +592,18 @@ func (d *ConfigurationDialog) drawDisplayHelp(screen *ebiten.Image) {
 	d.detailOutput.SetMaxCharsPerLine(max(1, d.detailOutput.Font.CharsForWidth(rect.Dx())))
 	d.detailOutput.Reset()
 	lines := make([]string, 0, audioSettingsDetailLines)
-	lines = append(lines, "Display mode", "", "Windowed: choose a size or resize normally.", "",
-		"Maximized: use available desktop space.", "", "Fullscreen: fill the display.")
-	if d.focusedDisplayIndex == configurationDisplaySizeRow && d.stagedDisplay.Mode == config.ModeWindowed {
-		lines = append(lines[:0], "Window size", "", "Choose the image size on your desktop.",
+	sizeHelp := d.focusedDisplayIndex == configurationDisplaySizeRow && d.stagedDisplay.Mode == config.ModeWindowed
+	if sizeHelp {
+		lines = append(lines, "Window size", "", "Choose the image size on your desktop.",
 			"You can also resize the window normally.", "",
 			"Presets leave room on the desktop. Maximize gives the largest window.", "",
-			"About means pixel rounding at this display scale.")
+			"About means pixel rounding at this display scale.", "")
 	}
-	lines = append(lines, "", "Fits any size from 720p to 4K.",
+	lines = append(lines, "Fits any size from 720p to 4K.",
 		"The picture stays 16:9, so black bars may appear.")
 	for index, line := range lines {
 		color := widgets.DialogControlHintColor
-		if index == 0 {
+		if index == 0 && sizeHelp {
 			color = widgets.DialogLabelColor
 		}
 		d.detailOutput.AppendLine().Text(line, color).WordWrap().Done()
@@ -644,10 +641,13 @@ func (d *ConfigurationDialog) drawDisplayConfirmation(screen *ebiten.Image) {
 			fmt.Sprintf("Window: %d x %d pixels", windowWidth, windowHeight), widgets.DialogValueColor,
 		).Done()
 	}
-	d.detailOutput.AppendLine().Text(
-		fmt.Sprintf("Game Area: %d x %d (16:9)", logicalWidth, logicalHeight),
-		widgets.DialogValueColor,
-	).Done()
+	// A window of exactly the game area's size needs no second line saying so.
+	if d.stagedDisplay.Mode != config.ModeWindowed || windowWidth != logicalWidth || windowHeight != logicalHeight {
+		d.detailOutput.AppendLine().Text(
+			fmt.Sprintf("Game Area: %d x %d (16:9)", logicalWidth, logicalHeight),
+			widgets.DialogValueColor,
+		).Done()
+	}
 	secondsLeft := (d.displayConfirmationTicks + configurationTicksPerSecond - 1) / configurationTicksPerSecond
 	revertNotice := fmt.Sprintf("Settings will revert in %d seconds.", secondsLeft)
 	if secondsLeft == 1 {
@@ -787,18 +787,7 @@ func (d *ConfigurationDialog) prepareGameplayDetail() {
 		return
 	}
 	selected := gameplaySettings()[d.focusedGameplayIndex]
-	populateGameplayDetail(d.detailOutput, selected, d.gameplaySettingDisplayValue())
-}
-
-func (d *ConfigurationDialog) gameplaySettingDisplayValue() string {
-	if numeric := gameplaySettings()[d.focusedGameplayIndex].numeric; numeric != nil {
-		return numeric.format(numeric.get(d.stagedGameplay))
-	}
-	if d.gameplaySettingValue(d.focusedGameplayIndex) {
-		return "On"
-	}
-
-	return gameplaySettingOffLabel
+	populateGameplayDetail(d.detailOutput, selected)
 }
 
 func (d *ConfigurationDialog) drawGameplayScrollIndicator(screen *ebiten.Image) {
