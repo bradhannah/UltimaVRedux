@@ -856,6 +856,7 @@ func minimumVersionPlayerSaveData(t *testing.T, envelope save_snapshot.Envelope)
 	delete(snapshot, "deedExperiencePaid")
 	delete(snapshot, "sharedExperienceRemainder")
 	delete(snapshot, "circleStudy")
+	delete(snapshot, "equipmentHeld")
 	data, err = json.Marshal(document)
 	if err != nil {
 		t.Fatal(err)

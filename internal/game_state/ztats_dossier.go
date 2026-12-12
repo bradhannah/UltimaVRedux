@@ -191,8 +191,13 @@ func (g *GameState) CurrentZStatsDossier() ZStatsDossier {
 		}
 	}
 
+	// The Armory is a record of what the party has had, in equipment order; a kind
+	// it has never carried or worn is not listed.
 	armory := make([]ZStatsArmoryItem, 0, references.Ankh-references.LeatherHelm+1)
 	for equipment := references.LeatherHelm; equipment <= references.Ankh; equipment++ {
+		if !g.PartyState.HasHeldEquipment(equipment) {
+			continue
+		}
 		ammo := equipment.GetRequiredAmmo()
 		inventoryReference := inventoryReferences.GetReferenceByItem(equipment)
 		armory = append(armory, ZStatsArmoryItem{

@@ -64,7 +64,7 @@ const (
 	ZStatsDossierCharacterTab ZStatsDossierTab = iota
 	// ZStatsDossierProvisionsTab displays canonical party supplies.
 	ZStatsDossierProvisionsTab
-	// ZStatsDossierArmoryTab displays every equipment identity.
+	// ZStatsDossierArmoryTab displays the equipment the party has or has had.
 	ZStatsDossierArmoryTab
 	// ZStatsDossierSpellsTab displays the visible spellbook.
 	ZStatsDossierSpellsTab
@@ -1273,9 +1273,7 @@ func (d *ZStatsDossierDialog) prepareProvisionDetail(rect image.Rectangle) zStat
 
 func (d *ZStatsDossierDialog) drawArmoryDetail(screen *ebiten.Image, rect image.Rectangle) {
 	if len(d.dossier.Armory) == 0 {
-		d.drawEmptyDetail(screen, rect, "No armory records.")
-
-		return
+		return // The list pane says so once; nothing is selected to describe.
 	}
 	item := d.dossier.Armory[d.tabSelections[ZStatsDossierArmoryTab]]
 	d.drawPreparedCatalogDetail(screen, item.SpriteIndex, d.prepareArmoryDetail(rect))
@@ -1669,7 +1667,7 @@ func (d *ZStatsDossierDialog) emptyListText() string {
 	case ZStatsDossierProvisionsTab:
 		return "No provision records."
 	case ZStatsDossierArmoryTab:
-		return "No armory records."
+		return "No arms or armor yet."
 	case ZStatsDossierSpellsTab:
 		return "No matching spells."
 	case ZStatsDossierReagentsTab, ZStatsDossierPotionsTab, ZStatsDossierScrollsTab:

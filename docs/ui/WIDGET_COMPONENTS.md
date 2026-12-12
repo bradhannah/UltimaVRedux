@@ -1385,7 +1385,9 @@ the column runs to the bottom of the pane and pages there only if it overflows.
 Nothing is drawn under the picture. The Armory, Reagents, Potions and Scrolls
 lists carry no heading, since the active tab names them; Character, Supplies,
 Spells and Items keep theirs. The footer's **[Shift+Up/Down] List page** hint
-appears only when the list is longer than the rows that fit.
+appears only when the list is longer than the rows that fit. An Armory with
+nothing held says `No arms or armor yet.` once, in the list, and its detail pane
+stays blank.
 
 Every Z-stats list except Spells (equipment, supplies, reagents, potions, scrolls
 and owned items) shows full names with measured wrapping; no name is cut short.

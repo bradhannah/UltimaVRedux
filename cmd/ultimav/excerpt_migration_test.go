@@ -43,6 +43,7 @@ func oldExcerptSaveData(t *testing.T, envelope save_snapshot.Envelope) []byte {
 	delete(body, "deedExperiencePaid")
 	delete(body, "sharedExperienceRemainder")
 	delete(body, "circleStudy")
+	delete(body, "equipmentHeld")
 	data, err = json.Marshal(document)
 	require.NoError(t, err)
 	return data

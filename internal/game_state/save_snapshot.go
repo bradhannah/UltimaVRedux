@@ -627,6 +627,9 @@ func (g *GameState) captureInventory(snapshot *save_snapshot.SaveSnapshot) {
 	for index := range save_snapshot.EquipmentCount {
 		snapshot.Inventory.Equipment[index] = inventory.Equipment.Get(references.Equipment(index))
 	}
+	for _, kind := range g.PartyState.HeldEquipmentKinds() {
+		snapshot.EquipmentHeld = append(snapshot.EquipmentHeld, kind.ID())
+	}
 	for index := range save_snapshot.SpellCount {
 		snapshot.Inventory.Spells[index] = inventory.Spells.Get(references.Spell(index))
 	}
@@ -1057,6 +1060,11 @@ func (g *GameState) restoreParty(snapshot save_snapshot.SaveSnapshot) error {
 	inv.Provisions.SkullKeys.Set(saved.SkullKeys)
 	for index, quantity := range saved.Equipment {
 		inv.Equipment.Set(references.Equipment(index), quantity)
+	}
+	// Stock and readied items above are already remembered; this adds the kinds
+	// the party held earlier and no longer has.
+	for _, kind := range snapshot.EquipmentHeld {
+		inv.Equipment.Remember(references.Equipment(kind))
 	}
 	for index, quantity := range saved.Spells {
 		inv.Spells.Set(references.Spell(index), quantity)

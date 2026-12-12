@@ -113,9 +113,54 @@ func NewPartyStateFromRoster(roster [NRosterSlots]*PlayerCharacter) *PartyState 
 		}
 		copyOfCharacter := *character
 		partyState.characters[index] = &copyOfCharacter
+		if copyOfCharacter.PartyMap == PartyMapActive {
+			partyState.rememberReadiedEquipment(&copyOfCharacter)
+		}
 	}
 
 	return partyState
+}
+
+// rememberReadiedEquipment records what a member of the party has readied as
+// equipment the party has held. A member's own equipment never passes through
+// the shared stock, so it is recorded when the member is in the party.
+func (p *PartyState) rememberReadiedEquipment(character *PlayerCharacter) {
+	for _, slot := range references.EquipmentSlots() {
+		p.Inventory.Equipment.Remember(character.GetEquippedItem(slot))
+	}
+}
+
+// HasHeldEquipment reports whether the party holds the kind now, in its stock or
+// readied by a member, or has held it before.
+func (p *PartyState) HasHeldEquipment(equipment references.Equipment) bool {
+	if p.Inventory.Equipment.EverHeld(equipment) || p.Inventory.Equipment.HasSome(equipment) {
+		return true
+	}
+	for _, character := range p.characters {
+		if character == nil || character.PartyMap != PartyMapActive {
+			continue
+		}
+		for _, slot := range references.EquipmentSlots() {
+			if character.GetEquippedItem(slot) == equipment {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// HeldEquipmentKinds lists, in ascending order, every kind HasHeldEquipment
+// reports. A save stores this list, so a save always covers what the party holds.
+func (p *PartyState) HeldEquipmentKinds() []references.Equipment {
+	kinds := make([]references.Equipment, 0, lockerEquipmentCount)
+	for equipment := references.LeatherHelm; equipment <= references.Ankh; equipment++ {
+		if p.HasHeldEquipment(equipment) {
+			kinds = append(kinds, equipment)
+		}
+	}
+
+	return kinds
 }
 
 // NPCFlagsSnapshot returns detached met and dead NPC flags in stable location/NPC order.
@@ -206,6 +251,7 @@ func (p *PartyState) JoinNPC(_ references.NPCReference, npcName string) error {
 
 	// 2. Mark NPC as in party
 	p.characters[rosterIndex].PartyMap = PartyMapActive
+	p.rememberReadiedEquipment(p.characters[rosterIndex])
 
 	// 3. Swap roster slots - keep party members at head (slots 0-5)
 	// Swap complete roster entries to maintain the active party prefix; ref:SAVE-0002.
@@ -262,6 +308,7 @@ func (p *PartyState) AddCharacterToActiveParty(rosterIndex int) error {
 
 	// Mark character as in party
 	char.PartyMap = PartyMapActive
+	p.rememberReadiedEquipment(char)
 
 	// Swap roster slots - keep party members at head (slots 0-5)
 	// Find first non-party slot after position 0 (Avatar is always slot 0)
@@ -307,6 +354,7 @@ func (p *PartyState) PickUpCharacterFromInn(guestIndex int) int {
 	}
 	p.characters[partySize] = character
 	character.PartyMap = PartyMapActive
+	p.rememberReadiedEquipment(character)
 
 	return partySize
 }

@@ -581,7 +581,11 @@ provision's source-backed gameplay purpose without changing quantities or
 mechanics.
 
 Counted catalog rows include parenthetical quantities, including zero for visible
-catalog entries. Spells show prepared counts. Armory and character equipped-slot
+catalog entries. Spells show prepared counts. The Armory lists, in equipment
+order, only the kinds the party has or has had (`PartyState.HasHeldEquipment`,
+kept in the save's [equipment held record](../details/SAVE_SNAPSHOT_SCHEMA.md#snapshot-29-equipment-held-record)):
+a kind the party no longer has stays as a dimmed row, and a kind it has never
+carried or worn is not listed. Armory and character equipped-slot
 rows show full equipment names at compact typography; available/readied counts
 belong in armory details rather than the uncounted equipment rows. Measured wrapping
 reserves glyphs, first-line quantity suffixes and the scroll gutter before laying

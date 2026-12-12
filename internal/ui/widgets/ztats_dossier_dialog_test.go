@@ -838,6 +838,28 @@ func requireZStatsIntegerPhasePixels(
 	return count
 }
 
+func TestZStatsArmoryWithNothingHeldSaysSoOnceAndDrawsNoDetail(t *testing.T) {
+	setZStatsTestResolution(t, 1280, 720)
+	dossier := testZStatsDossier()
+	dossier.Armory = nil
+	dialog := newRenderedTestZStatsDossierDialog(dossier, newWidgetTestKeyboard(0))
+	t.Cleanup(dialog.outerBorder.Dispose)
+	dialog.switchTab(ZStatsDossierArmoryTab)
+	require.Zero(t, dialog.currentItemCount())
+	require.Equal(t, "No arms or armor yet.", dialog.emptyListText())
+	screen := ebiten.NewImage(1280, 720)
+	t.Cleanup(screen.Dispose)
+	require.NotPanics(t, func() { dialog.Draw(screen) })
+	detail := ebiten.NewImageWithOptions(dialog.layout.globalDetailRect, nil)
+	t.Cleanup(detail.Dispose)
+	dialog.drawArmoryDetail(detail, dialog.layout.globalDetailRect)
+	pixels := make([]byte, dialog.layout.globalDetailRect.Dx()*dialog.layout.globalDetailRect.Dy()*4)
+	detail.ReadPixels(pixels)
+	for _, value := range pixels {
+		require.Zero(t, value, "the list pane says the Armory is empty; the detail pane does not repeat it")
+	}
+}
+
 func TestZStatsMoonstoneLorePagingKeepsFullCompactHeading(t *testing.T) {
 	setZStatsTestResolution(t, 1280, 720)
 	dossier := testZStatsDossier()

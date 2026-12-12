@@ -6,7 +6,7 @@ import "github.com/bradhannah/UltimaVRedux/internal/journal"
 
 const (
 	// CurrentVersion is the native snapshot schema version.
-	CurrentVersion = 28
+	CurrentVersion = 29
 	// MinimumVersion is the oldest native snapshot schema this build promotes.
 	// It shipped in v0.1.0-preview.1; older native saves are unsupported.
 	MinimumVersion = 24
@@ -77,6 +77,9 @@ type SaveSnapshot struct {
 	// CircleStudy lists, in ascending order, the roster slots of members who have
 	// taken the once-only circle study.
 	CircleStudy []int `json:"circleStudy"`
+	// EquipmentHeld lists, in ascending order, every kind of equipment the party
+	// has held, in its stock or readied by a member.
+	EquipmentHeld []int `json:"equipmentHeld"`
 
 	reconstructMapUnits bool
 }
