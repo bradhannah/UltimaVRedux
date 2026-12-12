@@ -9,7 +9,11 @@ import (
 	"github.com/bradhannah/berad-sdk/modules/berad-audio/authoring"
 )
 
-const libraryManifestPath = "assets/library.json"
+// assetRoot prefixes every embedded audio path; the manifest sits directly under it.
+const (
+	assetRoot           = "assets/"
+	libraryManifestPath = assetRoot + "library.json"
+)
 
 // LibraryManifestRelativePath is the editable source manifest within a checkout.
 const LibraryManifestRelativePath = "internal/audio/assets/library.json"
@@ -44,9 +48,6 @@ type (
 	PlaybackWindow = authoring.PlaybackWindow
 )
 
-// SelectionCycle selects the next recording after each successful cue start.
-const SelectionCycle = authoring.SelectionCycle
-
 // The embedded manifest is immutable for the lifetime of this build. It is not
 // a hot-reloaded user preference. The terminal editor opens a disk-backed copy.
 //
@@ -73,7 +74,7 @@ func parseAudioLibrary(data []byte, files fs.FS) (*LibraryDocument, error) {
 		if recording.File == nil {
 			continue
 		}
-		info, err := fs.Stat(files, "assets/"+*recording.File)
+		info, err := fs.Stat(files, assetRoot+*recording.File)
 		if err != nil {
 			return nil, fmt.Errorf("%w: recording %s: %w", ErrAudioLibrary, recordingID, err)
 		}
@@ -105,7 +106,7 @@ func assetRecordingPath(library *LibraryDocument, id string) string {
 		return ""
 	}
 
-	return "assets/" + *recording.File
+	return assetRoot + *recording.File
 }
 
 // An absent calibration is unreviewed and plays at unity. Mute is handled by

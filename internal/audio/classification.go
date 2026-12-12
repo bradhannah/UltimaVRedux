@@ -14,26 +14,6 @@ var acousticFamilies = []string{ //nolint:gochecknoglobals // Closed JSON vocabu
 
 const audioContextCombat = "combat"
 
-func recordingFamily(taxonomy Taxonomy, id string) string {
-	for family, ids := range taxonomy.RecordingFamilies {
-		if slices.Contains(ids, id) {
-			return family
-		}
-	}
-
-	return ""
-}
-
-func cueProfile(taxonomy Taxonomy, id string) string {
-	for profile, ids := range taxonomy.CueProfiles {
-		if slices.Contains(ids, id) {
-			return profile
-		}
-	}
-
-	return ""
-}
-
 // validateProfiles applies Redux's closed classification vocabulary; Berad Audio
 // has already checked each profile's structure and search terms.
 func validateProfiles(taxonomy Taxonomy) error {

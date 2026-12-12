@@ -70,7 +70,7 @@ func TestCatalogCoversEveryDeclaredEffectAndProductionAssignment(t *testing.T) {
 		require.Equal(t, metadata.RecordingID, moment.AssetID)
 		require.Equal(t, metadata.VolumeModifier, *moment.ConfiguredGain)
 		if !isPlaceholderSound(effect) {
-			require.Equal(t, CatalogPresent, moment.Availability)
+			require.Equal(t, sdkcatalog.CatalogPresent, moment.Availability)
 			require.NotEmpty(t, moment.AssetID)
 		}
 	}
@@ -132,21 +132,21 @@ func TestCatalogIsDeterministicAndPreservesIndependentGaps(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(encoded), `"calibrationGainDb":null`, "unknown calibration is not invented approval")
 	push := findCatalogMoment(t, first, "sfx/SoundPushObject")
-	require.Equal(t, CatalogPresent, push.Availability)
-	require.Equal(t, CatalogUnreviewed, push.AssignmentReview)
-	require.Equal(t, CatalogUnreviewed, push.ListeningReview)
-	require.Equal(t, catalogNotScanned, push.TriggerCoverage)
+	require.Equal(t, sdkcatalog.CatalogPresent, push.Availability)
+	require.Equal(t, sdkcatalog.CatalogUnreviewed, push.AssignmentReview)
+	require.Equal(t, sdkcatalog.CatalogUnreviewed, push.ListeningReview)
+	require.Equal(t, "not_scanned", push.TriggerCoverage)
 	failure := findCatalogMoment(t, first, "sfx/SoundSpellFailure")
-	require.Equal(t, CatalogPresent, failure.Availability)
+	require.Equal(t, sdkcatalog.CatalogPresent, failure.Availability)
 	gap := findCatalogMoment(t, first, "sfx/SoundRingVanish")
-	require.Equal(t, CatalogMissing, gap.Availability)
-	require.Equal(t, CatalogPlaceholder, gap.AssignmentReview)
+	require.Equal(t, sdkcatalog.CatalogMissing, gap.Availability)
+	require.Equal(t, sdkcatalog.CatalogPlaceholder, gap.AssignmentReview)
 	unlock := findCatalogMoment(t, first, "sfx/SoundMagicUnlock")
-	require.Equal(t, CatalogPresent, unlock.Availability)
+	require.Equal(t, sdkcatalog.CatalogPresent, unlock.Availability)
 	require.NotEmpty(t, unlock.AssetID)
 	require.NotNil(t, unlock.ConfiguredGain)
 	for _, asset := range first.Assets {
-		if asset.Availability == CatalogPresent {
+		if asset.Availability == sdkcatalog.CatalogPresent {
 			require.Len(t, asset.SHA256, 64)
 			require.Positive(t, asset.DurationMs)
 		} else {
@@ -154,7 +154,7 @@ func TestCatalogIsDeterministicAndPreservesIndependentGaps(t *testing.T) {
 			require.Empty(t, asset.SHA256)
 		}
 		require.Equal(t, productionLibrary().Recordings[asset.ID].CalibrationGainDB, asset.CalibrationGainDB)
-		require.Equal(t, CatalogUnreviewed, asset.ListeningReview)
+		require.Equal(t, sdkcatalog.CatalogUnreviewed, asset.ListeningReview)
 	}
 	metal := findCatalogMoment(t, first, "sfx/SoundWalkMetal1")
 	require.Equal(t, productionLibrary().Recordings[metal.AssetID].PlaybackWindow, metal.Window)
@@ -166,11 +166,11 @@ func TestCatalogIsDeterministicAndPreservesIndependentGaps(t *testing.T) {
 }
 
 func TestCatalogAnnotationsDoNotMisdiagnoseReplacementRecordings(t *testing.T) {
-	moment := newCatalogMoment("sfx/SoundPushObject", "Push", catalogSFX)
+	moment := sdkcatalog.NewMoment("sfx/SoundPushObject", "Push", catalogSFX)
 	moment.AssetID = "object_push_wood_01"
 	catalog := &Catalog{Moments: []CatalogMoment{moment}}
 	applyCatalogNotes(catalog)
-	require.Equal(t, CatalogUnreviewed, catalog.Moments[0].AssignmentReview)
+	require.Equal(t, sdkcatalog.CatalogUnreviewed, catalog.Moments[0].AssignmentReview)
 	require.NotContains(t, catalog.Moments[0].Note, "healing")
 }
 
@@ -203,7 +203,7 @@ func actual() { callbacks.PlaySoundEffect(game_state.SoundPushObject) }
 	require.NoError(t, catalog.AttachSourceEvidence(root))
 	push := findCatalogMoment(t, catalog, "sfx/SoundPushObject")
 	require.Equal(t, "playback_request_found", push.TriggerCoverage)
-	require.Equal(t, CatalogUnreviewed, push.ListeningReview)
+	require.Equal(t, sdkcatalog.CatalogUnreviewed, push.ListeningReview)
 	require.Len(t, push.Evidence, 1)
 	require.Equal(t, "actual", push.Evidence[0].Function)
 	require.Equal(t, "no_static_reference_found", findCatalogMoment(t, catalog, "sfx/SoundSpellFailure").TriggerCoverage)

@@ -1,5 +1,7 @@
 package audio
 
+import sdkcatalog "github.com/bradhannah/berad-sdk/tools/berad-audio/catalog"
+
 type catalogNote struct {
 	incorrect bool
 	note      string
@@ -96,7 +98,7 @@ func proposedCatalogMoments() []CatalogMoment {
 	}
 	moments := make([]CatalogMoment, 0, len(proposals))
 	for _, proposal := range proposals {
-		moment := newCatalogMoment("proposed/"+proposal.id, proposal.name, proposal.category)
+		moment := sdkcatalog.NewMoment("proposed/"+proposal.id, proposal.name, proposal.category)
 		moment.Note = proposal.note
 		moment.TriggerCoverage = "proposed_not_integrated"
 		moment.Availability = "not_assigned"

@@ -1,10 +1,33 @@
 package audio
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
+
+// recordingFamily and cueProfile look up where the library files a recording or a
+// cue, for the tests that check its classification.
+func recordingFamily(taxonomy Taxonomy, id string) string {
+	for family, ids := range taxonomy.RecordingFamilies {
+		if slices.Contains(ids, id) {
+			return family
+		}
+	}
+
+	return ""
+}
+
+func cueProfile(taxonomy Taxonomy, id string) string {
+	for profile, ids := range taxonomy.CueProfiles {
+		if slices.Contains(ids, id) {
+			return profile
+		}
+	}
+
+	return ""
+}
 
 func TestAcousticFamiliesRemainIndependentOfGameplayContextAndPlaybackCategory(t *testing.T) {
 	library := productionLibrary()
