@@ -11,12 +11,7 @@ import (
 
 // Catalog schema and review states retain the SDK inventory contract.
 const (
-	CatalogUnreviewed   = sdkcatalog.CatalogUnreviewed
-	CatalogPresent      = sdkcatalog.CatalogPresent
-	CatalogMissing      = sdkcatalog.CatalogMissing
 	CatalogIncorrect    = sdkcatalog.CatalogIncorrect
-	CatalogPlaceholder  = sdkcatalog.CatalogPlaceholder
-	catalogNotScanned   = "not_scanned"
 	catalogDeclaredOnly = "declared_only"
 	catalogNoReference  = "no_static_reference_found"
 	catalogSFX          = "sfx"

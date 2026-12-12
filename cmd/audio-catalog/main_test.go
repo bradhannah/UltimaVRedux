@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	sdkcatalog "github.com/bradhannah/berad-sdk/tools/berad-audio/catalog"
 	"github.com/stretchr/testify/require"
 
 	"github.com/bradhannah/UltimaVRedux/internal/audio"
@@ -29,7 +30,7 @@ func TestExportUsesActualAssetsAndPreservesUnreviewedState(t *testing.T) {
 	require.NoError(t, catalog.Validate())
 	require.Len(t, catalog.SourceTreeSHA256, 64)
 	for _, moment := range catalog.Moments {
-		require.Equal(t, audio.CatalogUnreviewed, moment.ListeningReview)
+		require.Equal(t, sdkcatalog.CatalogUnreviewed, moment.ListeningReview)
 		if moment.ID == "sfx/SoundPushObject" {
 			require.Equal(t, "playback_request_found", moment.TriggerCoverage)
 			require.Equal(t, "push_pull_01", moment.AssetID)
