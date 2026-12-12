@@ -609,7 +609,9 @@ first 22 characters for review. The details pane does not repeat the selected
 row: it leaves out the slot name, a description the row shows whole, and the
 status of a ready or empty slot. A description the row had to cut, or had no line
 for, leads the details in full, and a slot with a problem keeps its `Status:`
-line. A list that borrows the browser with rows too narrow for a whole name, as
+line. The row of a slot with a problem gives that status where a ready save
+names its hero, so the application lists the hero of an incompatible save in the
+details. A list that borrows the browser with rows too narrow for a whole name, as
 the first-run game-files screens do, sets `DetailsRestateRow`; its details then
 open with the entry's name, description and status. The newest-save legend is
 shown only while a listed row carries the mark.

@@ -235,6 +235,11 @@ func playerSaveDetails(summary player_save.SlotSummary) []widgets.SaveSlotDetail
 
 	metadata := summary.Metadata
 	var details []widgets.SaveSlotDetail
+	// A ready save's row names its hero. An incompatible save's row gives its status
+	// in that place, so the name is given here instead.
+	if summary.Status == player_save.SlotIncompatible && metadata.AvatarName != "" {
+		details = append(details, widgets.SaveSlotDetail{Label: "Avatar", Value: metadata.AvatarName})
+	}
 	details = append(details,
 		widgets.SaveSlotDetail{Label: "Location", Value: playerSaveLocationLabel(metadata.Location, metadata.Floor)},
 		widgets.SaveSlotDetail{Label: playerSavePartyLabel, Value: playerSavePartySize(metadata.ActivePartyCount)},

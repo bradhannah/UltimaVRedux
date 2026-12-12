@@ -193,6 +193,27 @@ func TestPlayerSaveBrowserModelBuildsFriendlyDetails(t *testing.T) {
 	assert.True(t, model.views[0].HasSave)
 }
 
+func TestPlayerSaveBrowserModelNamesTheHeroOfAnIncompatibleSave(t *testing.T) {
+	metadata := player_save.MetadataSummary{AvatarName: "Shamino", Location: 2, ActivePartyCount: 3}
+	model := buildPlayerSaveBrowserModel([]player_save.SlotSummary{
+		{Slot: player_save.Slot01, Status: player_save.SlotReady, Metadata: metadata},
+		{Slot: player_save.Slot02, Status: player_save.SlotIncompatible, Metadata: metadata},
+	}, playerSaveBrowserLoad, "")
+
+	labels := func(slot int) []string {
+		names := make([]string, 0, len(model.views[slot].Details))
+		for _, detail := range model.views[slot].Details {
+			names = append(names, detail.Label)
+		}
+
+		return names
+	}
+	assert.Equal(t, []string{"Location", "Party"}, labels(0), "a ready save's row already names its hero")
+	assert.NotEmpty(t, model.views[1].Problem, "the row of a save with a problem shows its status, not the hero")
+	assert.Equal(t, []string{"Avatar", "Location", "Party"}, labels(1))
+	assert.Equal(t, "Shamino", model.views[1].Details[0].Value)
+}
+
 func TestPlayerSaveBrowserModelDistinguishesEmptyAndUnreadableRows(t *testing.T) {
 	model := buildPlayerSaveBrowserModel([]player_save.SlotSummary{
 		{Slot: player_save.Slot01, Status: player_save.SlotEmpty},
