@@ -821,8 +821,12 @@ func (d *HealerShopDialog) populateDetailOutput() {
 	}
 	d.detailOutput.AppendLine().Text(detailText, detailColor).Done()
 
-	priceText, priceColor := healerChargeText(service, d.state.Gold)
-	d.detailOutput.AppendLine().Text(priceText, priceColor).Done()
+	// A receipt stands alone; a short purse is said once, by the sentence below.
+	paidShort := service.ChargeKind == game_state.HealerChargePaid && !service.Affordable
+	if d.receiptText == "" && (!paidShort || !projection.Eligibility.IsEligible()) {
+		priceText, priceColor := healerChargeText(service, d.state.Gold)
+		d.detailOutput.AppendLine().Text(priceText, priceColor).Done()
+	}
 	if d.phase == HealerShopSessionError {
 		d.detailOutput.AppendLine().Text("Enter", DialogControlKeyColor).Text(" or ", DialogControlHintColor).
 			Text("Esc", DialogControlKeyColor).Text(" to leave.", DialogControlHintColor).Done()
@@ -832,7 +836,7 @@ func (d *HealerShopDialog) populateDetailOutput() {
 	// The sentence stays while the approval window is open over the box, so the
 	// text behind the window does not move.
 	sentence, sentenceColor := d.detailSentence(projection.Eligibility.IsEligible(), service.Affordable)
-	if sentence != "" {
+	if d.receiptText == "" && sentence != "" {
 		d.detailOutput.AppendLine().Text(sentence, sentenceColor).Done()
 	}
 }
@@ -852,17 +856,14 @@ func (d *HealerShopDialog) populateServiceDetail(service game_state.HealerServic
 	d.detailOutput.AppendLine().Text(priceText, priceColor).Done()
 }
 
-// detailSentence says why the highlighted treatment cannot simply go ahead, or
-// what to do once one has. A treatment ready for review has no sentence: the
-// footer names the key.
+// detailSentence says why the highlighted treatment cannot simply go ahead. A
+// treatment ready for review has no sentence: the footer names the key.
 func (d *HealerShopDialog) detailSentence(eligible bool, affordable bool) (string, stdcolor.Color) {
 	switch {
-	case d.receiptText != "":
-		return "Choose another service or party member.", DialogControlHintColor
 	case !eligible:
 		return "Choose another party member.", DialogControlHintColor
 	case !affordable:
-		return "Thou hast not enough gold for this treatment.", DialogLabelColor
+		return healerShortOfGoldText, DialogLabelColor
 	}
 
 	return "", DialogControlHintColor
@@ -1074,6 +1075,8 @@ func healerServicePriceLabel(quote game_state.HealerServiceQuote) string {
 	}
 }
 
+const healerShortOfGoldText = "Thou hast not enough gold for this treatment."
+
 func healerChargeText(quote game_state.HealerServiceQuote, gold uint16) (string, stdcolor.Color) {
 	switch quote.ChargeKind {
 	case game_state.HealerChargeFree:
@@ -1082,7 +1085,7 @@ func healerChargeText(quote game_state.HealerServiceQuote, gold uint16) (string,
 		return "Charitable care. No payment.", DialogDeltaPositive
 	case game_state.HealerChargePaid:
 		if !quote.Affordable {
-			return fmt.Sprintf("Need %d gold; party has %d.", quote.Charge, gold), DialogLabelColor
+			return healerShortOfGoldText, DialogLabelColor
 		}
 
 		return fmt.Sprintf("Cost: %d gold; %d after payment.", quote.Charge, gold-quote.Charge), DialogLabelColor

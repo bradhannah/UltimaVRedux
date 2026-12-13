@@ -87,7 +87,7 @@ func TestReagentShopDialogBlockedRowsRemainReadableAndEmitNoIntent(t *testing.T)
 
 	pressReagentShopKey(dialog, keyboard, ebiten.KeyDown)
 	assert.Equal(t, references.SpiderSilk, dialog.GetSelectedReagent())
-	assert.Contains(t, compactReagentText(dialog.GetDetailText()), "need 500 gold per bundle; party has 200")
+	assert.Contains(t, compactReagentText(dialog.GetDetailText()), "Thou hast not enough gold!")
 	nameColor, valueColor = reagentCatalogRowColors(dialog.selectedQuote(), false)
 	assert.Equal(t, DialogEmptyColor, nameColor)
 	assert.Equal(t, DialogEmptyColor, valueColor)

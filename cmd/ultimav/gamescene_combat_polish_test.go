@@ -206,7 +206,7 @@ func TestCombatGateProductionCompositionShowsFragmentsWithoutOpaqueUnderlay(t *t
 // so beside it the message window names the weapon and nothing else. With
 // panels Off the window is the only place for the count and the keys.
 func TestCombatAttackPromptSequenceAndOriginSpaceSkip(t *testing.T) {
-	keyLines := []string{"Skip at origin", "Distance", "Range", "Cancel", "[Enter]", "[Arrows/keypad]"}
+	keyLines := []string{"Skip at origin", "Cancel", "[Enter]", "[Arrows/keypad]"}
 	for _, test := range []struct {
 		name          string
 		panels        int

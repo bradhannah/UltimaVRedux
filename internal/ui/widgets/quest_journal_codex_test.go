@@ -30,7 +30,7 @@ func TestQuestJournalCompleteCodexSearchAndPaging(t *testing.T) {
 	partial.openSearchResult()
 	require.Equal(t, QuestJournalDungeonsTab, partial.GetActiveTab())
 	gate := codexRenderedDetail(partial)
-	require.Contains(t, gate, "Final Gate Word of Power: VERAMOCOR Source: Codex of Ultimate Wisdom")
+	require.Contains(t, gate, "Word of Power: VERAMOCOR Source: Codex of Ultimate Wisdom")
 	require.NotContains(t, gate, "Entrance", "an unobserved gate has no entrance facts")
 	require.NotContains(t, gate, "Location")
 

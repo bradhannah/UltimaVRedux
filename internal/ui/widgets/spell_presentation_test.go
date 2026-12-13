@@ -366,6 +366,36 @@ func TestSpellDetailsShowPreparedCountOnlyWhereTheTitleDoesNotCarryIt(t *testing
 	require.NotContains(t, zstats.GetOutputStr(false), "Prepared")
 }
 
+func TestSpellDetailsNameFormulaAndPlaceOnlyWhenTheyAreNotOrdinary(t *testing.T) {
+	setResponsiveDialogTestResolution(t, 1280, 720)
+	font := GetScaledFont(FontSizeBody)
+	details := func(spell game_state.ZStatsSpell) string {
+		output := text.NewOutput(font, GetScaledLineHeight(FontSizeBody), 32, 80)
+		appendSpellFormula(output, spell, DialogStatusWarningColor)
+
+		return output.GetOutputStr(false)
+	}
+	spell := game_state.ZStatsSpell{
+		Targeting: "Target text", Contexts: references.ContextAll.PlayerLabel(),
+		FormulaState: string(game_state.SpellFormulaConfirmed), Reagents: []string{"Ginseng"},
+	}
+	ordinary := details(spell)
+	require.NotContains(t, ordinary, "Formula:")
+	require.NotContains(t, ordinary, "Where:")
+	require.Contains(t, ordinary, "Recipe:")
+
+	spell.Contexts = references.ContextCombat.PlayerLabel()
+	require.Contains(t, details(spell), "Where: In battle")
+	for state, want := range map[string]string{
+		string(game_state.SpellFormulaUncertain): "Formula: Untested", "": "Formula: Unknown",
+	} {
+		spell.FormulaState = state
+		require.Contains(t, details(spell), want)
+	}
+	spell.FormulaState, spell.Hidden = string(game_state.SpellFormulaConfirmed), true
+	require.Contains(t, details(spell), "Formula: Known")
+}
+
 func TestSpellAimLeavesOutAffectsOnlyWhenTargetSaysIt(t *testing.T) {
 	setResponsiveDialogTestResolution(t, 1280, 720)
 	font := GetScaledFont(FontSizeBody)
@@ -391,7 +421,6 @@ func TestSpellAimLeavesOutAffectsOnlyWhenTargetSaysIt(t *testing.T) {
 			appendSpellAim(output, spell)
 			content := output.GetOutputStr(false)
 			require.Contains(t, content, "Target: Target text")
-			require.Contains(t, content, "Where: Anywhere")
 			require.Equal(t, test.affects, strings.Contains(content, "Affects: "+spellScopeLabel(test.scope)))
 		})
 	}

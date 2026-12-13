@@ -755,7 +755,7 @@ func guildSelectionNote(quote game_state.GuildOfferQuote) (string, bool) {
 			return "Thou canst not carry any more!", true
 		}
 
-		return "Thou hast not enough gold!", true
+		return notEnoughGoldText, true
 	}
 
 	return "", false

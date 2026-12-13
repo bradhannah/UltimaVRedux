@@ -658,7 +658,8 @@ func (d *ZStatsDossierDialog) expandedPlacement() sprites.PercentBasedPlacement 
 	}
 	// Reserve the complete two-row tabs as additional space. The replaced small
 	// tab line pays for frame overlap and rounding, leaving content at least as tall.
-	extra := int(math.Ceil(d.tabOutput.GetTotalHeightForLines(zStatsDossierTabRows))) + d.spellStripHeight()
+	tabs := int(math.Ceil(d.tabOutput.GetTotalHeightForLines(zStatsDossierTabRows)))
+	extra := tabs + d.spellStripHeightFor(spellBrowserRowLines)
 	extra = int(math.Ceil(float64(extra) / (1 - 2*float64(LayoutSpacingMedium))))
 	margin := float64(max(d.contentPadding, d.pixelUnit()*zStatsDossierPaneInsetMultiplier)) / float64(d.lastScreenHeight)
 	expand := float64(extra) / float64(d.lastScreenHeight) / zStatsDossierCenterDivisor
@@ -668,8 +669,14 @@ func (d *ZStatsDossierDialog) expandedPlacement() sprites.PercentBasedPlacement 
 	return placement
 }
 
-func (d *ZStatsDossierDialog) spellStripHeight() int {
-	textHeight := int(math.Ceil(d.spellView.search.GetTotalHeightForLines(spellBrowserRowLines)))
+// spellStripHeight is the room of the Spells tab's one-row strip.
+func (d *ZStatsDossierDialog) spellStripHeight() int { return d.spellStripHeightFor(1) }
+
+// spellStripHeightFor is the room of a strip of that many text lines. The
+// window is sized for two so every tab keeps the same window; the Spells tab
+// gives the line the strip does not use to its list.
+func (d *ZStatsDossierDialog) spellStripHeightFor(lines int) int {
+	textHeight := int(math.Ceil(d.spellView.search.GetTotalHeightForLines(lines)))
 
 	return textHeight + d.contentPadding*zStatsDossierPaneInsetMultiplier + d.pixelUnit()
 }
@@ -1730,7 +1737,9 @@ func (d *ZStatsDossierDialog) prepareFooter() image.Rectangle {
 			ControlHint{hintKeyUpDown, hintActionSpell})
 	case ZStatsDossierProvisionsTab, ZStatsDossierArmoryTab, ZStatsDossierReagentsTab,
 		ZStatsDossierPotionsTab, ZStatsDossierScrollsTab, ZStatsDossierItemsTab:
-		hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem})
+		if d.currentItemCount() > 1 {
+			hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem})
+		}
 	}
 	if start, end, _ := d.visibleListWindow(d.activeListRect()); start > 0 || end < d.currentItemCount() {
 		hints = append(hints, ControlHint{hintKeyShiftPage, hintActionListPage})

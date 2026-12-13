@@ -159,11 +159,11 @@ func TestQuestJournalDialogChronicleVirtuesAndShadowlordsUseSemanticProjection(t
 		require.Equal(t, expected, actual)
 	}
 	virtue := questJournalVirtueDetail(dossier.Virtues[0])
-	require.Equal(t, "Ready to complete", virtue[1].value)
-	require.Equal(t, "Shrine quest", virtue[1].label)
-	require.Equal(t, "Destroyed", virtue[2].value, "ruin is an independent qualifier")
-	require.Equal(t, DialogStatusWarningColor, virtue[2].color)
-	require.Equal(t, "AHM", virtue[3].value)
+	require.Equal(t, "Ready to complete", virtue[0].value, "the pane opens with the first fact, not the row's name")
+	require.Equal(t, "Shrine quest", virtue[0].label)
+	require.Equal(t, "Destroyed", virtue[1].value, "ruin is an independent qualifier")
+	require.Equal(t, DialogStatusWarningColor, virtue[1].color)
+	require.Equal(t, "AHM", virtue[2].value)
 	for state := range expectedStates {
 		dossier.Virtues[0].Ruined = false
 		dossier.Virtues[0].QuestState = state
@@ -174,11 +174,11 @@ func TestQuestJournalDialogChronicleVirtuesAndShadowlordsUseSemanticProjection(t
 
 	living := questJournalShadowlordDetail(dossier.Shadowlords[0])
 	defeated := questJournalShadowlordDetail(dossier.Shadowlords[1])
-	require.Equal(t, "Falsehood", living[1].value)
-	require.Equal(t, "Embodies", living[1].label)
-	require.Equal(t, "Living", living[7].value)
-	require.Equal(t, "Not learned", defeated[1].value)
-	require.Equal(t, "Defeated", defeated[7].value)
+	require.Equal(t, "Falsehood", living[0].value)
+	require.Equal(t, "Embodies", living[0].label)
+	require.Equal(t, "Living", living[6].value)
+	require.Equal(t, "Not learned", defeated[0].value)
+	require.Equal(t, "Defeated", defeated[6].value)
 }
 
 func TestQuestJournalDialogClonesDossierAndDismissesIdempotently(t *testing.T) {

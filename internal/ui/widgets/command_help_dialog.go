@@ -166,26 +166,22 @@ func (d *CommandHelpDialog) populatePage() {
 	d.populateFooter()
 }
 
-// populateFooter names the page and adds the three keys a lost player needs. The
-// other paging keys keep working and are listed with the Help command on
-// Commands. The scroll hint says which way there is more to read, and is dimmed
-// when the page already fits.
+// populateFooter says what the page tabs do not: that nothing here costs a turn,
+// the Tab key, and Escape. A page with more to read adds the scroll key and
+// which way there is more.
 func (d *CommandHelpDialog) populateFooter() {
 	last := d.lastRow() // Measured before the footer is emptied: the page's room depends on it.
 	d.footer.Reset()
-	title := [helpPageCount]string{"KEYS THAT WORK RIGHT NOW", "COMMAND HELP", "STATUS HELP"}[d.page]
-	d.footer.AppendLine().Text(title, DialogHeaderColor).
-		Text("   Costs no turn", DialogControlHintColor).WordWrap().Done()
-	scrollKey, scrollHint, scroll := DialogControlKeyColor, DialogControlHintColor, " More below   "
-	switch {
-	case last == 0:
-		scrollKey, scrollHint, scroll = DialogUnavailableItemColor, DialogUnavailableItemColor, " Scroll   "
-	case d.row >= last:
-		scroll = " More above   "
+	d.footer.AppendLine().Text("Costs no turn", DialogControlHintColor).WordWrap().Done()
+	line := d.footer.AppendLine().Text("[Tab]", DialogControlKeyColor).Text(" Page of Help   ", DialogControlHintColor)
+	if last > 0 {
+		scroll := " More below   "
+		if d.row >= last {
+			scroll = " More above   "
+		}
+		line.Text("["+hintKeyUpDown+"]", DialogControlKeyColor).Text(scroll, DialogControlHintColor)
 	}
-	d.footer.AppendLine().Text("[Tab]", DialogControlKeyColor).Text(" Page of Help   ", DialogControlHintColor).
-		Text("[Up/Down]", scrollKey).Text(scroll, scrollHint).
-		Text("["+hintKeyEsc+"]", DialogControlKeyColor).Text(" "+hintActionClose, DialogControlHintColor).Done()
+	line.Text("["+hintKeyEsc+"]", DialogControlKeyColor).Text(" "+hintActionClose, DialogControlHintColor).Done()
 }
 
 // populateNow lists the keys usable at this moment, one group to a heading and

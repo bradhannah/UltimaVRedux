@@ -596,6 +596,20 @@ func TestZStatsDossierDialogArmoryNamesAndSpellCounts(t *testing.T) {
 	require.Contains(t, characterFooter, "Left/Right/1-6")
 }
 
+func TestZStatsFooterOffersItemKeyOnlyForAListWithTwoRows(t *testing.T) {
+	setZStatsTestResolution(t, 1280, 720)
+	dossier := testZStatsDossier()
+	all := dossier.Items
+	require.Greater(t, len(all), 1)
+	for rows, want := range map[int]bool{1: false, 2: true} {
+		dossier.Items = all[:rows]
+		dialog := newTestZStatsDossierDialog(dossier, newWidgetTestKeyboard(0))
+		dialog.switchTab(ZStatsDossierItemsTab)
+		dialog.prepareFooter()
+		require.Equal(t, want, strings.Contains(dialog.footerOutput.GetOutputStr(false), "[Up/Down] Item"), "%d rows", rows)
+	}
+}
+
 func requireZStatsWideLayout(t *testing.T, layout zStatsDossierLayout) {
 	t.Helper()
 	require.Positive(t, layout.tabsRect.Dx())

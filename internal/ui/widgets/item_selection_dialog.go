@@ -876,7 +876,13 @@ func (d *ItemSelectionDialog) drawFooter(screen *ebiten.Image) {
 	if len(d.detailPages()) > 1 {
 		hints = append(hints, ControlHint{hintKeySpace, hintActionDetails})
 	}
-	hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem}, ControlHint{hintKeyShiftPage, hintActionListPage})
+	items := d.currentItems()
+	if len(items) > 1 {
+		hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem})
+	}
+	if d.listOverflows(items) {
+		hints = append(hints, ControlHint{hintKeyShiftPage, hintActionListPage})
+	}
 	if item := d.selectedItem(); item != nil && item.UnavailableReason == "" {
 		hints = append(hints, ControlHint{hintKeyEnter, "Use"})
 	}
@@ -885,6 +891,17 @@ func (d *ItemSelectionDialog) drawFooter(screen *ebiten.Image) {
 	PackControlHints(d.footerOutput, hints, content.Dx(), etext.AlignCenter)
 	d.footerOutput.DrawPanelContent(screen,
 		image.Pt(content.Min.X, verticallyCenteredOutputY(content, d.footerOutput)), content.Dx(), etext.AlignCenter)
+}
+
+// listOverflows reports whether the rows are taller than the list, so that the
+// list can page.
+func (d *ItemSelectionDialog) listOverflows(items []game_state.UseableItemInfo) bool {
+	total := 0
+	for _, item := range items {
+		total += d.rowHeight(item)
+	}
+
+	return total > d.listContentRect().Dy()
 }
 
 func (d *ItemSelectionDialog) detailPages() [][]detailLine {

@@ -111,7 +111,10 @@ func playerSaveSlotView(summary player_save.SlotSummary, mode playerSaveBrowserM
 	switch summary.Status {
 	case player_save.SlotCorrupt:
 		if summary.Revision != "" {
-			problem = "This save cannot be loaded. You can still save or import over it; what it holds will be lost."
+			problem = "This save cannot be loaded."
+			if mode == playerSaveBrowserWrite {
+				problem += " You can still save or import over it; what it holds will be lost."
+			}
 
 			break
 		}
@@ -122,7 +125,7 @@ func playerSaveSlotView(summary player_save.SlotSummary, mode playerSaveBrowserM
 			summary.Slot,
 		)
 	case player_save.SlotIncompatible:
-		problem = "This save does not work with this version of the game or these game files. Choose another slot."
+		problem = "This save does not work with this version of the game or these game files."
 	case player_save.SlotUnavailable:
 		problem = "This save could not be read. Check access to the saves folder, then reopen this screen."
 	case player_save.SlotEmpty, player_save.SlotReady:

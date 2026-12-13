@@ -562,7 +562,7 @@ Paging and boundary exceptions are explicit:
 | Talk history / Tavern transcript / Command Help | Page the reader's text using its existing measured page boundaries. Talk's Shift+Up also opens history. |
 | Button menus | Page the selected description; arrows retain wraparound selection. |
 | Party selectors / New Order | No paging; repeating arrows retain wraparound selection and unavailable-row inspection. |
-| Intro menu / Configuration tabs | The Configuration card is 90% of the window (it covers the party panel in game) with one line per Gameplay setting; stepped settings show `< value >`; two hint rows, with Space or Left/Right dimmed when the selected row ignores it. No paging; repeating arrows select bounded rows. On the title menu Right opens and Left closes a sub-menu; Left/Right setting adjustment remains one-shot. |
+| Intro menu / Configuration tabs | The Configuration card is 90% of the window (it covers the party panel in game) with one line per Gameplay setting; stepped settings show `< value >`; two hint rows, listing Space on a tick-box row and Left/Right on a row with a choice, never the key that does nothing there. No paging; repeating arrows select bounded rows. On the title menu Right opens and Left closes a sub-menu; Left/Right setting adjustment remains one-shot. |
 | Save slots; compact Guild, Reagent, Healer, Inn, and Tavern choice lists | No list paging; repeating arrows retain existing selection rules. Unsupported page chords do not fall through to row movement. |
 
 Combat HUD history remains on gameplay input routing, outside this modal-list
@@ -697,6 +697,16 @@ the list takes about half of it (about 31 letters at 720p), so entry titles are
 rarely cut. The scene owns the
 [Journal pause](../systems/TIME_SYSTEM.md#journal-pause), exact removal, visit
 acknowledgements, and excerpt and note persistence. Browsing never mutates gameplay.
+
+The detail pane begins with the entry's first fact: Virtues, Shadowlords,
+Dungeons and Moonstones do not repeat the highlighted row's name. Chronicle, My
+Notes, Last Conversation and Excerpts keep their first line, because a title can
+be longer than its list row. An empty tab offers nothing it cannot do: the detail
+pane is blank, the footer omits Select (Exchange on the reader tabs), Keep,
+Archive and Delete, and keeps Search. Excerpts keeps `[H] Show Archived` while
+archived excerpts are hidden, so they can be brought back. Command Help's footer
+says that nothing there costs a turn, then lists Tab and Esc, with Up/Down only
+while the page has more to read.
 
 ### Navigation And New Entries
 
@@ -1148,7 +1158,10 @@ to the first detail page's concrete restriction. Likely no-effect but permitted
 items remain selectable with explicit warnings and expenditure text. The ordinary
 view combines concise handling/current state with atmospheric lore. Long lore
 fills remaining space and continues through measured paging without clipping or
-shrinking text. Page counts/Space hints appear only for overflow. There is no
+shrinking text. Page counts/Space hints appear only for overflow. The footer lists **[Up/Down]
+Item** only for a tab with two or more rows and **[Shift+Up/Down] List page** only
+when the rows are taller than the list; the footer line sits where it does for a
+longer one. There is no
 Action/Effect/Next/Now/Consumed form stack or separate "Why unavailable" layer.
 Wearables say worn/not worn; names include item families and the artifact tab is
 labelled Artifacts.
@@ -1264,7 +1277,7 @@ Status identifies only currently displayed worn items/effects using the same
 artwork and tints as the rail, includes explicit empty states and current food,
 and exposes no countdowns, undiscovered artifacts, or hidden actor identities.
 Long text wraps and scrolls at normal typography; the scroll hint reads "More below" until the
-end of a page taller than the card, then "More above", and is dimmed when the page fits. Scene-owned construction and
+end of a page taller than the card, then "More above", and is left out when the page fits. Scene-owned construction and
 exact dismissal preserve Help's no-time/no-resource contract and nested menu focus.
 
 ## Title Acknowledgments
@@ -1300,6 +1313,10 @@ Cast, Mix's finder, and Z-stats Spells consume the same detached
 formulas are readable and selectable without a prior successful mix. Hidden
 spells remain absent until learned; uncertain formulas retain their candidates.
 Manual syllable experimentation in Mix does not reveal an undiscovered formula.
+The shared details give a `Formula` line only when the formula is `Known`,
+`Untested` or unknown; a formula from the Book of Lore, the ordinary case, has no
+line. The `Where` line appears only for a spell with a limit, such as `In battle`,
+and is left out for a spell that may be cast anywhere. `Recipe` always stays.
 
 `internal/ui/widgets/spell_browser.go` owns shared filtering, two-line rows,
 recipe vocabulary and measured/clipped rendering. The detail's `Target`,
@@ -1360,7 +1377,8 @@ step (`Cast now` for a spell with no aiming step, which commits on that press;
 `Choose who`, `Choose direction`, `Aim` or `Name the phase` for the others)
 and is dimmed when the spell is refused; a refused spell stays on the list.
 The keys every list shares (Shift+Up/Down, Backspace, 1-6) keep working and
-are listed in Help rather than on the screen.
+are listed in Help rather than on the screen. Mix's list footer, one row, lists
+only Up/Down, Ctrl+O, `/` (Ctrl+U while searching), Enter and Escape.
 
 Cast's header shows the chosen caster's Level and MP on its first row and,
 under it, every member who can cast (a class with magic, fit to act), each
@@ -1425,7 +1443,8 @@ the column runs to the bottom of the pane and pages there only if it overflows.
 Nothing is drawn under the picture. The Armory, Reagents, Potions and Scrolls
 lists carry no heading, since the active tab names them; Character, Supplies,
 Spells and Items keep theirs. The footer's **[Shift+Up/Down] List page** hint
-appears only when the list is longer than the rows that fit. Potions and
+appears only when the list is longer than the rows that fit, and **[Up/Down] Item**
+only when the tab has two or more rows. Potions and
 Scrolls list only the kinds the party carries, and an empty tab says `No
 potions.` or `No scrolls.` once, in the list, with its detail pane blank. An Armory with
 nothing held says `No arms or armor yet.` once, in the list, and its detail pane
@@ -1450,11 +1469,17 @@ scaling, nearest-neighbour rendering and the visible New Moon outline match the
 shared journal glyph path. The header stays fixed while overflowing lore pages
 below it. Other catalog and character portraits retain their normal layout.
 
-The shared two-row input strip sits above both spell panes. Its input, filter, and
-right-aligned **Matches: N** fields have independent measured bounds and Output
-buffers. Long queries expose the latest characters and cursor with a leading
-`...` marker; display clipping never edits the stored query. Empty results keep
-the strip visible and replace selected details with an explicit no-match state.
+The shared one-row input strip sits above both spell panes and is the same height
+in every state. Its input and filter fields have independent measured bounds and
+Output buffers. The filter is named (`Filter: Prepared`, `Filter: Mixable`) at the
+right end of the row only while it hides spells; `All known` is not named, and the
+list says `No matching spells` when nothing fits, so there is no count. Typed text
+gives up the room the filter's name needs, keeping a letter apart from it. Long
+queries expose the latest characters and cursor with a leading `...` marker;
+display clipping never edits the stored query. Empty results keep the strip
+visible and replace selected details with an explicit no-match state. The Z-stats
+window keeps one size across its tabs, so on Spells the strip's spare line goes to
+the list.
 
 Cast/Mix detail paging is measured from wrapped content and final pane bounds,
 including headings, Cast's status line, and the footer.

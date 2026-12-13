@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/bradhannah/UltimaVRedux/internal/config"
+	"github.com/bradhannah/UltimaVRedux/internal/game_state"
 	"github.com/bradhannah/UltimaVRedux/internal/journal"
 	"github.com/bradhannah/UltimaVRedux/pkg/input"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -338,4 +339,41 @@ func TestConversationKeepHintShownOnlyForExchangesNotYetKept(t *testing.T) {
 	pressQuestJournalKey(dialog, keyboard, ebiten.KeyDown)
 	require.Equal(t, "grown", dialog.selectedExchange().ID)
 	require.Contains(t, dialog.footerGuidance(), "[K] Keep", "K adds the speech heard since it was kept")
+}
+
+// An empty tab lists only keys that can act: Search always, and Show Archived
+// while archived excerpts are hidden so they can be brought back.
+func TestEmptyJournalTabsListOnlyKeysThatCanAct(t *testing.T) {
+	setQuestJournalTestResolution(t, 1920, 1080)
+	archived := journal.Exchange{ID: "old", Speaker: "Iolo", Location: "Britain", Archived: true,
+		Passages: []journal.Passage{{Text: "Hello."}}}
+	open := func(tab QuestJournalTab, excerpts ...journal.Exchange) *QuestJournalDialog {
+		configuration := testQuestJournalConfig(newWidgetTestKeyboard(0))
+		configuration.Excerpts, configuration.LastConversation = excerpts, journal.Conversation{}
+		dialog := NewQuestJournalDialog(game_state.QuestJournalDossier{}, configuration)
+		dialog.switchTabBy(int(tab))
+
+		return dialog
+	}
+
+	for _, tab := range []QuestJournalTab{QuestJournalChronicleTab, QuestJournalDungeonsTab} {
+		footer := open(tab).footerGuidance()
+		require.NotContains(t, footer, "Select")
+		require.Contains(t, footer, "[/] Search")
+	}
+	conversation := open(QuestJournalConversationTab).footerGuidance()
+	require.NotContains(t, conversation, "Exchange")
+	require.NotContains(t, conversation, "[K] Keep")
+	require.Contains(t, conversation, "[/] Search")
+
+	none := open(QuestJournalExcerptsTab).footerGuidance()
+	for _, key := range []string{"Exchange", "[A]", "[Del/D]", "Show Archived"} {
+		require.NotContains(t, none, key)
+	}
+	hidden := open(QuestJournalExcerptsTab, archived)
+	require.Zero(t, hidden.currentItemCount())
+	require.Contains(t, hidden.footerGuidance(), "[H] Show Archived: Off")
+	require.NotContains(t, hidden.footerGuidance(), "[A]")
+	hidden.toggleArchivedExcerpts()
+	require.Contains(t, hidden.footerGuidance(), "[A] Restore  [Del/D] Delete  [H] Show Archived: On")
 }

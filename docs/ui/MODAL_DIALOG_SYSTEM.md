@@ -382,7 +382,7 @@ presets fit within 90% of the current monitor dimensions; this reserves portable
 headroom, not a measured work area. Custom sizes can use more of the monitor.
 Use Maximize for OS-managed available desktop space or Fullscreen for the desktop
 output. The other modes show the observed final output only when actually active;
-a staged mode says Automatic after Apply. Window dimensions remain saved in DIPs.
+a staged mode not yet applied shows no size row. Window dimensions remain saved in DIPs.
 
 The Display section has two padded control rows, near-label value alignment,
 focus-dependent wrapped help, a selected-row highlight, blank-line spacing,

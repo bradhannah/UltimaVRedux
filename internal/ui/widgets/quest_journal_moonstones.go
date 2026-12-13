@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	stdcolor "image/color"
-	"math"
 
 	"github.com/bradhannah/UltimaVRedux/internal/datetime"
 	"github.com/bradhannah/UltimaVRedux/internal/journal"
@@ -120,8 +119,6 @@ func fittedMoonstoneOutput(size float64, width int, marker string) *text.Output 
 
 func (d *QuestJournalDialog) rebuildMoonstoneOutputs() {
 	d.moonstoneRowOutput = fittedMoonstoneOutput(d.font.TextFace.Size, d.listContentRect().Dx(), "> ")
-	content := insetRectangle(d.layout.detailRect, d.layout.padding*questJournalPaneInsetMultiplier)
-	d.moonstoneHeadingOutput = fittedMoonstoneOutput(d.titleOutput.Font.TextFace.Size, content.Dx(), "")
 }
 
 func (d *QuestJournalDialog) drawMoonstoneRow(
@@ -137,18 +134,4 @@ func (d *QuestJournalDialog) prepareMoonstoneRow(index int, selected bool, foreg
 		marker = "> "
 	}
 	moonstoneTitleLine(d.moonstoneRowOutput, d.dossier.Moonstones[index].Phase, marker, foreground).Done()
-}
-
-func (d *QuestJournalDialog) drawMoonstoneHeading(screen *ebiten.Image) {
-	content := d.prepareMoonstoneHeading()
-	d.moonstoneHeadingOutput.DrawPanelContent(screen, content.Min, content.Dx(), etext.AlignStart)
-}
-
-func (d *QuestJournalDialog) prepareMoonstoneHeading() image.Rectangle {
-	content := insetRectangle(d.layout.detailRect, d.layout.padding*questJournalPaneInsetMultiplier)
-	content.Max.Y = content.Min.Y + int(math.Ceil(d.moonstoneHeadingOutput.GetLineSpacing()))
-	phase := d.dossier.Moonstones[d.selections[QuestJournalMoonstonesTab]].Phase
-	moonstoneTitleLine(d.moonstoneHeadingOutput, phase, "", DialogHeaderColor).Done()
-
-	return content
 }

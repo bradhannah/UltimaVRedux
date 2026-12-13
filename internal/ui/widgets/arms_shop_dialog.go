@@ -594,6 +594,9 @@ func (d *ArmsShopDialog) rowView(index int, selected bool) ArmsShopRowView {
 	return view
 }
 
+// notEnoughGoldText is the plain line every shop shows when the party cannot pay.
+const notEnoughGoldText = "Thou hast not enough gold!"
+
 func armsBuyUnavailableReason(quote game_state.ArmsBuyQuote) string {
 	switch {
 	case quote.MaxQuantity > 0:
@@ -601,7 +604,7 @@ func armsBuyUnavailableReason(quote game_state.ArmsBuyQuote) string {
 	case quote.QuantityBefore >= party_state.ItemQuantitySmallMax:
 		return "Thou canst not carry any more!"
 	case int(quote.Gold) < quote.UnitPrice:
-		return fmt.Sprintf("Cannot buy: need %d gold; party has %d.", quote.UnitPrice, quote.Gold)
+		return notEnoughGoldText
 	default:
 		return "Cannot buy this equipment."
 	}
@@ -1170,10 +1173,7 @@ func (d *ArmsShopDialog) populateUnavailableDetail() {
 
 			return
 		}
-		d.detailOutput.AppendLine().
-			Textf("Cannot buy: need %d gold;", DialogStatusWarningColor, quote.UnitPrice).Done()
-		d.detailOutput.AppendLine().
-			Textf("party has %d.", DialogStatusWarningColor, quote.Gold).Done()
+		d.detailOutput.AppendLine().Text(notEnoughGoldText, DialogStatusWarningColor).Done()
 
 		return
 	}

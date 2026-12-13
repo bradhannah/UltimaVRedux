@@ -256,7 +256,12 @@ func (d *QuestJournalDialog) footerGuidance() string {
 		listPage = "[Shift+Up/Down] List page  "
 	}
 
-	return "[Up/Down] Select  " + listPage + "[/] Search  " +
+	selectKey := "[Up/Down] Select  "
+	if d.currentItemCount() == 0 {
+		selectKey = "" // Nothing to select.
+	}
+
+	return selectKey + listPage + "[/] Search  " +
 		"[Tab/Shift+Tab] Section  " + paging + "[Esc/Shift+J] Close"
 }
 

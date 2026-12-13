@@ -84,6 +84,22 @@ func TestPlayerSaveBrowserModelShowsProblems(t *testing.T) {
 	assert.Contains(t, model.views[0].Problem, "copy slot-04.json out of the saves folder")
 	assert.Contains(t, model.views[0].Problem, "delete it there.")
 	assert.Contains(t, model.views[0].Problem, "slot-04.json")
+	assert.Contains(t, model.views[0].Problem, "Choose another slot.", "an unreplaceable slot says so")
+
+	// Only Save offers to write over a damaged save, and only Save says so.
+	damaged := player_save.SlotSummary{Slot: player_save.Slot04, Status: player_save.SlotCorrupt, Revision: "rev"}
+	loadView := playerSaveSlotView(damaged, playerSaveBrowserLoad)
+	saveView := playerSaveSlotView(damaged, playerSaveBrowserWrite)
+	assert.Equal(t, "This save cannot be loaded.", loadView.Problem)
+	assert.Equal(t, "This save cannot be loaded. You can still save or import over it; what it holds will be lost.",
+		saveView.Problem)
+
+	// An incompatible save gives its reason without advice for the other screen.
+	incompatible := player_save.SlotSummary{Slot: player_save.Slot03, Status: player_save.SlotIncompatible}
+	for _, mode := range []playerSaveBrowserMode{playerSaveBrowserLoad, playerSaveBrowserWrite} {
+		assert.Equal(t, "This save does not work with this version of the game or these game files.",
+			playerSaveSlotView(incompatible, mode).Problem)
+	}
 }
 
 func TestPlayerSaveFailureMessagesUseTypedErrors(t *testing.T) {

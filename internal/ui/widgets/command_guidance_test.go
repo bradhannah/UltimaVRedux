@@ -116,7 +116,9 @@ func TestCastGuidanceUsesResolvedTargetAndScope(t *testing.T) {
 				}
 			}
 			require.Contains(t, content, strings.Join(strings.Fields(entry.Description), " "))
-			require.Contains(t, content, "Where: "+entry.Contexts)
+			if entry.Contexts != references.ContextAll.PlayerLabel() {
+				require.Contains(t, content, "Where: "+entry.Contexts)
+			}
 			require.Positive(t, dialog.browser.pages, "overflow is accessible through detail paging")
 			require.Contains(t, dialog.view.footer.GetOutputStr(false), "[Enter] "+test.enter)
 		}

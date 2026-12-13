@@ -242,6 +242,10 @@ func TestHealerShopDialogAppliesResultAndPreservesLogicalSelection(t *testing.T)
 	assert.Equal(t, "312", dialog.GetShell().GetHeaderView().PartyGold)
 	assert.Equal(t, "\"Thy wounds are mended.\"", dialog.GetLatestExchange())
 	assert.Contains(t, dialog.GetReceiptText(), "fully healed")
+	// The receipt stands alone; the price line returns once the highlight moves.
+	assert.Equal(t, "Iolo is fully healed; party gold remains 312.", strings.Join(strings.Fields(dialog.GetDetailText()), " "))
+	pressHealerShopKey(dialog, dialog.keyboard, ebiten.KeyDown)
+	assert.Contains(t, dialog.GetDetailText(), "Free care.")
 }
 
 func TestHealerShopDialogPreviewStopsAtAuthorityWithoutChangingDetachedState(t *testing.T) {

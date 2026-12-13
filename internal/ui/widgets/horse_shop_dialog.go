@@ -304,7 +304,7 @@ func (d *HorseShopDialog) ApplyFundsRefusal() {
 	}
 	d.latestExchange = d.prose.FundsRefusal
 	if d.awaitingQuote.Affordable {
-		d.receiptText = "Thou hast not enough gold!"
+		d.receiptText = notEnoughGoldText
 	} else {
 		d.receiptText = fmt.Sprintf(
 			"Need %d gold; party has %d.",

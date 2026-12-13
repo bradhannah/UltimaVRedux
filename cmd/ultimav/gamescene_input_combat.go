@@ -1031,8 +1031,6 @@ func (g *GameScene) showCurrentCombatAttackPrompt() {
 		return
 	}
 	g.addRowStr(fmt.Sprintf("Attack %d/%d: %s", targeting.SourceIndex+1, len(targeting.Sources), name))
-	g.appendLineBuilderDualOutput().Text("R: ", widgets.DialogLabelColor).Text("Range", widgets.DialogValueColor).
-		Text("  D: ", widgets.DialogLabelColor).Text("Distance", widgets.DialogValueColor).WordWrap().Done()
 	escape := combatAimCancelLabel
 	if targeting.SourceIndex > 0 {
 		escape = "Skip item"

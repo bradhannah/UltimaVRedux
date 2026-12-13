@@ -401,12 +401,6 @@ func (d *QuestJournalDialog) sectionDetailLines(section journal.NoteSection) []d
 		blankDetailLine(),
 		{label: "", value: about, color: DialogControlHintColor, header: false},
 	}
-	if len(d.notesView.notes.Notes) == 0 && len(d.notesView.mapNotes) == 0 {
-		lines = append(lines, blankDetailLine(),
-			detailLine{label: "", value: "Your notebook is empty.", color: DialogValueColor, header: false},
-			detailLine{label: "N", value: "write a note in the selected section.", color: DialogValueColor, header: false},
-			detailLine{label: "Shift+N", value: "add a section of your own.", color: DialogValueColor, header: false})
-	}
 
 	return lines
 }

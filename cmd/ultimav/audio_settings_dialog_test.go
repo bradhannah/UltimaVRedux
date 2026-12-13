@@ -1128,11 +1128,12 @@ func TestConfigurationDialogNonWindowedRowsKeepAspectLockedAndDisableResizing(t 
 	dialog.stagedDisplay.Mode = config.ModeFullscreen
 
 	labels, values := dialog.displayContentRows()
-	assert.Equal(t, "Output size", labels[configurationDisplaySizeRow])
-	assert.Equal(t, "Automatic after Apply", values[configurationDisplaySizeRow])
+	assert.Empty(t, labels[configurationDisplaySizeRow], "no size to report before Apply")
+	assert.Empty(t, values[configurationDisplaySizeRow])
 	displayManager.mode = config.ModeFullscreen
 	displayManager.outputWidth, displayManager.outputHeight = 2560, 1440
-	_, values = dialog.displayContentRows()
+	labels, values = dialog.displayContentRows()
+	assert.Equal(t, "Output size", labels[configurationDisplaySizeRow])
 	assert.Equal(t, "2560 x 1440 pixels (Auto)", values[configurationDisplaySizeRow])
 }
 
@@ -1412,4 +1413,29 @@ func TestConfigurationGameplayRowsAreOneLineEach(t *testing.T) {
 		})
 	}
 	require.Equal(t, "< Lean >", gameplayChoiceText("Lean"))
+}
+
+// The Gameplay footer lists Space on a tick-box row and Left/Right on a row with
+// a choice, never the key that does nothing there.
+func TestConfigurationFooterListsOnlyKeyThatActsOnGameplayRow(t *testing.T) {
+	dialog, _ := newDisplayTestDialog(newConfigurationDisplayManagerStub(), func() {})
+	dialog.currentTab = audioSettingsGameplayTab
+	var ticks, choices int
+	for focus := range audioSettingsGameplayCount {
+		dialog.focusedGameplayIndex = focus
+		dialog.footerOutput.Reset()
+		dialog.appendConfigurationHints()
+		footer := dialog.footerOutput.GetOutputStr(false)
+		if dialog.gameplayCheckbox(focus) != nil {
+			ticks++
+			assert.Contains(t, footer, "[Space] Toggle")
+			assert.NotContains(t, footer, "[Left/Right]")
+		} else {
+			choices++
+			assert.Contains(t, footer, "[Left/Right] Adjust")
+			assert.NotContains(t, footer, "[Space]")
+		}
+	}
+	assert.Positive(t, ticks)
+	assert.Positive(t, choices)
 }

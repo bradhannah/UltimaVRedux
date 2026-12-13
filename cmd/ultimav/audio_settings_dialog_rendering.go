@@ -577,8 +577,11 @@ func (d *ConfigurationDialog) displayContentRows() ([2]string, [2]string) {
 		"<  " + d.displaySizeLabel() + "  >",
 	}
 	if d.stagedDisplay.Mode != config.ModeWindowed {
-		labels[configurationDisplaySizeRow] = "Output size"
-		values[configurationDisplaySizeRow] = d.displaySizeLabel()
+		// Until Apply there is no size to report, so the row stays blank.
+		labels[configurationDisplaySizeRow], values[configurationDisplaySizeRow] = "", ""
+		if size := d.displaySizeLabel(); size != configurationDisplayAutomaticPending {
+			labels[configurationDisplaySizeRow], values[configurationDisplaySizeRow] = "Output size", size
+		}
 	}
 
 	return labels, values
@@ -936,47 +939,45 @@ func (d *ConfigurationDialog) drawFooter(screen *ebiten.Image) {
 }
 
 // appendConfigurationHints adds the two hint rows: what moves and changes a
-// setting, then how to leave. A key that does nothing on the selected row is dimmed.
+// setting, then how to leave. Only keys that act on the selected row are listed.
 func (d *ConfigurationDialog) appendConfigurationHints() {
-	onCheckbox := d.currentTab == audioSettingsGameplayTab && d.gameplayCheckbox(d.focusedGameplayIndex) != nil
-	onStepped := d.currentTab == audioSettingsGameplayTab && !onCheckbox
 	const leftRight, tab = "Left/Right", "Tab"
-	first := []hintKey{{"Up/Down", "Select", true}}
+	first := []hintKey{{"Up/Down", "Select"}}
 	switch d.currentTab {
 	case audioSettingsGameplayTab:
-		first = append(first, hintKey{"Space", "Toggle", !onStepped}, hintKey{leftRight, "Adjust", !onCheckbox})
+		if d.gameplayCheckbox(d.focusedGameplayIndex) != nil {
+			first = append(first, hintKey{"Space", "Toggle"})
+		} else {
+			first = append(first, hintKey{leftRight, "Adjust"})
+		}
 	case audioSettingsAudioTab:
-		first = append(first, hintKey{leftRight, "Adjust", true})
+		first = append(first, hintKey{leftRight, "Adjust"})
 		if d.ultimaConfig.DeveloperTools {
-			first = append(first, hintKey{"D", "Diagnostics", true})
+			first = append(first, hintKey{"D", "Diagnostics"})
 		}
 	case audioSettingsDisplayTab:
-		first = append(first, hintKey{leftRight, "Change", true})
+		first = append(first, hintKey{leftRight, "Change"})
 	default:
 		panic("unsupported Configuration section")
 	}
-	first = append(first, hintKey{tab, "Section", true})
-	rows := [][]hintKey{first, {{"Enter", "Apply", true}, {"Esc", "Cancel", true}}}
+	first = append(first, hintKey{tab, "Section"})
+	rows := [][]hintKey{first, {{"Enter", "Apply"}, {"Esc", "Cancel"}}}
 	for _, row := range rows {
 		line := d.footerOutput.AppendLine()
 		for index, hint := range row {
-			keyColor, hintColor := widgets.DialogControlKeyColor, widgets.DialogControlHintColor
-			if !hint.works {
-				keyColor, hintColor = widgets.DialogUnavailableItemColor, widgets.DialogUnavailableItemColor
-			}
 			if index > 0 {
-				line.Text("  ", hintColor)
+				line.Text("  ", widgets.DialogControlHintColor)
 			}
-			line.Text("["+hint.key+"]", keyColor).Text(" "+hint.action, hintColor)
+			line.Text("["+hint.key+"]", widgets.DialogControlKeyColor).
+				Text(" "+hint.action, widgets.DialogControlHintColor)
 		}
 		line.Done()
 	}
 }
 
-// hintKey is one footer hint; works is false when the key does nothing now.
+// hintKey is one footer hint.
 type hintKey struct {
 	key, action string
-	works       bool
 }
 
 func (d *ConfigurationDialog) configurationErrorGuidance() string {

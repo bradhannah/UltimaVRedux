@@ -557,7 +557,7 @@ func (s *dataSetupScene) showSingleCandidate(game *Game, candidate originaldata.
 	s.candidateSelectionID = candidate.Path
 	s.candidateFromBrowser = false
 	description := fmt.Sprintf(
-		"Redux found Ultima V.\nSource: %s\nFolder: %s\nYour original files will not be changed.",
+		"Source: %s\nFolder: %s\nYour original files will not be changed.",
 		candidate.Label, candidate.Path,
 	)
 	if s.status != "" {

@@ -1004,9 +1004,9 @@ whole to the next row when the weapon's row cannot hold it. The panel beside it
 carries the weapon's range, the target and its distance, and the battle text
 stays in the message window while the player aims. With Combat Panels set to Off
 there is no panel, so the prompt keeps its count and its keys: `Attack 1/2:
-Spiked Helm`, then `Attack 2/2: Morning Star`, the R/range and D/distance
-legend, and controls that advertise Space to skip that item at the origin and
-confirm away from it. The keys are the same in both cases and F1 Help lists
+Spiked Helm`, then `Attack 2/2: Morning Star`, and controls that advertise
+Space to skip that item at the origin and confirm away from it; no range or
+distance figure is drawn in that mode, so there is no legend for one. The keys are the same in both cases and F1 Help lists
 them. Initial Escape cancels the sequence; later Escape skips the current
 item. Source order, range, resources and completion ownership are unchanged.
 
