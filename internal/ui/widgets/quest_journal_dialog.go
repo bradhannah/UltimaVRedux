@@ -889,6 +889,9 @@ func questJournalTabDelta(shiftPressed bool) int {
 // QuestJournalFunctionKey opens and closes the journal exactly like Shift+J.
 const QuestJournalFunctionKey = ebiten.KeyF5
 
+// QuestJournalNoteFunctionKey opens the journal at My Notes with a new note begun.
+const QuestJournalNoteFunctionKey = ebiten.KeyF8
+
 func questJournalDismissShortcut(key ebiten.Key, shiftPressed bool) bool {
 	return key == ebiten.KeyEscape || key == ebiten.KeyJ && shiftPressed
 }

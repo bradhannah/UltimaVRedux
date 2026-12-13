@@ -28,7 +28,7 @@ const (
 	// settings on the right.
 	whatsNewLeftStart  = 0.0375
 	whatsNewLeftEnd    = 0.4875
-	whatsNewRightStart = 0.55
+	whatsNewRightStart = 0.52
 	whatsNewRightEnd   = 0.9625
 	// A stored picture drawn at a whole multiple of its size stays sharp. One that
 	// would leave more than this share of the width empty is stretched to fit instead.

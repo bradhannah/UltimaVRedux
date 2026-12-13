@@ -15,7 +15,11 @@ const (
 	commandHelpJournalKeys  = "Shift+J or F5"
 	commandHelpMapKeys      = "Shift+M or F6"
 	commandHelpRunesKeys    = "Ctrl+R or F7"
-	commandHelpHelpKeys     = "/ or ? or F1"
+	commandHelpHelpKeys     = "/ or Ctrl+H or F1"
+	commandHelpBattleKeys   = "Ctrl+B or F4"
+	commandHelpDetailKeys   = "Ctrl+D or F2"
+	commandHelpSaveKeys     = "Q or F9"
+	commandHelpNoteKey      = "F8"
 	commandHelpHistoryKeys  = "PgUp/PgDn/Home/End"
 	commandHelpFirstKey     = "[F1] Help"
 	commandHelpMarkKey      = "Ctrl+N"
@@ -77,7 +81,7 @@ func commandHelpEntries(context references.GeneralMapType) []widgets.CommandHelp
 		{Key: "N", Purpose: "New party order", NextInput: "Swap two members. The Avatar must lead."},
 		{Key: "O", Purpose: "Open", NextInput: direction},
 		{Key: "P", Purpose: "Push", NextInput: direction},
-		{Key: "Q", Purpose: "Quick save", NextInput: "Saves to the slot you last saved or loaded. Asks first unless Confirm Quick Save is off. Save or load a slot once before using it."},
+		{Key: commandHelpSaveKeys, Purpose: "Quick save", NextInput: "Saves to the slot you last saved or loaded. Asks first unless Confirm Quick Save is off. Save or load a slot once before using it."},
 		{Key: "Ctrl+Q", Purpose: "Quick load", NextInput: "Reloads the slot you last saved or loaded, without saving first. Asks first unless Confirm Quick Save is off."},
 		{Key: "R", Purpose: "Ready equipment", NextInput: "Choose a member and an item; Enter readies or unreadies it. Space shows more detail."},
 		{Key: "S", Purpose: commandLabelSearch, NextInput: direction},
@@ -89,9 +93,10 @@ func commandHelpEntries(context references.GeneralMapType) []widgets.CommandHelp
 		{Key: "Z", Purpose: "Inspect party statistics", NextInput: "Look over each member; Esc closes."},
 		{Key: commandHelpPartyKeys, Purpose: "Active party member", NextInput: "0 selects all; 1-6 selects a party position."},
 		{Key: commandHelpJournalKeys, Purpose: "Journal", NextInput: "Read what you have learned and keep your own notes under My Notes; N writes a new one. Esc closes."},
+		{Key: commandHelpNoteKey, Purpose: "New note", NextInput: "Opens the Journal at My Notes with a new note ready to write. Esc goes back."},
 		{Key: commandHelpMapKeys, Purpose: "Traveller's map", NextInput: "Browse places, notes and your position; Esc closes. Time stops while it is open."},
 		{Key: commandHelpMarkKey, Purpose: "Mark current position", NextInput: "Writes a Map note where you stand. Needs a sextant reading, outdoors on the surface. Esc goes back."},
-		{Key: "F4", Purpose: "Last battle summary", NextInput: "Shows what the last battle gave you. Enter or Esc closes. Costs no turn."},
+		{Key: commandHelpBattleKeys, Purpose: "Last battle summary", NextInput: "Shows what the last battle gave you. Enter or Esc closes. Costs no turn."},
 		{Key: "Ctrl+M", Purpose: "Music on or off", NextInput: "Turns the music on or off."},
 		{Key: commandHelpRunesKeys, Purpose: "Runic alphabet reference", NextInput: "Shows or hides the rune chart on the right, while exploring, reading a sign or talking. The reading is up to you. No time passes."},
 		{Key: commandHelpHelpKeys, Purpose: "Context command help", NextInput: "PgUp and PgDn scroll; Space turns the page; Esc closes."},
@@ -106,7 +111,7 @@ func commandHelpEntries(context references.GeneralMapType) []widgets.CommandHelp
 		switch context {
 		case references.CombatMapType:
 			switch entry.Key {
-			case "B", "E", "F", "H", "I", "L", "M", "N", "Q", "T", "V", "X", commandHelpMapKeys, commandHelpRunesKeys:
+			case "B", "E", "F", "H", "I", "L", "M", "N", commandHelpSaveKeys, "T", "V", "X", commandHelpMapKeys, commandHelpRunesKeys:
 				entry.Unavailable = "Not available during combat."
 			}
 			switch entry.Key {
@@ -190,7 +195,7 @@ func commandHelpEntries(context references.GeneralMapType) []widgets.CommandHelp
 	if context == references.CombatMapType {
 		entries = append(entries,
 			widgets.CommandHelpEntry{Key: "Tab", Purpose: "Auto advance / attack", NextInput: "Moves toward an enemy, or attacks one in reach. Hold to repeat, if Combat Key Repeat is on."},
-			widgets.CommandHelpEntry{Key: "F2", Purpose: "Combat details", NextInput: "Shows or hides the combat details."},
+			widgets.CommandHelpEntry{Key: commandHelpDetailKeys, Purpose: "Combat details", NextInput: "Shows or hides the combat details."},
 			widgets.CommandHelpEntry{Key: "F3", Purpose: "Noteworthy combat results", NextInput: "Jumps to the oldest find, pickup or trap you have not looked at; otherwise shows the latest. Costs no turn."},
 			widgets.CommandHelpEntry{Key: commandHelpHistoryKeys, Purpose: "Combat message history", NextInput: "Scrolls back through the battle; End returns to now."},
 		)
@@ -209,10 +214,10 @@ func commandHelpGroup(key string) string {
 		return "MOVE AND ACT"
 	case "G", "I", "M", "N", "R", "U", "Z", commandHelpPartyKeys:
 		return "ITEMS AND PARTY"
-	case "F2", "F3", commandHelpHistoryKeys:
+	case commandHelpDetailKeys, "F3", commandHelpHistoryKeys:
 		return "BATTLE PANELS"
 	case commandHelpJournalKeys, commandHelpMapKeys, commandHelpRunesKeys, commandHelpHelpKeys, commandKeyLabelEscape,
-		commandHelpMarkKey, "Ctrl+M", "Ctrl+Q", "Q", "F4":
+		commandHelpMarkKey, "Ctrl+M", "Ctrl+Q", commandHelpSaveKeys, commandHelpBattleKeys, commandHelpNoteKey:
 		return "BOOKS AND SYSTEM"
 	default:
 		return "SURROUNDINGS"

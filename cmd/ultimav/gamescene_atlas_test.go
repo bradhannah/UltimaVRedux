@@ -155,4 +155,11 @@ func TestFunctionKeysOpenAndCloseMapAndJournal(t *testing.T) {
 	require.NotNil(t, journalScene.journalSession, "F5 opens the journal like Shift+J")
 	tap(journalScene, widgets.QuestJournalFunctionKey)
 	require.Nil(t, journalScene.journalSession, "F5 closes the journal like Shift+J")
+
+	// A new note is stamped with the place, which only a whole game state knows.
+	atlasState.SystemCallbacks.UI.ShowQuestJournalDossier = atlasScene.ShowQuestJournalDossier
+	tap(atlasScene, widgets.QuestJournalNoteFunctionKey)
+	require.NotNil(t, atlasScene.journalSession, "F8 opens the journal")
+	require.IsType(t, &widgets.AtlasNoteEditor{}, atlasScene.journalSession.child, "with a new note begun")
+	require.Equal(t, [3]bool{}, atlasScene.journalSession.dialog.VisitedTabs(), "and no other tab counted as read")
 }

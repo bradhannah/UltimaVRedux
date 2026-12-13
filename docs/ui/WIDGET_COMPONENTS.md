@@ -717,6 +717,8 @@ while the page has more to read.
 - Tab/Shift+Tab cycles tabs; Space pages measured details. Selection/tab changes
   reset detail paging; resize preserves valid selection and pages.
 - Escape or Shift+J closes, except Escape from search returns to browsing.
+- `BeginNewNote` serves F8: it turns a just-opened Journal to My Notes and asks
+  for a new note as N does. Chronicle was never shown, so it is not counted as visited.
 - Stars mean new since the last visit to a curated tab, not individually unread.
   They stay frozen during browsing/search/resize. `VisitedTabs` records actual
   visits, including opening Chronicle. Dismissal acknowledges only visited tabs,
@@ -1286,10 +1288,11 @@ exact dismissal preserve Help's no-time/no-resource contract and nested menu foc
 of tabs: a picture, a title and a few sentences on the left, and the keys or
 settings that reach the subject on the right. Left/Right, or Tab/Shift+Tab, turn
 the cards without wrapping, and the footer names only the turns the open card
-has. Escape removes that exact instance. The nine cards are written in
-`internal/text/whats_new.go`; a card says what a thing is, why it helps and which
-keys open it, and never names a person, a place or an answer the player should
-find alone. The title row shows ` *` until the tour has been opened once on that
+has. Escape removes that exact instance. The ten cards are written in
+`internal/text/whats_new.go` for a reader who knows the original: a card says in
+short plain sentences what is different and which keys or settings reach it, and
+never names a person, a town or an answer the player should find alone. Where a
+subject is better left found, the card hints and stops. The title row shows ` *` until the tour has been opened once on that
 computer (`Gameplay.Presentation.WhatsNewSeen`, remembered state with no
 Configuration row).
 
@@ -1306,7 +1309,8 @@ outside the repository and run
 with the original game data configured. The test stages each subject in the real
 game from the original's opening save and writes both widths; review the strips,
 then copy them over the stored ones. The battle is played in real time, so its
-strip differs from run to run.
+strip differs from run to run. A recipe may name its own first row for the wider
+strip (`topWide`) where the scaled row would cut through a line of a list.
 
 ## Title Acknowledgments
 

@@ -36,11 +36,13 @@ import (
 const whatsNewCaptureDirEnv = "ULTIMA5_WHATS_NEW_CAPTURE_DIR"
 
 // whatsNewCapture is one staged subject. top is the first row of its strip on a
-// 720-row screen; taller screens scale it.
+// 720-row screen; taller screens scale it. topWide, when set, is that row on the
+// wider screen instead, for a list the scaled strip would cut through a line of.
 type whatsNewCapture struct {
-	name  string
-	top   int
-	stage func(t *testing.T, scene *GameScene) *ebiten.Image
+	name    string
+	top     int
+	topWide int
+	stage   func(t *testing.T, scene *GameScene) *ebiten.Image
 }
 
 func TestCaptureWhatsNewPictures(t *testing.T) {
@@ -63,6 +65,9 @@ func TestCaptureWhatsNewPictures(t *testing.T) {
 				scene := whatsNewCaptureScene(t, width, height)
 				frame := capture.stage(t, scene)
 				top := capture.top * width / referenceWidth
+				if width != referenceWidth && capture.topWide != 0 {
+					top = capture.topWide
+				}
 				strip := image.Rect(0, top, width, top+stripHeight*width/referenceWidth)
 				writeWhatsNewStrip(t, frame, strip, filepath.Join(directory, capture.name+"-"+strconv.Itoa(width)+".png"))
 			})
@@ -71,20 +76,25 @@ func TestCaptureWhatsNewPictures(t *testing.T) {
 }
 
 func whatsNewCaptures() []whatsNewCapture {
+	const configureTop, configureTopWide = 98, 134
+	configure := func(name string, row int) whatsNewCapture {
+		return whatsNewCapture{
+			name: name, top: configureTop, topWide: configureTopWide,
+			stage: func(t *testing.T, scene *GameScene) *ebiten.Image { return stageWhatsNewConfigure(t, scene, row) },
+		}
+	}
+
 	return []whatsNewCapture{
-		{name: "journal", top: 52, stage: stageWhatsNewJournal},
-		{name: "map", top: 0, stage: stageWhatsNewMap},
-		{name: "spells", top: 52, stage: stageWhatsNewSpells},
-		{name: "battle", top: 146, stage: stageWhatsNewBattle},
-		{name: "experience", top: 98, stage: func(t *testing.T, scene *GameScene) *ebiten.Image {
-			return stageWhatsNewConfigure(t, scene, gameplayDeedExperienceIndex)
-		}},
-		{name: "small", top: 270, stage: stageWhatsNewDoor},
-		{name: "rules", top: 98, stage: func(t *testing.T, scene *GameScene) *ebiten.Image {
-			return stageWhatsNewConfigure(t, scene, gameplayFlexibleSextantUseIndex)
-		}},
-		{name: "saves", top: 12, stage: stageWhatsNewSaves},
-		{name: "rest", top: 122, stage: drawWhatsNewScene},
+		{name: "journal", top: 52, topWide: 0, stage: stageWhatsNewJournal},
+		{name: "map", top: 0, topWide: 0, stage: stageWhatsNewMap},
+		{name: "spells", top: 52, topWide: 0, stage: stageWhatsNewSpells},
+		{name: "battle", top: 146, topWide: 0, stage: stageWhatsNewBattle},
+		{name: "light", top: 260, topWide: 0, stage: stageWhatsNewLight},
+		configure("experience", gameplayDeedExperienceIndex),
+		{name: "small", top: 270, topWide: 0, stage: stageWhatsNewDoor},
+		configure("rules", gameplayFlexibleSextantUseIndex),
+		{name: "saves", top: 12, topWide: 0, stage: stageWhatsNewSaves},
+		{name: "rest", top: 122, topWide: 0, stage: drawWhatsNewScene},
 	}
 }
 
@@ -250,6 +260,23 @@ func stageWhatsNewDoor(t *testing.T, scene *GameScene) *ebiten.Image {
 	game := &Game{}
 	const framesToOpen = 90
 	pumpWhatsNewScene(t, scene, game, framesToOpen)
+
+	return drawWhatsNewScene(t, scene)
+}
+
+// stageWhatsNewLight lights a torch after dark in Britain, between the wall
+// torches of its gate and the lamps of its avenue.
+func stageWhatsNewLight(t *testing.T, scene *GameScene) *ebiten.Image {
+	scene.Activate()
+	state := scene.gameState
+	state.DateTime.Hour = 22
+	_, err := state.DebugSetWorldPosition(references.Britain, 0, references.Position{X: 15, Y: 8})
+	require.NoError(t, err)
+	state.PartyState.Inventory.Provisions.Torches.Set(1)
+	scene.output.Clear()
+	scene.smallMapInputHandler(ebiten.KeyI)
+	const framesToSettle = 40
+	pumpWhatsNewScene(t, scene, &Game{}, framesToSettle)
 
 	return drawWhatsNewScene(t, scene)
 }
