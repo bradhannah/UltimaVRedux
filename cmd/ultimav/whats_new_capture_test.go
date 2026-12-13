@@ -89,7 +89,7 @@ func whatsNewCaptures() []whatsNewCapture {
 		{name: "map", top: 0, topWide: 0, stage: stageWhatsNewMap},
 		{name: "spells", top: 52, topWide: 67, stage: stageWhatsNewSpells},
 		{name: "battle", top: 146, topWide: 0, stage: stageWhatsNewBattle},
-		{name: "light", top: 260, topWide: 0, stage: stageWhatsNewLight},
+		{name: "light", top: 186, topWide: 0, stage: stageWhatsNewLight},
 		configure("experience", gameplayDeedExperienceIndex),
 		{name: "small", top: 270, topWide: 0, stage: stageWhatsNewDoor},
 		configure("rules", gameplayFlexibleSextantUseIndex),
@@ -264,17 +264,16 @@ func stageWhatsNewDoor(t *testing.T, scene *GameScene) *ebiten.Image {
 	return drawWhatsNewScene(t, scene)
 }
 
-// stageWhatsNewLight lights a torch after dark in Britain, between the wall
-// torches of its gate and the lamps of its avenue.
+// stageWhatsNewLight stands in East Britanny after dark with a torch lit: the
+// torch and a lamp post each light their own patch, with dark between them.
 func stageWhatsNewLight(t *testing.T, scene *GameScene) *ebiten.Image {
 	scene.Activate()
 	state := scene.gameState
 	state.DateTime.Hour = 22
-	_, err := state.DebugSetWorldPosition(references.Britain, 0, references.Position{X: 15, Y: 8})
+	_, err := state.DebugSetWorldPosition(references.EastBritanny, 0, references.Position{X: 20, Y: 19})
 	require.NoError(t, err)
-	state.PartyState.Inventory.Provisions.Torches.Set(1)
+	state.MapState.Lighting.LightTorch()
 	scene.output.Clear()
-	scene.smallMapInputHandler(ebiten.KeyI)
 	const framesToSettle = 40
 	pumpWhatsNewScene(t, scene, &Game{}, framesToSettle)
 
