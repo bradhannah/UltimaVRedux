@@ -36,10 +36,16 @@ func (g *GameScene) combatLayout() combatLayout {
 	return combatLayout{panels: panels}
 }
 
+// showsTurnOrder reports whether the Turn Order panel is on screen. Every panel
+// choice but Off shows it.
+func (l combatLayout) showsTurnOrder() bool {
+	return l.panels != config.CombatPanelsOff
+}
+
 // battlefieldLeft is the source-pixel distance from the viewport's left edge to
 // the first battlefield column.
 func (l combatLayout) battlefieldLeft() int {
-	if l.panels == config.CombatPanelsOff {
+	if !l.showsTurnOrder() {
 		return (combatViewportWidthSourcePixels - combatBattlefieldWidthSourcePixels) / combatHUDCenterDivisor
 	}
 	// The viewport is only part of the screen: centre on the whole screen.
@@ -89,7 +95,7 @@ func (l combatLayout) battlefieldRectangle(screenBounds image.Rectangle) image.R
 // panelRectangle is the full-height column at the left edge, a mirror image of
 // the party column at the right edge. It is empty when panels are Off.
 func (l combatLayout) panelRectangle(screenBounds image.Rectangle) image.Rectangle {
-	if l.panels == config.CombatPanelsOff {
+	if !l.showsTurnOrder() {
 		return image.Rectangle{}
 	}
 	partyColumn := calculateRightRailLayout(screenBounds).characterBorder

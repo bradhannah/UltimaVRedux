@@ -15,14 +15,21 @@ import (
 	beradrng "github.com/bradhannah/berad-sdk/modules/berad-rng"
 )
 
-func setCombatHPBarsForTest(scene *GameScene, visible bool) {
+// combatTestGameplay returns the scene's gameplay settings, giving a fixture
+// built without any the defaults.
+func combatTestGameplay(scene *GameScene) *config.GameplayConfiguration {
 	if scene.gameConfig == nil {
 		scene.gameConfig = &config.UltimaVConfiguration{}
 	}
 	if scene.gameConfig.GameplayConfiguration == nil {
 		scene.gameConfig.GameplayConfiguration = config.DefaultGameplayConfiguration()
 	}
-	scene.gameConfig.GameplayConfiguration.ShowCombatHPBars = visible
+
+	return scene.gameConfig.GameplayConfiguration
+}
+
+func setCombatHPBarsForTest(scene *GameScene, visible bool) {
+	combatTestGameplay(scene).ShowCombatHPBars = visible
 }
 
 func injuryReportFixture(t *testing.T, scene *GameScene) (game_state.CombatEvent, *game_state.CombatMonster) {

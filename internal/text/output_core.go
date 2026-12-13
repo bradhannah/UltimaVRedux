@@ -69,6 +69,11 @@ func (o *Output) SetMaxCharsPerLine(maxCharsPerLine int) {
 	o.maxCharsPerLine = maxCharsPerLine
 }
 
+// MaxCharsPerLine is the word-wrapping width for appended text.
+func (o *Output) MaxCharsPerLine() int {
+	return o.maxCharsPerLine
+}
+
 // SetHyphenateLongWords controls whether wrapping adds a visual hyphen when an
 // uninterrupted token crosses the configured character width.
 func (o *Output) SetHyphenateLongWords(enabled bool) {
