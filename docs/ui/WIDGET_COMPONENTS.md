@@ -1096,7 +1096,12 @@ replaces the detached rows with `SetOptions`; the inspected character stays
 selected. A roster row holds fewer letters at 1080p and 1440p than at 720p, so
 an owner's title, status words and detail text must be checked at every
 supported size: `LayoutProblemsAt` reports a title cut to its last row, a name
-the row would shorten and detail text taller than its box. The study list's
+the row would shorten, a fact too long for its line and detail text taller than
+its box. A fact is a label and its value on one line (`Intelligence: 14`). The
+roster takes 48% of the plain list's standard width; when the detail pane's
+text column is too narrow for the longest fact, the window widens by what that
+fact needs (a few pixels at 1080p for the crystal ball) and the roster keeps
+its width, so no name loses room. The study list's
 short status words exist for that reason
 ([PROGRESS-0005](../gamefacts/CHARACTER_PROGRESSION.md#progress-0005)). Its
 question uses `NewYesNoInputBoxAt` to sit just below the list instead of over

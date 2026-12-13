@@ -3,14 +3,19 @@ package main
 import (
 	"testing"
 
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bradhannah/UltimaVRedux/internal/config"
+	"github.com/bradhannah/UltimaVRedux/internal/display"
 	"github.com/bradhannah/UltimaVRedux/internal/game_state"
 	"github.com/bradhannah/UltimaVRedux/internal/map_units"
 	"github.com/bradhannah/UltimaVRedux/internal/party_state"
 	"github.com/bradhannah/UltimaVRedux/internal/references"
+	"github.com/bradhannah/UltimaVRedux/internal/sprites"
 	"github.com/bradhannah/UltimaVRedux/internal/ui/widgets"
+	"github.com/bradhannah/UltimaVRedux/pkg/input"
 	"github.com/bradhannah/UltimaVRedux/test/gamefixture"
 	beradrng "github.com/bradhannah/berad-sdk/modules/berad-rng"
 )
@@ -110,6 +115,48 @@ func TestRecipientPickersAskTheSameQuestion(t *testing.T) {
 	assert.Equal(t, "Mani: who is it for?", recipientPickerTitle(references.GetSpellName(references.Mani)))
 	assert.Equal(t, "Red Potion: who is it for?",
 		recipientPickerTitle(characterSelectionPotionName(references.Red)+" Potion"))
+}
+
+// A title must not be cut and a fact must stay on its line at every window
+// size. At 1920x1080 the crystal ball's "Intelligence: 14" was one letter too
+// long, so the number dropped to the next line.
+func TestPickersShowTitlesAndFactsWholeAtEverySupportedSize(t *testing.T) {
+	scene := newCharacterSelectionProfileScene(t)
+	scene.keyboard = input.NewKeyboardWithKeyStateSource(0, noSceneTestKeyHeld)
+	scene.spriteSheet = &sprites.SpriteSheet{SpriteImage: ebiten.NewImage(512, 256)}
+	for index := 0; index < 3; index++ {
+		scene.gameState.PartyState.GetCharacter(index).Intelligence = 14
+	}
+	recipients := func(title string, context characterSelectionContext) *widgets.CharacterSelectionDialog {
+		return widgets.NewCharacterSelectionDialog(widgets.CharacterSelectionConfig{
+			Title: recipientPickerTitle(title), Options: scene.characterSelectionOptions(context),
+			OnSelect: func(int) {}, OnCancel: func() {},
+			Keyboard: scene.keyboard, SpriteSheet: scene.spriteSheet, Placement: gameScreenPercents,
+		})
+	}
+	pickers := map[string]func() *widgets.CharacterSelectionDialog{
+		"crystal ball": func() *widgets.CharacterSelectionDialog {
+			return scene.newCrystalBallViewerDialog(func(int) {}, func() {})
+		},
+		// Yellow is as long as a potion's name gets.
+		"potion": func() *widgets.CharacterSelectionDialog {
+			return recipients(characterSelectionPotionName(references.Yellow)+" Potion",
+				characterSelectionContext{Profile: characterSelectionPotionTarget, Potion: references.Yellow})
+		},
+		"resurrection scroll": func() *widgets.CharacterSelectionDialog {
+			return recipients("In Mani Corp", characterSelectionContext{Profile: characterSelectionResurrectionScroll})
+		},
+	}
+	manager := display.GetManager()
+	width, height := manager.GetCurrentSize()
+	t.Cleanup(func() { manager.PublishLogicalSize(width, height) })
+
+	for _, size := range config.SupportedWindowResolutions() {
+		manager.PublishLogicalSize(size.X, size.Y)
+		for name, picker := range pickers {
+			assert.Empty(t, picker().LayoutProblemsAt(size.X, size.Y), "%s at %dx%d", name, size.X, size.Y)
+		}
+	}
 }
 
 func TestCharacterSelectionStatusProjectionPreservesSpellEligibility(t *testing.T) {

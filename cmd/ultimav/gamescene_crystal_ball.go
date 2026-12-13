@@ -72,25 +72,20 @@ func (g *GameScene) StartCrystalBallWorkflow() {
 			// REDUX DEVIATION: whowill auto-selects a sole eligible fallback; retain
 			// explicit confirmation of crystal-ball risk when no active viewer exists.
 			// See ref:VIEW-0004.
-			characterSelectionDialog = widgets.NewCharacterSelectionDialog(widgets.CharacterSelectionConfig{
-				Title:   "Crystal Ball: Choose Viewer",
-				Options: g.characterSelectionOptions(characterSelectionContext{Profile: characterSelectionCrystalBall}),
-				OnSelect: func(characterIndex int) {
+			characterSelectionDialog = g.newCrystalBallViewerDialog(
+				func(characterIndex int) {
 					g.dialogStack.RemoveWidgetInstance(characterSelectionDialog)
 					selectedCharacterIndex = characterIndex
 					character := g.gameState.PartyState.GetCharacter(characterIndex)
 					transcript.AppendLine(character.GetNameAsString() + " looks into the crystal ball.")
 					selectionMade = true
 				},
-				OnCancel: func() {
+				func() {
 					g.dialogStack.RemoveWidgetInstance(characterSelectionDialog)
 					selectedCharacterIndex = -1
 					selectionMade = true
 				},
-				Keyboard:    g.keyboard,
-				SpriteSheet: g.spriteSheet,
-				Placement:   gameScreenPercents,
-			})
+			)
 
 			g.dialogStack.PushModalDialog(characterSelectionDialog)
 		}).
@@ -146,6 +141,22 @@ func (g *GameScene) StartCrystalBallWorkflow() {
 			g.gameState.AdvanceGameplayMinutesAndProcessProvisions(1)
 		}).
 		Start()
+}
+
+// newCrystalBallViewerDialog asks who looks into the crystal ball.
+func (g *GameScene) newCrystalBallViewerDialog(
+	onSelect func(int),
+	onCancel func(),
+) *widgets.CharacterSelectionDialog {
+	return widgets.NewCharacterSelectionDialog(widgets.CharacterSelectionConfig{
+		Title:       "Crystal Ball: Choose Viewer",
+		Options:     g.characterSelectionOptions(characterSelectionContext{Profile: characterSelectionCrystalBall}),
+		OnSelect:    onSelect,
+		OnCancel:    onCancel,
+		Keyboard:    g.keyboard,
+		SpriteSheet: g.spriteSheet,
+		Placement:   gameScreenPercents,
+	})
 }
 
 // thenShowGemViewDialog returns an event queue modifier that shows the gem view dialog.

@@ -2,6 +2,7 @@ package widgets
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/bradhannah/UltimaVRedux/internal/game_state"
 	"github.com/bradhannah/UltimaVRedux/internal/references"
@@ -87,10 +88,12 @@ func (d *CharacterSelectionDialog) GetCurrentOption() CharacterSelectionOption {
 
 // LayoutProblemsAt lists what the selector cannot show whole at one screen
 // size: a title that needs more than its one row, a roster name the row would
-// cut, or detail text taller than its box. An owner uses it to test its wording
-// at every supported resolution; the display manager must already be that size.
+// cut, a fact too long for its line, or detail text taller than its box. An
+// owner uses it to test its wording at every supported resolution; the display
+// manager must already be that size.
 func (d *CharacterSelectionDialog) LayoutProblemsAt(width, height int) []string {
 	shell := d.shell
+	shell.factChars = longestFactChars(d.options)
 	shell.ensureLayout(width, height, len(d.options), d.footer())
 	var problems []string
 	shell.titleOutput.Reset()
@@ -99,8 +102,16 @@ func (d *CharacterSelectionDialog) LayoutProblemsAt(width, height int) []string 
 		problems = append(problems, "title shows as "+shown)
 	}
 	detailRect := shell.layout.detailTextRect
-	shell.detailOutput.SetMaxCharsPerLine(max(1, shell.detailOutput.Font.CharsForWidth(detailRect.Dx())))
+	detailChars := max(1, shell.detailOutput.Font.CharsForWidth(detailRect.Dx()))
+	shell.detailOutput.SetMaxCharsPerLine(detailChars)
 	for index, option := range d.options {
+		for _, fact := range option.Facts {
+			// A fact is a label and its value on one line; a value pushed to the
+			// next line reads as a stray number.
+			if line := fact.Label + ": " + fact.Value; utf8.RuneCountInString(line) > detailChars {
+				problems = append(problems, "fact wraps: "+line)
+			}
+		}
 		nameRect, _ := shell.rosterRowTextRects(shell.layout.rowRects[index], option.Status)
 		shell.appendRosterRow(option, index == d.selected, nameRect.Dx())
 		if !strings.Contains(shell.rowOutput.GetOutputStr(false), option.Name) {

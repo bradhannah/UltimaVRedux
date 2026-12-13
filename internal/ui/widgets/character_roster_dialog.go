@@ -150,9 +150,14 @@ type characterRosterDialogShell struct {
 	drawOp       *ebiten.DrawImageOptions
 	layout       characterRosterDialogLayout
 
+	// factChars is the longest "Label: Value" line of the options on show; the
+	// detail pane's text column is laid out to hold it.
+	factChars int
+
 	lastScreenWidth  int
 	lastScreenHeight int
 	lastFooter       string
+	lastFactChars    int
 }
 
 func newCharacterRosterDialogShell(
@@ -184,6 +189,7 @@ func (s *characterRosterDialogShell) draw(screen *ebiten.Image, view characterRo
 		return
 	}
 	bounds := screen.Bounds()
+	s.factChars = longestFactChars(view.options)
 	s.ensureLayout(bounds.Dx(), bounds.Dy(), len(view.options), view.footer)
 	vector.FillRect(
 		screen,
@@ -201,19 +207,54 @@ func (s *characterRosterDialogShell) draw(screen *ebiten.Image, view characterRo
 	s.drawFrames(screen)
 }
 
+// longestFactChars returns the length of the longest "Label: Value" line the
+// options show.
+func longestFactChars(options []CharacterSelectionOption) int {
+	longest := 0
+	for _, option := range options {
+		for _, fact := range option.Facts {
+			const separator = len(": ")
+			longest = max(longest, utf8.RuneCountInString(fact.Label)+separator+utf8.RuneCountInString(fact.Value))
+		}
+	}
+
+	return longest
+}
+
 func (s *characterRosterDialogShell) ensureLayout(width, height, rowCount int, footer string) {
 	if width <= 0 || height <= 0 {
 		return
 	}
 	if s.titleOutput != nil && width == s.lastScreenWidth && height == s.lastScreenHeight &&
-		len(s.layout.rowRects) == rowCount && footer == s.lastFooter {
+		len(s.layout.rowRects) == rowCount && footer == s.lastFooter && s.factChars == s.lastFactChars {
 		return
 	}
 	s.lastScreenWidth = width
 	s.lastScreenHeight = height
 	s.lastFooter = footer
+	s.lastFactChars = s.factChars
 	s.calculateLayout(width, height, rowCount, footer)
 	s.createOutputs()
+}
+
+// paneWidths returns the panel's width and the roster pane's part of it. The
+// roster keeps its share of the standard width. The detail pane takes the rest,
+// and widens the panel as far as the workspace allows when its text column
+// would otherwise push the value of the longest fact onto the next line.
+func (s *characterRosterDialogShell) paneWidths(availableWidth, workspaceWidth, pixelUnit, padding int) (int, int) {
+	if s.healthRoster {
+		return availableWidth, int(math.Round(float64(availableWidth) * characterHealthRosterRatio))
+	}
+	panelWidth := min(availableWidth, characterRosterDialogMaximumLogicalWidth*pixelUnit)
+	rosterWidth := int(math.Round(float64(panelWidth) * characterRosterDialogRosterRatio))
+	characterWidth, _ := GetScaledFont(FontSizeCompact).MeasureString("M")
+	factWidth := int(math.Ceil(characterWidth * float64(s.factChars)))
+	portraitWidth := workspaceWidth / characterRosterDialogMapColumns
+	inset := padding * characterRosterDialogCenterDivisor
+	// Across the detail pane: inset, portrait, gap, text column, inset.
+	detailWidth := inset + portraitWidth + inset + factWidth + inset
+
+	return min(availableWidth, max(panelWidth, rosterWidth+detailWidth)), rosterWidth
 }
 
 // calculateLayout keeps responsive pane geometry together for bounds review.
@@ -230,13 +271,10 @@ func (s *characterRosterDialogShell) calculateLayout(width, height, rowCount int
 	margin := max(pixelUnit*characterRosterDialogMarginUnits, 1)
 	availableWidth := max(1, workspace.Dx()-margin*2)
 	availableHeight := max(1, workspace.Dy()-margin*characterRosterDialogCenterDivisor)
-	panelWidth := min(availableWidth, characterRosterDialogMaximumLogicalWidth*pixelUnit)
-	if s.healthRoster {
-		panelWidth = availableWidth
-	}
 	headerHeight := max(pixelUnit*characterRosterDialogHeaderUnits, 1)
 	paneHeaderHeight := max(1, pixelUnit*characterRosterDialogPaneHeaderUnits)
 	padding := max(1, pixelUnit*characterRosterDialogPaddingUnits)
+	panelWidth, rosterWidth := s.paneWidths(availableWidth, workspace.Dx(), pixelUnit, padding)
 	// Reserve every packed hint row so no control hint is scrolled out of the footer.
 	footerRows := len(packControlHintRows(GetScaledFont(FontSizeBody), ParseControlHints(guidance),
 		panelWidth-padding*characterRosterDialogCenterDivisor, controlHintSeparator))
@@ -272,11 +310,7 @@ func (s *characterRosterDialogShell) calculateLayout(width, height, rowCount int
 	if bodyBottom <= bodyTop {
 		bodyBottom = min(panel.Max.Y, bodyTop+1)
 	}
-	rosterRatio := characterRosterDialogRosterRatio
-	if s.healthRoster {
-		rosterRatio = characterHealthRosterRatio
-	}
-	split := panel.Min.X + int(math.Round(float64(panel.Dx())*rosterRatio))
+	split := panel.Min.X + rosterWidth
 	header := image.Rect(panel.Min.X, panel.Min.Y, panel.Max.X, bodyTop)
 	roster := image.Rect(panel.Min.X, bodyTop, split, bodyBottom)
 	detail := image.Rect(split, bodyTop, panel.Max.X, bodyBottom)
