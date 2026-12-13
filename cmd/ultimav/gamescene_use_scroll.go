@@ -271,7 +271,7 @@ func (g *GameScene) startResurrectionScrollWorkflow(complete func()) {
 		Sequential().BlockInput().
 		First(func() {
 			characterSelectionDialog = widgets.NewCharacterSelectionDialog(widgets.CharacterSelectionConfig{
-				Title: "In Mani Corp: Choose Target",
+				Title: recipientPickerTitle("In Mani Corp"),
 				Options: g.characterSelectionOptions(characterSelectionContext{
 					Profile: characterSelectionResurrectionScroll,
 				}),

@@ -66,3 +66,9 @@ func TestGameSceneErrorPrecedesExitRequest(t *testing.T) {
 
 	assert.ErrorIs(t, game.Update(), updateErr)
 }
+
+func TestEscapeDepartureDescriptionKeepsOnlyTheWarning(t *testing.T) {
+	require.Empty(t, escapeDepartureDescription(escapeDepartureMainMenu))
+	require.Equal(t, "Unsaved progress will be lost.", escapeDepartureDescription(escapeDepartureApplication))
+	require.Equal(t, "Unsaved progress will be lost.", escapeDepartureDescription(escapeDepartureWindowClose))
+}

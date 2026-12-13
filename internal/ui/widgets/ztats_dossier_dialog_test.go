@@ -3,6 +3,7 @@ package widgets
 import (
 	"image"
 	stdcolor "image/color"
+	"slices"
 	"strings"
 	"testing"
 
@@ -467,7 +468,10 @@ func TestZStatsDossierDialogDetailsUseCatalogPortraitsAndExcludeReadiness(t *tes
 	dialog.switchTab(ZStatsDossierArmoryTab)
 	dialog.prepareArmoryDetail(dialog.layout.globalDetailRect)
 	armorySummary := dialog.summaryOutput.GetOutputStr(false)
-	require.Contains(t, armorySummary, "Available / Readied")
+	require.Contains(t, armorySummary, "Long Sword (2)")
+	require.Contains(t, armorySummary, "Readied: 1")
+	require.NotContains(t, armorySummary, "Category")
+	require.NotContains(t, armorySummary, "Available")
 	require.NotContains(t, armorySummary, "Selected character")
 	armoryBody := dialog.summaryOutput.GetOutputStr(false) + dialog.detailOutput.GetOutputStr(false)
 	require.Contains(t, armoryBody, "Attack:")
@@ -724,6 +728,105 @@ func testZStatsDossier() game_state.ZStatsDossier {
 			{ID: 4, Category: "Other", Name: "Ordinary", Quantity: 1},
 		},
 	}
+}
+
+func TestZStatsPotionsAndScrollsTabsSayNoneOnceInTheListPane(t *testing.T) {
+	setZStatsTestResolution(t, 1280, 720)
+	dossier := testZStatsDossier()
+	dossier.Magic.Potions, dossier.Magic.Scrolls = nil, nil
+	dialog := newRenderedTestZStatsDossierDialog(dossier, newWidgetTestKeyboard(0))
+	for tab, words := range map[ZStatsDossierTab]string{
+		ZStatsDossierPotionsTab: "No potions.", ZStatsDossierScrollsTab: "No scrolls.",
+	} {
+		dialog.switchTab(tab)
+		require.Equal(t, words, dialog.emptyListText())
+		list := ebiten.NewImageWithOptions(dialog.layout.globalListRect, nil)
+		t.Cleanup(list.Dispose)
+		dialog.drawListPane(list, dialog.layout.globalListRect)
+		renderedContentBounds(t, list)
+
+		detail := ebiten.NewImageWithOptions(dialog.layout.globalDetailRect, nil)
+		t.Cleanup(detail.Dispose)
+		dialog.drawMagicInventoryDetail(detail, dialog.layout.globalDetailRect)
+		pixels := make([]byte, detail.Bounds().Dx()*detail.Bounds().Dy()*4)
+		detail.ReadPixels(pixels)
+		require.Zero(t, slices.IndexFunc(pixels, func(value byte) bool { return value != 0 })+1,
+			"the details pane does not repeat what the list says")
+	}
+}
+
+func TestZStatsRefreshKeepsPotionSelectionInRangeWhenARowGoes(t *testing.T) {
+	setZStatsTestResolution(t, 1280, 720)
+	dossier := testZStatsDossier()
+	kinds := []game_state.ZStatsInventoryItem{
+		{ID: 0, Name: "Blue Potion", Quantity: 2}, {ID: 1, Name: "Yellow Potion", Quantity: 1},
+		{ID: 2, Name: "Red Potion", Quantity: 3},
+	}
+	dossier.Magic.Potions = kinds
+	dialog := newRenderedTestZStatsDossierDialog(dossier, newWidgetTestKeyboard(0))
+	dialog.switchTab(ZStatsDossierPotionsTab)
+	dialog.setCurrentSelection(2)
+	require.Equal(t, "Red Potion", dialog.magicInventoryItem(dialog.currentSelection()).Name)
+
+	dossier.Magic.Potions = kinds[:1]
+	dialog.RefreshDossier(dossier)
+	dialog.switchTab(ZStatsDossierPotionsTab)
+	require.Equal(t, 0, dialog.currentSelection())
+	require.Equal(t, "Blue Potion", dialog.magicInventoryItem(dialog.currentSelection()).Name)
+
+	dossier.Magic.Potions = nil
+	dialog.RefreshDossier(dossier)
+	dialog.switchTab(ZStatsDossierPotionsTab)
+	require.Equal(t, 0, dialog.currentSelection())
+	require.Nil(t, dialog.magicInventoryItem(dialog.currentSelection()))
+}
+
+func TestZStatsArmoryTitleCarriesTheCountAndReadiedShowsOnlyWhenSomeAreReadied(t *testing.T) {
+	setZStatsTestResolution(t, 1280, 720)
+	dossier := testZStatsDossier()
+	dossier.Armory = []game_state.ZStatsArmoryItem{
+		{ID: references.LongSword.ID(), Name: "Long Sword", Category: "Weapon", Available: 3, Readied: 0, Attack: 8},
+		{ID: references.Halberd.ID(), Name: "Halberd", Category: "Weapon", Available: 0, Readied: 0, Attack: 9},
+	}
+	dialog := newTestZStatsDossierDialog(dossier, newWidgetTestKeyboard(0))
+	dialog.switchTab(ZStatsDossierArmoryTab)
+	for index, want := range []string{"Long Sword (3)", "Halberd (0)"} {
+		dialog.setCurrentSelection(index)
+		dialog.prepareArmoryDetail(dialog.layout.globalDetailRect)
+		content := dialog.summaryOutput.GetOutputStr(false) + dialog.detailOutput.GetOutputStr(false)
+		require.Contains(t, content, want)
+		require.NotContains(t, content, "Readied", "nothing is readied")
+		require.NotContains(t, content, "Category")
+		require.Contains(t, content, "Attack:")
+	}
+}
+
+func TestZStatsItemsDetailHasNoCategoryLine(t *testing.T) {
+	setZStatsTestResolution(t, 1280, 720)
+	dialog := newTestZStatsDossierDialog(testZStatsDossier(), newWidgetTestKeyboard(0))
+	dialog.switchTab(ZStatsDossierItemsTab)
+	dialog.prepareItemDetail(dialog.layout.globalDetailRect)
+	content := dialog.summaryOutput.GetOutputStr(false) + dialog.detailOutput.GetOutputStr(false)
+	require.Contains(t, content, "Crown")
+	require.NotContains(t, content, "Category")
+	require.NotContains(t, content, "Quest Item")
+}
+
+func TestZStatsSpellDetailsTitleCarriesPreparedCountAndNoShortName(t *testing.T) {
+	setZStatsTestResolution(t, 1280, 720)
+	dossier := testZStatsDossier()
+	dossier.Magic.Spells[0].EffectLabel = "Light"
+	dialog := newTestZStatsDossierDialog(dossier, newWidgetTestKeyboard(0))
+	dialog.switchTab(ZStatsDossierSpellsTab)
+	dialog.prepareSpellDetail(dialog.layout.globalDetailRect)
+	summary := dialog.summaryOutput.GetOutputStr(false)
+	require.True(t, strings.HasPrefix(summary, "In Lor (2)"), summary)
+	require.NotContains(t, summary, "Light")
+	require.NotContains(t, summary, "Prepared")
+	require.Empty(t, dialog.listHeader(), "the tab names the list")
+	require.Greater(t, dialog.panelBodyRect(dialog.layout.globalListRect).Min.Y,
+		insetZStatsRect(dialog.layout.globalListRect, dialog.layout.padding*zStatsDossierPaneInsetMultiplier).Min.Y,
+		"the first row stays below the line that holds the Prepared label")
 }
 
 func TestZStatsDossierDialogWeaponStatesItsHandsRangeAndSlotCategory(t *testing.T) {

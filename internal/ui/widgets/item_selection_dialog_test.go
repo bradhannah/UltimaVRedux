@@ -240,6 +240,23 @@ func TestItemSelectionDialogUnavailableEnterStaysOpenAndShowsReason(t *testing.T
 	}
 }
 
+func TestItemSelectionFooterOffersEnterOnlyForUsableItem(t *testing.T) {
+	blocked := testUseItem("Sextant", game_state.UseItemCategoryQuest, references.Sextant)
+	blocked.UnavailableReason = "Use on the world map."
+	blocked.AvailableNow = false
+	usable := testUseItem("Yellow", game_state.UseItemCategoryPotion, references.Yellow)
+	keyboard := newWidgetTestKeyboard(0)
+	dialog := NewItemSelectionDialog(testItemSelectionConfig(keyboard, []game_state.UseableItemInfo{usable, blocked}))
+	screen := ebiten.NewImage(1280, 720)
+	for _, wantEnter := range []bool{true, false} {
+		dialog.Draw(screen)
+		footer := dialog.footerOutput.GetOutputStr(true)
+		require.Equal(t, wantEnter, strings.Contains(footer, "Use"), footer)
+		require.Contains(t, footer, "Cancel")
+		dialog.moveSelection(1)
+	}
+}
+
 func TestItemSelectionListsUsableFirstAndOpensOnIt(t *testing.T) {
 	sextant := testUseItem("Sextant", game_state.UseItemCategoryQuest, references.Sextant)
 	sextant.UnavailableReason = "Use on the world map."

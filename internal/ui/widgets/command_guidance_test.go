@@ -50,7 +50,7 @@ func TestReadyFooterMatchesAuthoritativeSelection(t *testing.T) {
 		{references.Dagger, "Ready", "Ready to equip"},
 		{references.LeatherHelm, "Unready", "Enter removes it"},
 		{references.Arrows, "No change", "No equipment change"},
-		{references.ChainCoif, "Review replacement", "Replacing removes other items"},
+		{references.ChainCoif, "Review replacement", ""},
 	} {
 		found := false
 		for index, item := range dialog.availableItems {
@@ -95,7 +95,7 @@ func TestCastGuidanceUsesResolvedTargetAndScope(t *testing.T) {
 			entry := &catalog[test.spell]
 			profile := references.GetSpellTargetingProfile(test.spell, test.context)
 			entry.Targeting, entry.Scope = references.SpellTargetLabel(test.spell, test.context), profile.Scope
-			entry.Unaimed = profile.Selection == references.TargetAutomatic
+			entry.Selection = profile.Selection
 			entry.Contexts = references.GetSpellInfo(test.spell).Context.PlayerLabel()
 			dialog := NewSpellCastingDialog(newWidgetTestKeyboard(-1), &state.PartyState, test.context, catalog, state.ValidateSpellTargetingPrerequisites)
 			dialog.browser.selectID(test.spell.ID())
@@ -105,11 +105,15 @@ func TestCastGuidanceUsesResolvedTargetAndScope(t *testing.T) {
 			require.Contains(t, content, "Costs:")
 			require.NotContains(t, content, "Recipe", "recipes belong to Mix and Z-Stats")
 			require.Contains(t, content, "Target: "+entry.Targeting)
-			if entry.Unaimed {
+			if entry.Selection == references.TargetAutomatic {
 				require.NotContains(t, content, "Affects:", "the Target line already says what an unaimed spell falls on")
 			} else {
 				require.Contains(t, content, "Target: "+test.choice.PlayerLabel())
-				require.Contains(t, content, "Affects: "+spellScopeLabel(test.scope))
+				if spellTargetSaysScope(*entry) {
+					require.NotContains(t, content, "Affects:", "the Target line already says what the spell reaches")
+				} else {
+					require.Contains(t, content, "Affects: "+spellScopeLabel(test.scope))
+				}
 			}
 			require.Contains(t, content, strings.Join(strings.Fields(entry.Description), " "))
 			require.Contains(t, content, "Where: "+entry.Contexts)

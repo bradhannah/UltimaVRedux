@@ -539,7 +539,8 @@ against "Choose who", "Choose direction", "Aim" or "Name the phase").
 Cancellation before commitment preserves resources, gameplay
 time, combat action, and gameplay RNG, including party-member target selection.
 Every prompt that follows the list says so where it matters, ending
-`[Esc] Cancel, nothing spent`: the party picker (`Mani: who is it for?`), the
+`[Esc] Cancel, nothing spent`: the party picker (`Mani: who is it for?`, the
+question a potion and a resurrection scroll also ask), the
 direction box (`In Por: which way?`) and the battle aiming rows
 (`[Arrows/keypad] Aim`, then `[Enter] Cast   [Esc] Cancel, nothing spent`, the
 same for a square, a creature or a direction). Once a spell is chosen its name
@@ -666,8 +667,8 @@ including an inventory containing only unavailable items. `UnavailableReason`
 blocks activation independently of effect-applicability warnings. Usable
 items are listed first (stable order) and the list opens on the first of them;
 unavailable rows follow with muted text and a `[No]` marker, and the title carries
-no legend. The footer's Enter stays `[Enter] Use`, dimmed whole when the selected
-item cannot be used. Enter shows the specific restriction, in `DialogWarningColor`,
+no legend. The footer lists `[Enter] Use` only while the selected
+item can be used. Enter shows the specific restriction, in `DialogWarningColor`,
 on the first detail page without dismissing or dispatching. Warning-only consumables remain selectable.
 Normal details combine concise handling/current state with atmospheric lore;
 there are no separate mechanical pages before lore. Page hints/counts appear

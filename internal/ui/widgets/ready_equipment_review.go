@@ -111,14 +111,6 @@ func (d *ReadyEquipmentDialog) appendReplacementTargets(item *availableEquipment
 		}
 	}
 	d.appendSlotLine(item)
-	if item.Equipment.IsWeapon() || item.Equipment.IsShield() {
-		for _, slot := range []references.EquipmentSlot{references.SlotWeapon, references.SlotShield} {
-			if slot != preview.Slot && preview.After[slot] != references.NoEquipment && !preview.Removes(slot) {
-				d.detailOutput.AppendLine().Text("Keeps: ", DialogLabelColor).
-					Text(preview.After[slot].String(), DialogValueColor).WordWrap().Done()
-			}
-		}
-	}
 }
 
 func (d *ReadyEquipmentDialog) appendEquippedRatings(equipment references.Equipment) {
@@ -135,17 +127,6 @@ func (d *ReadyEquipmentDialog) appendEquippedRatings(equipment references.Equipm
 		}
 	}
 	d.appendItemStrength(equipment)
-}
-
-func (d *ReadyEquipmentDialog) appendItemStrength(equipment references.Equipment) {
-	if equipment.GetStrengthRequired() == 0 {
-		d.detailOutput.AppendLine().Text("No Strength required", DialogValueColor).WordWrap().Done()
-
-		return
-	}
-	d.detailOutput.AppendLine().Text("Uses ", DialogLabelColor).
-		Textf("%d", DialogValueColor, equipment.GetStrengthRequired()).
-		Text(" Strength", DialogLabelColor).WordWrap().Done()
 }
 
 func (d *ReadyEquipmentDialog) appendComparisonRating(label string, value, delta int) {

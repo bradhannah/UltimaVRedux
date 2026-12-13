@@ -601,7 +601,7 @@ func (s *dataSetupScene) showCandidateBrowser(
 		Title: "Choose Game Files", PrimaryActionLabel: "Use Selected", CancelActionLabel: s.cancelLabel(),
 		InitialSelectionID: initialSelectionID, NewestLegend: newestLegend,
 		ReviewLabel: "Selected Folder", RequireExplicitSelection: false, Notice: notice, Keyboard: s.keyboard,
-		DetailsRestateRow: true,
+		DetailsRestateRow: false,
 		Placement: sprites.PercentBasedPlacement{
 			StartPercentX: 0, EndPercentX: 0, StartPercentY: 0, EndPercentY: 0,
 		},
@@ -635,7 +635,6 @@ func (s *dataSetupScene) dataCandidateView(candidate originaldata.Candidate) wid
 	active := s.candidateIsActive(candidate)
 	pending := s.candidateIsPending(candidate)
 	details := []widgets.SaveSlotDetail{
-		{Label: "Folder", Value: candidate.Path},
 		{Label: setupSourceDetailLabel, Value: string(candidate.Source)},
 	}
 	if s.mode == dataSetupFromTitle {
@@ -776,7 +775,7 @@ func (s *dataSetupScene) searchDetailViews() []widgets.SaveSlotView {
 		views = append(views, widgets.SaveSlotView{
 			ID: fmt.Sprintf("startup-%d", len(views)), Label: label, Status: "Needs attention",
 			RowSummary: "Startup", ReviewValue: "", Description: err.Error(), Newest: false, HasSave: false,
-			NavigationDisabled: false, Details: []widgets.SaveSlotDetail{{Label: "Reason", Value: err.Error()}},
+			NavigationDisabled: false, Details: nil,
 			Problem: err.Error(), PrimaryEnabled: true,
 		})
 	}
@@ -805,7 +804,6 @@ func (s *dataSetupScene) searchDetailViews() []widgets.SaveSlotView {
 			NavigationDisabled: false,
 			Details: []widgets.SaveSlotDetail{
 				{Label: "Path", Value: detail.Path},
-				{Label: "Reason", Value: detail.Reason},
 			},
 			Problem: detail.Reason, PrimaryEnabled: true,
 		})

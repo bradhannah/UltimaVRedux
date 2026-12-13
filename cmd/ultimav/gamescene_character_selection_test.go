@@ -101,6 +101,15 @@ func TestCharacterSelectionSpellProfilesKeepIneffectiveTargetsConfirmable(t *tes
 	assert.Equal(t, widgets.CharacterSelectionWarning, selectionOption(t, options, 1).State)
 	assert.Equal(t, widgets.CharacterSelectionWarning, selectionOption(t, options, 2).State)
 	assert.Contains(t, selectionOption(t, options, 1).Details[1], "spent even with no effect")
+	assert.Equal(t, []string{"An Nox cures poison."}, selectionOption(t, options, 0).Details,
+		"a member the spell works on is told what it does, once")
+}
+
+// A spell, a potion and a scroll ask who receives them in the same words.
+func TestRecipientPickersAskTheSameQuestion(t *testing.T) {
+	assert.Equal(t, "Mani: who is it for?", recipientPickerTitle(references.GetSpellName(references.Mani)))
+	assert.Equal(t, "Red Potion: who is it for?",
+		recipientPickerTitle(characterSelectionPotionName(references.Red)+" Potion"))
 }
 
 func TestCharacterSelectionStatusProjectionPreservesSpellEligibility(t *testing.T) {
@@ -144,7 +153,11 @@ func TestCharacterSelectionPotionProfileAllowsSleepingBlueTargetAndDefersConsump
 	assert.Equal(t, widgets.CharacterSelectionWarning, selectionOption(t, options, 0).State)
 	assert.Equal(t, widgets.CharacterSelectionAvailable, selectionOption(t, options, 1).State)
 	assert.Equal(t, widgets.CharacterSelectionWarning, selectionOption(t, options, 2).State)
-	assert.Equal(t, []string{"The potion is spent either way."}, selectionOption(t, options, 1).Details)
+	assert.Empty(t, selectionOption(t, options, 1).Details, "a potion that works needs no sentence")
+	assert.Equal(t, []string{
+		"No noticeable effect on " + scene.gameState.PartyState.GetCharacter(0).GetNameAsString() + " now!",
+		"The potion is spent either way.",
+	}, selectionOption(t, options, 0).Details, "that it is spent is said where it would be wasted")
 }
 
 func TestCharacterSelectionPotionProfileWarnsAboutCombatOnlyFieldEffects(t *testing.T) {

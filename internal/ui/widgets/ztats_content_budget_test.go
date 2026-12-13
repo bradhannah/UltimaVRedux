@@ -76,7 +76,6 @@ func TestZStatsContentBudgetPreservesBaseline(t *testing.T) {
 		require.GreaterOrEqual(t, body.Dy(), baseline.spellBody, size)
 		require.GreaterOrEqual(t, d.detailOutput.GetLineCapacity(body.Dy()), 14, size)
 		require.GreaterOrEqual(t, portrait.Dy(), baseline.portrait, size)
-		require.GreaterOrEqual(t, summary.Dy(), baseline.portrait, size)
 		t.Logf("%v usable list=%v body=%v rows=%d detail capacity=%d", size, list.Size(), body.Size(), d.visibleListRows(d.layout.globalListRect), d.detailOutput.GetLineCapacity(body.Dy()))
 	}
 }

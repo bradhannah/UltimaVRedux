@@ -260,7 +260,7 @@ func TestSaveSlotBrowserDetailsOmitWhatTheRowAlreadyShows(t *testing.T) {
 	for index, want := range []struct{ present, absent []string }{
 		{present: []string{"Location: Britain, main"}, absent: []string{"Slot 1", "Before Destard", "Status", "Ready"}},
 		{absent: []string{"Slot 2", "Status", "Empty"}},
-		{present: []string{"Status: Corrupt", "Problem: This save cannot be loaded."}, absent: []string{"Slot 3"}},
+		{present: []string{"This save cannot be loaded."}, absent: []string{"Slot 3", "Status", "Corrupt", "Problem"}},
 		// A note from an earlier save is longer than its row, so only here is it whole.
 		{present: []string{longNote}, absent: []string{"Slot 4", "Status", "Ready"}},
 	} {
@@ -281,13 +281,18 @@ func TestSaveSlotBrowserDetailsOmitWhatTheRowAlreadyShows(t *testing.T) {
 func TestSaveSlotBrowserDetailsRestateTheRowForListsThatAsk(t *testing.T) {
 	setResponsiveDialogTestResolution(t, 1920, 1080)
 	views := []SaveSlotView{
-		{ID: "gog", Label: "GOG installation", Status: "All game files found", HasSave: true, PrimaryEnabled: true,
-			Description: "Found beside the launcher", Details: []SaveSlotDetail{{Label: "Folder", Value: "/games/u5"}}},
+		{ID: "gog", Label: "Configured game files", Status: "Needs attention", HasSave: true, PrimaryEnabled: true,
+			Description: "DataFilePath is unset", Problem: "DataFilePath is unset",
+			Details: []SaveSlotDetail{{Label: "Path", Value: "/games/u5"}}},
 		{ID: "root", Label: "Recommended personal folder", Status: "Searched here", RowSummary: "recommended"},
+		{ID: "other", Label: "Steam installation", Status: "Incomplete or skipped", HasSave: true, PrimaryEnabled: true,
+			Description: "Found beside another game", Problem: "DATA.OVL is missing"},
 	}
 	for index, present := range [][]string{
-		{"GOG installation", "Found beside the launcher", "Status: All game files found", "Folder: /games/u5"},
+		{"Configured game files", "DataFilePath is unset", "Status: Needs attention", "Path: /games/u5"},
 		{"Recommended personal folder", "Status: Searched here"},
+		// A problem the description does not already give is still said.
+		{"Steam installation", "Found beside another game", "Status: Incomplete or skipped", "DATA.OVL is missing"},
 	} {
 		browser := newTestSaveSlotBrowser(newWidgetTestKeyboard(0), views, SaveSlotBrowserConfig{
 			InitialSelectionID: views[index].ID, DetailsRestateRow: true,
@@ -297,6 +302,12 @@ func TestSaveSlotBrowserDetailsRestateTheRowForListsThatAsk(t *testing.T) {
 		for _, text := range present {
 			require.Contains(t, detail, text)
 		}
+		for _, sentence := range []string{views[index].Description, views[index].Problem} {
+			if sentence != "" {
+				require.Equal(t, 1, strings.Count(detail, sentence), "%q is said once", sentence)
+			}
+		}
+		require.NotContains(t, detail, "Problem")
 	}
 }
 

@@ -584,29 +584,36 @@ func (d *ConfigurationDialog) displayContentRows() ([2]string, [2]string) {
 	return labels, values
 }
 
+// displayHelpLines explains the highlighted Display row. The mode cards say what
+// each mode does, so only the Window size row, which is a choice, has help.
+func (d *ConfigurationDialog) displayHelpLines() []string {
+	if d.focusedDisplayIndex != configurationDisplaySizeRow || d.stagedDisplay.Mode != config.ModeWindowed {
+		return nil
+	}
+
+	return []string{
+		"Choose the image size on your desktop.",
+		"You can also resize the window normally.", "",
+		"Presets leave room on the desktop. Maximize gives the largest window.", "",
+		"About means pixel rounding at this display scale.", "",
+		"Fits any size from 720p to 4K.",
+		"The picture stays 16:9, so black bars may appear.",
+	}
+}
+
 func (d *ConfigurationDialog) drawDisplayHelp(screen *ebiten.Image) {
+	lines := d.displayHelpLines()
+	if len(lines) == 0 {
+		return
+	}
 	// The help sits in a framed box, like the explanation on the Gameplay tab.
 	inset := max(1, d.layout.pixelUnit*audioSettingsCenterDivisor) * audioSettingsCenterDivisor
 	frame := d.layout.displayHelp
 	rect := frame.Inset(inset)
 	d.detailOutput.SetMaxCharsPerLine(max(1, d.detailOutput.Font.CharsForWidth(rect.Dx())))
 	d.detailOutput.Reset()
-	lines := make([]string, 0, audioSettingsDetailLines)
-	sizeHelp := d.focusedDisplayIndex == configurationDisplaySizeRow && d.stagedDisplay.Mode == config.ModeWindowed
-	if sizeHelp {
-		lines = append(lines, "Window size", "", "Choose the image size on your desktop.",
-			"You can also resize the window normally.", "",
-			"Presets leave room on the desktop. Maximize gives the largest window.", "",
-			"About means pixel rounding at this display scale.", "")
-	}
-	lines = append(lines, "Fits any size from 720p to 4K.",
-		"The picture stays 16:9, so black bars may appear.")
-	for index, line := range lines {
-		color := widgets.DialogControlHintColor
-		if index == 0 && sizeHelp {
-			color = widgets.DialogLabelColor
-		}
-		d.detailOutput.AppendLine().Text(line, color).WordWrap().Done()
+	for _, line := range lines {
+		d.detailOutput.AppendLine().Text(line, widgets.DialogControlHintColor).WordWrap().Done()
 	}
 	written := int(math.Ceil(d.detailOutput.GetTotalHeightForLines(d.detailOutput.GetPanelContentLineCount())))
 	frame.Max.Y = min(frame.Max.Y, rect.Min.Y+written+inset)

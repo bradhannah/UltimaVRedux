@@ -876,14 +876,13 @@ func (d *ItemSelectionDialog) drawFooter(screen *ebiten.Image) {
 	if len(d.detailPages()) > 1 {
 		hints = append(hints, ControlHint{hintKeySpace, hintActionDetails})
 	}
-	hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem}, ControlHint{hintKeyShiftPage, hintActionListPage},
-		ControlHint{hintKeyEnter, "Use"}, ControlHint{hintKeyEsc, "Cancel"})
-	item := d.selectedItem()
+	hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem}, ControlHint{hintKeyShiftPage, hintActionListPage})
+	if item := d.selectedItem(); item != nil && item.UnavailableReason == "" {
+		hints = append(hints, ControlHint{hintKeyEnter, "Use"})
+	}
+	hints = append(hints, ControlHint{hintKeyEsc, "Cancel"})
 	d.footerOutput.Reset()
-	PackControlHintsDimming(d.footerOutput, hints, content.Dx(), etext.AlignCenter,
-		func(hint ControlHint) bool {
-			return hint.Key == hintKeyEnter && (item == nil || item.UnavailableReason != "")
-		})
+	PackControlHints(d.footerOutput, hints, content.Dx(), etext.AlignCenter)
 	d.footerOutput.DrawPanelContent(screen,
 		image.Pt(content.Min.X, verticallyCenteredOutputY(content, d.footerOutput)), content.Dx(), etext.AlignCenter)
 }

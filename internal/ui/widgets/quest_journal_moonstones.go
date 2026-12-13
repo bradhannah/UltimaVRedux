@@ -45,7 +45,7 @@ func questJournalMoonstoneDetail(entry journal.MoonstoneEntry) []detailLine {
 	if entry.Placed {
 		if entry.LastObservedSurvey.Measured {
 			lines = append(lines,
-				moonstoneSurveyLines("Last-observed placement", entry.LastObservedSurvey, entry.SurveySource)...)
+				moonstoneSurveyLines(entry.LastObservedSurvey, entry.SurveySource)...)
 		} else {
 			lines = append(lines, questJournalLearnedField("Coordinates", moonstoneUnmeasured),
 				detailLine{label: "", value: moonstoneSurveyHelp, color: DialogNavHintColor, header: false})
@@ -61,9 +61,7 @@ func questJournalMoonstoneDetail(entry journal.MoonstoneEntry) []detailLine {
 	return lines
 }
 
-func moonstoneSurveyLines(
-	label string, survey journal.SurveyedLocation, source journal.MoonstoneSource,
-) []detailLine {
+func moonstoneSurveyLines(survey journal.SurveyedLocation, source journal.MoonstoneSource) []detailLine {
 	site := survey.Location
 	world := site.Map.String()
 	if site.Map == references.BritanniaUnderworld {
@@ -76,9 +74,9 @@ func moonstoneSurveyLines(
 	coordinates := references.FormatBritannianCoordinates(references.Coordinate(site.X), references.Coordinate(site.Y))
 
 	return []detailLine{
-		questJournalLearnedField(label, fmt.Sprintf("%s (floor %d) · %s", world, site.Floor, coordinates)),
-		questJournalLearnedField(label+" measured", moonstoneDate(survey.RecordedAt)),
-		questJournalLearnedField(label+" method", source.String()),
+		questJournalLearnedField("Placement", fmt.Sprintf("%s (floor %d) · %s", world, site.Floor, coordinates)),
+		questJournalLearnedField("Measured", moonstoneDate(survey.RecordedAt)),
+		questJournalLearnedField("Method", source.String()),
 	}
 }
 

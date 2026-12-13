@@ -29,10 +29,10 @@ func TestAtlasNotesLeadTheListAndExplainTheirKeys(t *testing.T) {
 	}
 	require.Contains(t, teaching, "Ctrl+N while exploring.")
 	require.Contains(t, teaching, "By day Configure, Flexible Sextant Use.")
+	dialog.row.Reset()
 	dialog.drawNotesBar(screen)
-	require.Equal(t, 1, dialog.row.GetPanelContentLineCount(), "the notes bar is one row")
-	require.Contains(t, dialog.row.GetOutputStr(false), "[N] New here")
-	require.NotContains(t, dialog.row.GetOutputStr(false), "Only at night!")
+	require.Zero(t, dialog.row.GetPanelContentLineCount(), "with nothing to offer the notes bar is not drawn")
+	require.NotEmpty(t, dialog.notesRect, "its space stays reserved")
 	dialog.buildPositionStatus()
 	require.Contains(t, atlasStatusWords(dialog.position), "Only at night!",
 		"the position block says in words why New here cannot be used")
@@ -85,6 +85,10 @@ func TestAtlasNotesBarFitsAtEverySize(t *testing.T) {
 
 		dialog.selection = len(dialog.entries) - 1 // A place: only New here is offered, and the label always fits.
 		require.Zero(t, dialog.selectedNoteID())
+		dialog.row.Reset()
+		dialog.drawNotesBar(screen)
+		require.Zero(t, dialog.row.GetPanelContentLineCount(), "%v: no position and no note: no bar", size)
+		dialog.dossier.CurrentFix = atlasMeasuredSite(19, 29)
 		dialog.drawNotesBar(screen)
 		shown = dialog.row.GetOutputStr(false)
 		require.Contains(t, shown, "NOTES  [N] New here", "%v", size)

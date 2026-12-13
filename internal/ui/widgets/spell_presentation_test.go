@@ -348,3 +348,51 @@ func TestSpellSpacePagesOutsideSearchAndTypesInsideSearch(t *testing.T) {
 	press(ebiten.KeySpace)
 	require.Equal(t, 1, dialog.browser.page)
 }
+
+func TestSpellDetailsShowPreparedCountOnlyWhereTheTitleDoesNotCarryIt(t *testing.T) {
+	setResponsiveDialogTestResolution(t, 1280, 720)
+	font := GetScaledFont(FontSizeBody)
+	spell := testMixCatalog()[references.Mani]
+	spell.Prepared, spell.CanMix = 6, 6
+
+	mix := text.NewOutput(font, GetScaledLineHeight(FontSizeBody), 32, 80)
+	appendSpellMetrics(mix, spell, DialogStatusWarningColor, true)
+	require.Contains(t, strings.Join(strings.Fields(mix.GetOutputStr(false)), " "), "Prepared: 6 Can mix: 6")
+
+	zstats := text.NewOutput(font, GetScaledLineHeight(FontSizeBody), 32, 80)
+	appendSpellMetrics(zstats, spell, DialogStatusWarningColor, false)
+	lines := strings.Split(zstats.GetOutputStr(false), "\n")
+	require.Equal(t, "Can mix: 6", strings.TrimSpace(lines[0]))
+	require.NotContains(t, zstats.GetOutputStr(false), "Prepared")
+}
+
+func TestSpellAimLeavesOutAffectsOnlyWhenTargetSaysIt(t *testing.T) {
+	setResponsiveDialogTestResolution(t, 1280, 720)
+	font := GetScaledFont(FontSizeBody)
+	for _, test := range []struct {
+		name      string
+		selection references.TargetingType
+		scope     references.SpellEffectScope
+		affects   bool
+	}{
+		{"one character", references.TargetPartyMember, references.ScopeSingleCharacter, false},
+		{"one creature you pick", references.TargetCombatantCrosshair, references.ScopeSingleCombatant, false},
+		{"a direction reaching a cone", references.TargetDirection, references.ScopeCone, true},
+		{"a square you pick", references.TargetTileCrosshair, references.ScopeSingleTile, true},
+		{"a companion in the fight", references.TargetCombatPartyMember, references.ScopeSingleCharacter, false},
+		{"one character aimed by direction", references.TargetDirection, references.ScopeSingleCharacter, true},
+		{"no aiming step", references.TargetAutomatic, references.ScopeParty, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			output := text.NewOutput(font, GetScaledLineHeight(FontSizeBody), 32, 80)
+			spell := game_state.ZStatsSpell{
+				Targeting: "Target text", Selection: test.selection, Scope: test.scope, Contexts: "Anywhere",
+			}
+			appendSpellAim(output, spell)
+			content := output.GetOutputStr(false)
+			require.Contains(t, content, "Target: Target text")
+			require.Contains(t, content, "Where: Anywhere")
+			require.Equal(t, test.affects, strings.Contains(content, "Affects: "+spellScopeLabel(test.scope)))
+		})
+	}
+}

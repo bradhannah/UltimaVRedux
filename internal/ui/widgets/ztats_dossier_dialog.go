@@ -1290,9 +1290,12 @@ func (d *ZStatsDossierDialog) prepareArmoryDetail(rect image.Rectangle) zStatsCa
 	}
 	item := d.dossier.Armory[d.tabSelections[ZStatsDossierArmoryTab]]
 
-	facts := append(make([]zStatsFact, 0, zStatsFactCapacity), zStatsFact{label: "", value: item.Name},
-		zStatsFact{labelCategory, item.Category},
-		zStatsFact{"Available / Readied", fmt.Sprintf("%d / %d", item.Available, item.Readied)})
+	// The count is the pack's, the number the Ready window shows for this item.
+	facts := append(make([]zStatsFact, 0, zStatsFactCapacity),
+		zStatsFact{label: "", value: itemQuantityTitle(item.Name, int(item.Available))})
+	if item.Readied > 0 {
+		facts = append(facts, zStatsFact{"Readied", strconv.Itoa(int(item.Readied))})
+	}
 
 	return d.prepareFactDetail(rect, append(facts, zStatsItemFacts(
 		item.Attack, item.Defense, item.StrengthRequired, item.Range, item.Category, item.TwoHanded,
@@ -1320,9 +1323,8 @@ func (d *ZStatsDossierDialog) prepareSpellDetail(rect image.Rectangle) zStatsCat
 	}
 
 	return d.prepareCatalogDetail(rect, func(output *text.Output) {
-		d.appendDetailHeaderTo(output, zStatsDisplayName(spell.Name, spell.Syllables))
-		d.appendDetailTextTo(output, spell.EffectLabel, DialogControlHintColor)
-		appendSpellMetrics(output, *spell, DialogStatusWarningColor)
+		d.appendDetailHeaderTo(output, itemQuantityTitle(zStatsDisplayName(spell.Name, spell.Syllables), int(spell.Prepared)))
+		appendSpellMetrics(output, *spell, DialogStatusWarningColor, false)
 	}, func(output *text.Output) {
 		d.appendDetailTextTo(output, spell.Description, DialogValueColor)
 		appendSpellFormula(output, *spell, DialogStatusWarningColor)
@@ -1340,9 +1342,7 @@ func (d *ZStatsDossierDialog) prepareSpellDetail(rect image.Rectangle) zStatsCat
 func (d *ZStatsDossierDialog) drawMagicInventoryDetail(screen *ebiten.Image, rect image.Rectangle) {
 	item := d.magicInventoryItem(d.tabSelections[d.activeTab])
 	if item == nil {
-		d.drawEmptyDetail(screen, rect, "No "+strings.ToLower(d.tabTitle(d.activeTab))+".")
-
-		return
+		return // The list pane says the tab is empty.
 	}
 	d.drawPreparedCatalogDetail(screen, item.SpriteIndex, d.prepareMagicInventoryDetail(rect))
 }
@@ -1390,7 +1390,6 @@ func (d *ZStatsDossierDialog) prepareItemDetail(rect image.Rectangle) zStatsCata
 
 	return d.prepareDescribedDetail(rect, func(output *text.Output) {
 		d.appendDetailHeaderTo(output, itemQuantityTitle(item.Name, int(item.Quantity)))
-		d.appendDetailPairTo(output, labelCategory, item.Category, DialogValueColor)
 	}, item.Description)
 }
 
@@ -1635,7 +1634,7 @@ func (d *ZStatsDossierDialog) preparePanelHeader(rect image.Rectangle, value str
 
 func (d *ZStatsDossierDialog) panelBodyRect(rect image.Rectangle) image.Rectangle {
 	content := insetZStatsRect(rect, d.layout.padding*zStatsDossierPaneInsetMultiplier)
-	if d.listHeader() == "" {
+	if d.listHeader() == "" && d.activeTab != ZStatsDossierSpellsTab {
 		return content
 	}
 	content.Min.Y = min(content.Max.Y, content.Min.Y+int(math.Ceil(d.titleOutput.GetLineSpacing())))
@@ -1649,10 +1648,9 @@ func (d *ZStatsDossierDialog) listHeader() string {
 		return "READIED"
 	case ZStatsDossierProvisionsTab:
 		return "PROVISIONS"
-	case ZStatsDossierSpellsTab:
-		return strings.ToUpper(d.tabTitle(d.activeTab))
-	case ZStatsDossierArmoryTab, ZStatsDossierReagentsTab, ZStatsDossierPotionsTab, ZStatsDossierScrollsTab:
-		return "" // The tab names the list.
+	case ZStatsDossierSpellsTab, ZStatsDossierArmoryTab, ZStatsDossierReagentsTab,
+		ZStatsDossierPotionsTab, ZStatsDossierScrollsTab:
+		return "" // The tab names the list; the Spells list keeps its line for the Prepared label.
 	case ZStatsDossierItemsTab:
 		return "POSSESSIONS"
 	default:

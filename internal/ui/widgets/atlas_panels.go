@@ -33,11 +33,10 @@ func (d *AtlasDialog) prepareHeading() {
 	const title = "MAP OF BRITANNIA"
 	atlasSingleLine(d.header, title, DialogHeaderColor)
 	d.zoom.Reset()
-	line := d.zoom.AppendLine().Text("Zoom: ", DialogLabelColor).Textf("%dx", DialogValueColor, d.view.Zoom)
-	if d.panning {
-		line.Text("   PAN MODE", DialogLabelColor)
+	if d.view.Zoom <= 1 {
+		return // The world view says nothing; the readout appears once zoomed in.
 	}
-	line.Done()
+	d.zoom.AppendLine().Text("Zoom: ", DialogLabelColor).Textf("%dx", DialogValueColor, d.view.Zoom).Done()
 }
 
 func (d *AtlasDialog) drawOverviewRow(screen *ebiten.Image, rect image.Rectangle, selected bool) {
@@ -261,11 +260,16 @@ const (
 )
 
 // drawNotesBar keeps the note keys in one framed row. Edit and Delete appear
-// only while one of the player's notes is selected; a dimmed New here is
-// explained in words by the position block above the bar.
+// only while one of the player's notes is selected. With no position to mark
+// and no note selected the bar has nothing to offer and is not drawn; its space
+// stays reserved so the pane does not move. The position block above explains
+// in words why no note can be added.
 func (d *AtlasDialog) drawNotesBar(screen *ebiten.Image) {
 	if d.onNoteIntent == nil {
 		return // A read-only Map has no notes to author.
+	}
+	if !d.dossier.CurrentFix.Measured && d.selectedNoteID() == 0 {
+		return
 	}
 	unit := ClassicUIPixelUnit(d.width, d.height)
 	DrawClassicPixelRoundedFrame(screen, d.notesRect, unit, atlasNoteColor())

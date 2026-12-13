@@ -523,6 +523,11 @@ func (d *HorseShopDialog) drawHorseSprite(screen *ebiten.Image) {
 }
 
 func (d *HorseShopDialog) drawStatus(screen *ebiten.Image) {
+	// Browsing a horse the party can buy leaves nothing to say, and an empty box
+	// is not drawn. It stays away behind the approval window, so nothing moves.
+	if d.statusOutput.GetPanelContentLineCount() == 0 {
+		return
+	}
 	drawMerchantPane(screen, d.statusBounds, d.pixelUnit())
 	d.statusOutput.DrawPanelContent(
 		screen,
@@ -593,8 +598,6 @@ func (d *HorseShopDialog) populateBrowseStatusOutput() {
 			"Availability will be checked in Live.", DialogControlHintColor,
 		).WordWrap().Done()
 	}
-	d.statusOutput.AppendLine().Text("Enter", DialogControlKeyColor).
-		Text(" to review this purchase.", DialogControlHintColor).WordWrap().Done()
 }
 
 func (d *HorseShopDialog) syncPresentation() {

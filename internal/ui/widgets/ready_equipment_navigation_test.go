@@ -11,6 +11,7 @@ import (
 	"github.com/bradhannah/UltimaVRedux/internal/party_state"
 	"github.com/bradhannah/UltimaVRedux/internal/references"
 	"github.com/bradhannah/UltimaVRedux/internal/sprites"
+	pkgcolor "github.com/bradhannah/UltimaVRedux/pkg/color"
 )
 
 func pressReadyNavigation(dialog *ReadyEquipmentDialog, held map[ebiten.Key]bool, key ebiten.Key, shift bool) {
@@ -152,9 +153,12 @@ func TestReadyNavigationRespectsCombatAndModalOwnership(t *testing.T) {
 
 func TestReadySpaceAndBracketsPageAllDetailsWithoutChangingCharacterOrEquipping(t *testing.T) {
 	state, dialog, held := newReadyReviewFixture(t)
-	// The Chaos Sword's comparison and properties overflow one details page.
+	// A short details pane makes the Chaos Sword's facts overflow one page.
 	state.PartyState.Inventory.Equipment.Set(references.ChaosSword, 1)
 	dialog.updateAvailableItems()
+	dialog.detailBorder = NewOpaqueBorder(sprites.PercentBasedPlacement{
+		StartPercentX: 0.7, EndPercentX: 0.98, StartPercentY: 0.05, EndPercentY: 0.2,
+	}, itemDialogBorderWidth, pkgcolor.DialogBackground.RGBA())
 	selectReadyReviewItem(t, dialog, references.ChaosSword)
 	dialog.populateDetailOutput()
 	pages := dialog.detailPageCount()

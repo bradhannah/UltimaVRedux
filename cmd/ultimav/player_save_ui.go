@@ -230,7 +230,7 @@ func playerSaveDetails(summary player_save.SlotSummary) []widgets.SaveSlotDetail
 		return nil
 	}
 	if summary.Status == player_save.SlotCorrupt || summary.Status == player_save.SlotUnavailable {
-		return []widgets.SaveSlotDetail{{Label: "", Value: "This save cannot be read."}}
+		return nil
 	}
 
 	metadata := summary.Metadata

@@ -689,13 +689,18 @@ func prepareSpellCatalogRow(rowOutput, countOutput *text.Output,
 
 func appendSpellDetails(output *text.Output, spell game_state.ZStatsSpell, warning stdcolor.Color) {
 	output.AppendLine().Text(spell.Description, DialogValueColor).WordWrap().Done()
-	appendSpellMetrics(output, spell, warning)
+	appendSpellMetrics(output, spell, warning, true)
 	appendSpellFormula(output, spell, warning)
 }
 
-func appendSpellMetrics(output *text.Output, spell game_state.ZStatsSpell, warning stdcolor.Color) {
-	line := appendSpellField(output.AppendLine(), "Prepared", strconv.Itoa(int(spell.Prepared)))
-	line.Text("   ", DialogValueColor)
+// appendSpellMetrics lists the numbers of a spell. Where the title does not carry
+// the prepared count, withPrepared puts it in the first line.
+func appendSpellMetrics(output *text.Output, spell game_state.ZStatsSpell, warning stdcolor.Color, withPrepared bool) {
+	line := output.AppendLine()
+	if withPrepared {
+		appendSpellField(line, "Prepared", strconv.Itoa(int(spell.Prepared)))
+		line.Text("   ", DialogValueColor)
+	}
 	appendSpellField(line, "Can mix", strconv.Itoa(usefulSpellMixCount(spell))).WordWrap().Done()
 	line = appendSpellField(output.AppendLine(), "Circle", strconv.Itoa(spell.Circle))
 	line.Text("   ", DialogValueColor)
@@ -748,10 +753,30 @@ func appendSpellFormula(output *text.Output, spell game_state.ZStatsSpell, warni
 // may be cast: the lines every spell entry ends with.
 func appendSpellAim(output *text.Output, spell game_state.ZStatsSpell) {
 	appendSpellField(output.AppendLine(), "Target", spell.Targeting).WordWrap().Done()
-	if !spell.Unaimed {
+	if !spellTargetSaysScope(spell) {
 		appendSpellField(output.AppendLine(), "Affects", spellScopeLabel(spell.Scope)).WordWrap().Done()
 	}
 	appendSpellField(output.AppendLine(), "Where", spell.Contexts).WordWrap().Done()
+}
+
+// spellTargetSaysScope reports whether the Target line already says what the
+// spell reaches, so an Affects line would only repeat it. A spell cast with no
+// aiming step names who it falls on; a spell aimed at one companion or at one
+// creature names that one.
+func spellTargetSaysScope(spell game_state.ZStatsSpell) bool {
+	switch spell.Selection {
+	case references.TargetAutomatic:
+		return true
+	case references.TargetPartyMember, references.TargetCombatPartyMember:
+		return spell.Scope == references.ScopeSingleCharacter
+	case references.TargetCombatantCrosshair:
+		return spell.Scope == references.ScopeSingleCombatant
+	case references.TargetDirection, references.TargetAdjacentTile, references.TargetTileCrosshair,
+		references.TargetMoonPhase:
+		return false
+	}
+
+	return false
 }
 
 func appendSpellIngredient(

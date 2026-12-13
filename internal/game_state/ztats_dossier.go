@@ -2,6 +2,7 @@ package game_state
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/bradhannah/UltimaVRedux/internal/datetime"
 	"github.com/bradhannah/UltimaVRedux/internal/party_state"
@@ -98,7 +99,8 @@ type ZStatsArmoryItem struct {
 	Abilities        []string
 }
 
-// ZStatsMagicDossier describes the visible spellbook and all magic consumables.
+// ZStatsMagicDossier describes the visible spellbook, every reagent, and the
+// potions and scrolls the party carries.
 type ZStatsMagicDossier struct {
 	Spells   []ZStatsSpell
 	Reagents []ZStatsInventoryItem
@@ -116,9 +118,10 @@ type ZStatsSpell struct {
 	MPCost      int
 	Prepared    uint16
 	Targeting   string
-	// Unaimed marks a spell cast here with no aiming step. Its Targeting already
-	// says who or what it falls on, so the details show no separate Affects line.
-	Unaimed            bool
+	// Selection is how the caster aims the spell here. With Scope it tells the
+	// details whether Targeting already says what the spell reaches, in which
+	// case they show no separate Affects line.
+	Selection          references.TargetingType
 	Scope              references.SpellEffectScope
 	Contexts           string
 	Description        string
@@ -421,8 +424,8 @@ func (g *GameState) projectZStatsMagic(
 	return ZStatsMagicDossier{
 		Spells:   spells,
 		Reagents: zStatsMagicInventory(inventoryReferences, references.ItemTypeReagent, locker),
-		Potions:  zStatsMagicInventory(inventoryReferences, references.ItemTypePotion, locker),
-		Scrolls:  zStatsMagicInventory(inventoryReferences, references.ItemTypeScroll, locker),
+		Potions:  zStatsCarried(zStatsMagicInventory(inventoryReferences, references.ItemTypePotion, locker)),
+		Scrolls:  zStatsCarried(zStatsMagicInventory(inventoryReferences, references.ItemTypeScroll, locker)),
 	}
 }
 
@@ -502,7 +505,7 @@ func (g *GameState) projectZStatsSpell(
 		MPCost:             info.Circle,
 		Prepared:           preparedSpells[spell],
 		Targeting:          references.SpellTargetLabel(spell, context),
-		Unaimed:            profile.Selection == references.TargetAutomatic,
+		Selection:          profile.Selection,
 		Scope:              profile.Scope,
 		Contexts:           info.Context.PlayerLabel(),
 		Description:        info.Description,
@@ -552,6 +555,11 @@ func zStatsReagentNames(inventoryReferences *references.InventoryItemReferences,
 	}
 
 	return names
+}
+
+// zStatsCarried keeps the kinds the party carries at least one of, in order.
+func zStatsCarried(items []ZStatsInventoryItem) []ZStatsInventoryItem {
+	return slices.DeleteFunc(items, func(item ZStatsInventoryItem) bool { return item.Quantity == 0 })
 }
 
 func zStatsMagicInventory(

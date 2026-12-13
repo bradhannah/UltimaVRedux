@@ -903,7 +903,7 @@ func (d *ReadyEquipmentDialog) appendEquipmentComparison(item *availableEquipmen
 	}
 	d.appendComparisonRating(ratingAttack, equip.GetAttackValue(), preview.Resulting.Attack-preview.Current.Attack)
 	d.appendComparisonRating(ratingDefense, equip.GetDefenseValue(), preview.Resulting.Defense-preview.Current.Defense)
-	d.appendStrengthBudget(item)
+	d.appendItemStrength(equip)
 }
 
 const (
@@ -998,7 +998,7 @@ func (d *ReadyEquipmentDialog) selectionGuidance() (string, string, bool) {
 	switch item.Preview.Selection {
 	case game_state.ReadyEquipmentEquip:
 		if item.Preview.RequiresConfirmation() {
-			return "Replacing removes other items", "Review replacement", false
+			return "", "Review replacement", false
 		}
 
 		return "Ready to equip", readyActionReady, false

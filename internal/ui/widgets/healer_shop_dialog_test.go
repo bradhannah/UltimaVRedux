@@ -520,3 +520,49 @@ func TestHealerShopTablesShowWholeWordsAndLongestNamesAtEverySupportedSize(t *te
 		assert.LessOrEqual(t, dialog.recipientColumns[2].Max.X, dialog.recipientBounds.Max.X)
 	}
 }
+
+// The box names neither the highlighted choice nor the footer's key, and the
+// text in it stays where it is when the approval window opens over it.
+func TestHealerShopDialogDetailDoesNotRepeatChoiceOrFooterAndStaysPutWhenApprovalOpens(t *testing.T) {
+	keyboard := newWidgetTestKeyboard(0)
+	dialog := newTestHealerShopDialog(keyboard, testHealerShopState())
+
+	service := dialog.GetDetailText()
+	require.NotContains(t, service, "Cure\n", "the highlighted service is not named again")
+	require.Equal(t, 2, dialog.detailOutput.GetPanelContentLineCount())
+
+	pressHealerShopKey(dialog, keyboard, ebiten.KeyEnter)
+	browse := dialog.GetDetailText()
+	require.NotContains(t, browse, "Cure: Shamino")
+	require.NotContains(t, browse, "Enter to review")
+	browseLines := dialog.detailOutput.GetPanelContentLineCount()
+
+	pressHealerShopKey(dialog, keyboard, ebiten.KeyEnter)
+	require.Equal(t, HealerShopAwaitingApproval, dialog.GetPhase())
+	require.Equal(t, browse, dialog.GetDetailText())
+	require.Equal(t, browseLines, dialog.detailOutput.GetPanelContentLineCount())
+
+	// A party short of gold may still ask, and its reason stays behind the window.
+	poorState := testHealerShopState()
+	poorState.Services[2].Affordable = false
+	poorState.Gold = 10
+	poor := newTestHealerShopDialog(keyboard, poorState)
+	for _, key := range []ebiten.Key{ebiten.KeyDown, ebiten.KeyDown, ebiten.KeyEnter, ebiten.KeyDown, ebiten.KeyDown} {
+		pressHealerShopKey(poor, keyboard, key)
+	}
+	short := poor.GetDetailText()
+	require.Contains(t, short, "Thou hast not enough gold")
+
+	pressHealerShopKey(poor, keyboard, ebiten.KeyEnter)
+	require.Equal(t, HealerShopAwaitingApproval, poor.GetPhase())
+	require.Equal(t, short, poor.GetDetailText())
+}
+
+func TestHealerShopDialogPreviewIsItsOwnFirstLine(t *testing.T) {
+	config := testHealerShopDialogConfig(newWidgetTestKeyboard(0), testHealerShopState())
+	config.Preview = true
+	dialog := NewHealerShopDialog(config)
+
+	require.Equal(t, "Preview", strings.Fields(dialog.GetDetailText())[0])
+	require.NotContains(t, dialog.GetDetailText(), "Preview -")
+}

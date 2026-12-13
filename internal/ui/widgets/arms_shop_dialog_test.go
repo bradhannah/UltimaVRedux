@@ -133,12 +133,12 @@ func TestArmsShopDialogUnavailableBuyRowsAreSubduedAndCannotOpenTrade(t *testing
 	}
 	detail = dialog.GetDetailText()
 	require.Equal(t, 3, dialog.detailOutput.GetPanelContentLineCount())
-	require.Contains(t, detail, "Ring of Invisibility")
+	require.Contains(t, detail, "Ring")
 	require.NotContains(t, detail, "ATK")
 	require.NotContains(t, detail, "RNG")
 	require.Contains(t, detail, "Cannot buy: need 1001 gold;")
 	require.Contains(t, detail, "party has 698.")
-	require.Less(t, strings.Index(detail, "Ring of Invisibility"), strings.Index(detail, "Cannot buy"))
+	require.Less(t, strings.Index(detail, "Ring"), strings.Index(detail, "Cannot buy"))
 	require.Less(t, strings.Index(detail, "Cannot buy"), strings.Index(detail, "party has 698"))
 	pressArmsShopKey(dialog, dialog.keyboard, ebiten.KeyEnter)
 	require.Equal(t, ArmsShopTerminalRefusal, dialog.GetPhase())
@@ -632,4 +632,13 @@ func TestArmsShopFooterFitsWithoutCutAtEverySupportedSize(t *testing.T) {
 			shell.footerOutput.Font.CharsForWidth(max(1, shell.footerText.Dx())), merchantShellFooterMaximumLines)
 		require.Equal(t, footer, fitted, "%dx%d", size.X, size.Y)
 	}
+}
+
+func TestArmsShopDialogDetailOpensWithKindNotTheHighlightedName(t *testing.T) {
+	dialog := newTestArmsShopDialog(newWidgetTestKeyboard(0), refreshedArmsState(testArmsShopState(), 698))
+	selected := dialog.GetSelectedEquipment()
+
+	detail := dialog.GetDetailText()
+	require.NotContains(t, detail, selected.String())
+	require.True(t, strings.HasPrefix(strings.TrimSpace(detail), selected.GetCategory().String()))
 }

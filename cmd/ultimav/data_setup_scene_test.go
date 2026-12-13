@@ -125,7 +125,6 @@ func TestDataSetupSceneTitleCandidatesPreselectAndMarkActiveInstallation(t *test
 	assert.Equal(t, active.Path, selected.ID)
 	assert.True(t, selected.Newest)
 	assert.Equal(t, []widgets.SaveSlotDetail{
-		{Label: "Folder", Value: active.Path},
 		{Label: setupSourceDetailLabel, Value: ""},
 		{Label: "Session", Value: "Active this session"},
 		{Label: "Next launch", Value: "Not selected"},
@@ -455,6 +454,12 @@ func TestDataSetupSceneSearchDetailsIncludeStartupErrorsRootsAndLimits(t *testin
 	assert.Equal(t, "Settings", views[0].Label)
 	assert.Equal(t, "/games/ultima-v", views[2].Details[0].Value)
 	assert.Contains(t, views[3].Problem, "bounded search stopped")
+	for _, view := range []widgets.SaveSlotView{views[0], views[3]} {
+		assert.Equal(t, view.Problem, view.Description, "the sentence is the entry's description, said once")
+		for _, detail := range view.Details {
+			assert.NotEqual(t, "Reason", detail.Label)
+		}
+	}
 }
 
 func TestDataSetupSceneCheckAgainRefreshesExternallyEditedPath(t *testing.T) {

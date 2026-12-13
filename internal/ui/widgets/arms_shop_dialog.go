@@ -1134,7 +1134,7 @@ func (d *ArmsShopDialog) populateWorkspaceOutput() {
 		return
 	}
 	d.detailOutput.AppendLine().
-		Yellow(equipment.String()).LightGray("  " + equipment.GetCategory().String()).WordWrap().Done()
+		LightGray(equipment.GetCategory().String()).WordWrap().Done()
 	if ratings := armsRatingsText(equipment); ratings != "" {
 		d.detailOutput.AppendLine().White(ratings).Done()
 	}

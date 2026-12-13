@@ -719,7 +719,7 @@ func (b *SaveSlotBrowser) populateDetailOutput() {
 	values := []string{b.notice, emptyMessage}
 	if view != nil {
 		values = append(values, saveSlotDisplayLabel(*view), "Status: "+view.Status,
-			"Description: "+view.Description, "Problem: "+view.Problem)
+			"Description: "+view.Description, view.Problem)
 		for _, detail := range view.Details {
 			values = append(values, detail.Label+": "+detail.Value)
 		}
@@ -746,9 +746,10 @@ func (b *SaveSlotBrowser) populateSelectedDetailOutput(view SaveSlotView) {
 	if b.detailsRestateRow {
 		remaining -= b.appendDetailText(saveSlotDisplayLabel(view), DialogHeaderColor, remaining)
 	}
-	if remaining > 0 && view.Description != "" && (b.detailsRestateRow || !b.rowShowsWholeDescription(view)) {
-		// The highlighted row shows a description that fits it; one it had to cut, or
-		// had no line for, is given whole here.
+	// The highlighted row shows a description that fits it; one it had to cut, or
+	// had no line for, is given whole here.
+	described := view.Description != "" && (b.detailsRestateRow || !b.rowShowsWholeDescription(view))
+	if remaining > 0 && described {
 		remaining -= b.appendDetailText(view.Description, DialogValueColor, remaining)
 	}
 	remaining = b.appendDetailStatus(view, remaining)
@@ -760,29 +761,28 @@ func (b *SaveSlotBrowser) populateSelectedDetailOutput(view SaveSlotView) {
 		)
 	}
 	remaining = b.appendDetailRows(view, remaining)
-	if remaining > 0 && view.Problem != "" {
+	// The problem is said once: an entry described by its own problem gave it above.
+	if remaining > 0 && view.Problem != "" && (!described || view.Problem != view.Description) {
 		b.appendDetailText(
-			"Problem: "+view.Problem,
+			view.Problem,
 			DialogStatusWarningColor,
 			remaining,
 		)
 	}
 }
 
+// appendDetailStatus gives the status of a restated entry, whose row had no room
+// for it. A save's row already says Ready, Empty or what is wrong.
 func (b *SaveSlotBrowser) appendDetailStatus(view SaveSlotView, remaining int) int {
-	if remaining <= 0 || view.Status == "" {
+	if remaining <= 0 || !b.detailsRestateRow || view.Status == "" {
 		return remaining
 	}
+	statusColor := DialogValueColor
 	if view.Problem != "" {
-		return remaining - b.appendDetailPair("Status", view.Status, DialogStatusWarningColor, remaining)
-	}
-	// A save's row already says Ready or Empty, so its status is worth a line only
-	// for a problem.
-	if b.detailsRestateRow {
-		remaining -= b.appendDetailPair("Status", view.Status, DialogValueColor, remaining)
+		statusColor = DialogStatusWarningColor
 	}
 
-	return remaining
+	return remaining - b.appendDetailPair("Status", view.Status, statusColor, remaining)
 }
 
 // rowShowsWholeDescription reports whether the entry's list row prints its

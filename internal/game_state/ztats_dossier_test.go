@@ -14,7 +14,7 @@ import (
 	"github.com/bradhannah/UltimaVRedux/internal/references"
 )
 
-func TestCurrentZStatsDossierIncludesCompleteZeroQuantityCatalogs(t *testing.T) {
+func TestCurrentZStatsDossierListsEveryReagentAndSpellButOnlyCarriedPotionsAndScrolls(t *testing.T) {
 	state := newZStatsTestState(newZStatsTestCharacter("Avatar", party_state.Avatar, party_state.Good, 1, 0))
 
 	dossier := state.CurrentZStatsDossier()
@@ -27,13 +27,13 @@ func TestCurrentZStatsDossierIncludesCompleteZeroQuantityCatalogs(t *testing.T) 
 	inLor := requireZStatsSpell(t, dossier.Magic.Spells, references.InLor)
 	assert.Equal(t, state.GameReferences.InventoryItemReferences.GetReferenceByItem(references.InLor).ItemSprite, inLor.SpriteIndex)
 	assert.Equal(t, "The whole party", inLor.Targeting)
-	assert.True(t, inLor.Unaimed, "In Lor needs no aim, so its Target line says who it falls on")
+	assert.Equal(t, references.TargetAutomatic, inLor.Selection, "In Lor needs no aim, so its Target line says who it falls on")
 	assert.Equal(t, "Outside battle", inLor.Contexts)
 	assert.Equal(t, string(SpellFormulaConfirmed), inLor.FormulaState)
 	assert.Equal(t, []string{"Sulfurous Ash"}, inLor.Reagents)
 	assertCompleteZeroZStatsInventory(t, dossier.Magic.Reagents)
-	assertCompleteZeroZStatsInventory(t, dossier.Magic.Potions)
-	assertCompleteZeroZStatsInventory(t, dossier.Magic.Scrolls)
+	assert.Empty(t, dossier.Magic.Potions, "a party carrying no potion has none listed")
+	assert.Empty(t, dossier.Magic.Scrolls, "a party carrying no scroll has none listed")
 	require.Equal(t, []string{"Food", "Gold", "Keys", "Gems", "Torches", "Skull Keys"}, zStatsProvisionNames(dossier.Provisions))
 	expectedDescriptionTerms := map[string][]string{
 		"Food":       {"through the day", "starves"},
@@ -52,6 +52,26 @@ func TestCurrentZStatsDossierIncludesCompleteZeroQuantityCatalogs(t *testing.T) 
 	}
 	assert.Empty(t, dossier.Items)
 	assert.Zero(t, dossier.UnreadHiddenSpellCount)
+}
+
+func TestCurrentZStatsDossierPotionAndScrollRowsFollowWhatIsCarried(t *testing.T) {
+	state := newZStatsTestState(newZStatsTestCharacter("Avatar", party_state.Avatar, party_state.Good, 1, 0))
+	inventory := &state.PartyState.Inventory
+	inventory.Potions.Set(references.Blue, 2)
+	inventory.Potions.Set(references.White, 1)
+	inventory.Scrolls.Set(references.ScrollVasLor, 1)
+
+	dossier := state.CurrentZStatsDossier()
+	require.Len(t, dossier.Magic.Potions, 2)
+	assert.Equal(t, references.Blue.ID(), dossier.Magic.Potions[0].ID)
+	assert.Equal(t, references.White.ID(), dossier.Magic.Potions[1].ID, "rows keep the catalog order")
+	require.Len(t, dossier.Magic.Scrolls, 1)
+	assertCompleteZeroZStatsInventory(t, state.CurrentZStatsDossier().Magic.Reagents)
+
+	inventory.Potions.Set(references.Blue, 0)
+	dossier = state.CurrentZStatsDossier()
+	require.Len(t, dossier.Magic.Potions, 1, "using the last of a kind removes its row")
+	assert.Equal(t, references.White.ID(), dossier.Magic.Potions[0].ID)
 }
 
 func TestCurrentZStatsDossierHiddenSpellVisibilityAndUnreadCount(t *testing.T) {

@@ -86,7 +86,7 @@ func TestAtlasPanModeUsesPlainArrowsAndStaysVisibleWithTwoHelpRows(t *testing.T)
 	require.Contains(t, dialog.footer.GetOutputStr(false), "[P] Places")
 	require.NotContains(t, dialog.footer.GetOutputStr(false), "Ctrl")
 	dialog.prepareHeading()
-	require.Contains(t, dialog.zoom.GetOutputStr(false), "PAN MODE")
+	require.Equal(t, "Zoom: 2x", strings.TrimSpace(dialog.zoom.GetOutputStr(false)), "pan mode adds nothing to the readout")
 	press(ebiten.KeyP)
 	require.False(t, dialog.panning)
 	press(ebiten.KeyDown)
@@ -164,4 +164,15 @@ func atlasExactInkCount(pixels *image.RGBA, want color.Color) int {
 	}
 
 	return count
+}
+
+func TestAtlasZoomReadoutAppearsOnlyWhenZoomedIn(t *testing.T) {
+	setQuestJournalTestResolution(t, 1280, 720)
+	view := NewAtlasViewState()
+	dialog := NewAtlasDialog(atlasCleanupDossier(), nil, newWidgetTestKeyboard(0), &view, func() {})
+	dialog.prepareHeading()
+	require.Zero(t, dialog.zoom.GetPanelContentLineCount(), "the world view shows no zoom readout")
+	view.Zoom = 4
+	dialog.prepareHeading()
+	require.Equal(t, "Zoom: 4x", strings.TrimSpace(dialog.zoom.GetOutputStr(false)))
 }

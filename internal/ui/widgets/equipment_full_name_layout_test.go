@@ -13,7 +13,7 @@ import (
 	"github.com/bradhannah/UltimaVRedux/internal/references"
 )
 
-func TestReadyFullNamesRetainStrengthBudgetAndSelectedDetails(t *testing.T) {
+func TestReadyFullNamesFitSelectedDetails(t *testing.T) {
 	state, dialog, _ := newReadyReviewFixture(t)
 	for _, equipment := range []references.Equipment{references.TwoHHammer, references.RingRegeneration, references.ChaosSword} {
 		state.PartyState.Inventory.Equipment.Set(equipment, 99)
@@ -27,7 +27,7 @@ func TestReadyFullNamesRetainStrengthBudgetAndSelectedDetails(t *testing.T) {
 			dialog.populateDetailOutput()
 			content := strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(false)), " ")
 			require.Contains(t, content, equipment.String())
-			require.Equal(t, 2, strings.Count(content, equipment.String()), "heading and Strength budget retain complete identity")
+			require.Equal(t, 1, strings.Count(content, equipment.String()), "heading retains complete identity")
 			require.NotContains(t, content, "...")
 			for _, line := range strings.Split(dialog.detailOutput.GetOutputStr(false), "\n") {
 				width, _ := dialog.font.MeasureString(strings.TrimSpace(line))
@@ -67,7 +67,6 @@ func TestArmsFullCatalogRowsFitWithIconsCountsAndScrolling(t *testing.T) {
 				require.Equal(t, uint16(6), row.Readied)
 				dialog.activeMode().list.SetIndex(index)
 				dialog.populateWorkspaceOutput()
-				require.Contains(t, strings.Join(strings.Fields(dialog.GetDetailText()), " "), row.Name)
 				bounds := dialog.rowBounds[0]
 				cell := dialog.cellContentBounds(bounds, dialog.columns[0], row.Equipment)
 				screen.Clear()

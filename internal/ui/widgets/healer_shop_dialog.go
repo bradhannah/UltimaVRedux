@@ -812,11 +812,7 @@ func (d *HealerShopDialog) populateDetailOutput() {
 	}
 	recipient := d.state.Recipients[d.selectedRecipient]
 	projection := recipient.Treatments[d.selectedService]
-	line := d.detailOutput.AppendLine()
-	if d.preview {
-		line.Text("Preview - ", DialogStatusWarningColor)
-	}
-	line.Text(service.Service.String()+": "+recipient.Name, DialogHeaderColor).Done()
+	d.appendPreviewLine()
 	detailText := healerProjectionText(service.Service, recipient, projection)
 	detailColor := healerProjectionColor(projection, service.Affordable)
 	if d.receiptText != "" {
@@ -827,60 +823,49 @@ func (d *HealerShopDialog) populateDetailOutput() {
 
 	priceText, priceColor := healerChargeText(service, d.state.Gold)
 	d.detailOutput.AppendLine().Text(priceText, priceColor).Done()
-	statusText, statusColor := d.detailStatusText(service, projection)
-	line = d.detailOutput.AppendLine()
-	switch {
-	case d.phase == HealerShopSessionError:
-		line.Text("Enter", DialogControlKeyColor).Text(" or ", DialogControlHintColor).
-			Text("Esc", DialogControlKeyColor).Text(" to leave.", DialogControlHintColor)
-	case d.phase == HealerShopBrowse && d.receiptText == "" && projection.Eligibility.IsEligible() && service.Affordable:
-		line.Text("Enter", DialogControlKeyColor).Text(" to review.", DialogControlHintColor)
-	default:
-		line.Text(statusText, statusColor)
+	if d.phase == HealerShopSessionError {
+		d.detailOutput.AppendLine().Text("Enter", DialogControlKeyColor).Text(" or ", DialogControlHintColor).
+			Text("Esc", DialogControlKeyColor).Text(" to leave.", DialogControlHintColor).Done()
+
+		return
 	}
-	line.Done()
+	// The sentence stays while the approval window is open over the box, so the
+	// text behind the window does not move.
+	sentence, sentenceColor := d.detailSentence(projection.Eligibility.IsEligible(), service.Affordable)
+	if sentence != "" {
+		d.detailOutput.AppendLine().Text(sentence, sentenceColor).Done()
+	}
 }
-func (d *HealerShopDialog) populateServiceDetail(service game_state.HealerServiceQuote) {
-	line := d.detailOutput.AppendLine()
+
+// appendPreviewLine opens the box with Preview when the window is shown without
+// committing anything.
+func (d *HealerShopDialog) appendPreviewLine() {
 	if d.preview {
-		line.Text("Preview - ", DialogStatusWarningColor)
+		d.detailOutput.AppendLine().Text("Preview", DialogStatusWarningColor).Done()
 	}
-	line.Text(service.Service.String(), DialogHeaderColor).Done()
+}
+
+func (d *HealerShopDialog) populateServiceDetail(service game_state.HealerServiceQuote) {
+	d.appendPreviewLine()
 	d.detailOutput.AppendLine().Text(healerServiceDescription(service.Service), DialogValueColor).Done()
 	priceText, priceColor := healerChargeText(service, d.state.Gold)
 	d.detailOutput.AppendLine().Text(priceText, priceColor).Done()
 }
 
-func (d *HealerShopDialog) detailStatusText(
-	service game_state.HealerServiceQuote,
-	projection game_state.HealerTreatmentProjection,
-) (string, stdcolor.Color) {
-	return d.detailActionText(projection.Eligibility.IsEligible(), service.Affordable)
-}
-
-func (d *HealerShopDialog) detailActionText(eligible bool, affordable bool) (string, stdcolor.Color) {
-	switch d.phase {
-	case HealerShopBrowse:
-		if d.receiptText != "" {
-			return "Choose another service or party member.", DialogControlHintColor
-		}
-		if !eligible {
-			return "Choose another party member.", DialogControlHintColor
-		}
-		if !affordable {
-			return "Thou hast not enough gold for this treatment.", DialogLabelColor
-		}
-
-		return "Enter to review.", DialogControlKeyColor
-	case HealerShopAwaitingApproval, HealerShopAwaitingResult:
-		// The approval window carries its own keys. The line stays, blank, so the
-		// text above it does not move when the window opens.
-		return "", DialogNavHintColor
-	case HealerShopSessionError:
-		return "Enter or Esc to leave.", DialogStatusWarningColor
-	default:
-		panic("HealerShopDialog.detailStatusText: unknown phase")
+// detailSentence says why the highlighted treatment cannot simply go ahead, or
+// what to do once one has. A treatment ready for review has no sentence: the
+// footer names the key.
+func (d *HealerShopDialog) detailSentence(eligible bool, affordable bool) (string, stdcolor.Color) {
+	switch {
+	case d.receiptText != "":
+		return "Choose another service or party member.", DialogControlHintColor
+	case !eligible:
+		return "Choose another party member.", DialogControlHintColor
+	case !affordable:
+		return "Thou hast not enough gold for this treatment.", DialogLabelColor
 	}
+
+	return "", DialogControlHintColor
 }
 
 func (d *HealerShopDialog) syncPresentation() {

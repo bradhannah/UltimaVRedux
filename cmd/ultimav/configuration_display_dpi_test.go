@@ -127,20 +127,21 @@ func TestDisplayConfirmationShowsGameAreaOnlyWhenItDiffersFromTheWindow(t *testi
 	assert.Contains(t, confirmation(), "Game Area: 1280 x 720 (16:9)", "a maximized window has no stated size to repeat")
 }
 
-func TestDisplayTabNamesTheSizeRowOnceAndExplainsOnlyWhatTheCardsDoNot(t *testing.T) {
-	manager := newConfigurationDisplayManagerStub()
-	dialog, _ := newDisplayTestDialog(manager, func() {})
-	dialog.ensureLayout(1920, 1080)
-	screen := ebiten.NewImage(1920, 1080)
-	defer screen.Deallocate()
-	dialog.focusedDisplayIndex = configurationDisplayModeRow
-	dialog.drawDisplayContent(screen)
-	help := strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(false)), " ")
-	assert.Equal(t, "Fits any size from 720p to 4K. The picture stays 16:9, so black bars may appear.", help)
+// Only the Window size row is a choice the cards do not explain, so only it has
+// a help box, and the box does not open by naming the row again.
+func TestDisplayTabExplainsOnlyTheWindowSizeRow(t *testing.T) {
+	dialog, _ := newDisplayTestDialog(newConfigurationDisplayManagerStub(), func() {})
 
 	dialog.focusedDisplayIndex = configurationDisplaySizeRow
-	dialog.drawDisplayContent(screen)
-	help = strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(false)), " ")
-	assert.True(t, strings.HasPrefix(help, "Window size Choose the image size on your desktop."), help)
-	assert.True(t, strings.HasSuffix(help, "The picture stays 16:9, so black bars may appear."), help)
+	help := dialog.displayHelpLines()
+	require.NotEmpty(t, help)
+	assert.Equal(t, "Choose the image size on your desktop.", help[0])
+	assert.Equal(t, "The picture stays 16:9, so black bars may appear.", help[len(help)-1])
+
+	dialog.focusedDisplayIndex = configurationDisplayModeRow
+	assert.Empty(t, dialog.displayHelpLines(), "the mode cards say what each mode does")
+
+	dialog.focusedDisplayIndex = configurationDisplaySizeRow
+	dialog.stagedDisplay.Mode = config.ModeFullscreen
+	assert.Empty(t, dialog.displayHelpLines(), "Fullscreen has no size to choose")
 }

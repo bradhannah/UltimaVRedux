@@ -175,7 +175,7 @@ func (g *GameScene) startCharacterSelectPotionWorkflow(
 		Sequential().BlockInput().
 		First(func() {
 			characterSelectionDialog = widgets.NewCharacterSelectionDialog(widgets.CharacterSelectionConfig{
-				Title: characterSelectionPotionName(commit.Potion()) + " Potion: Choose Target",
+				Title: recipientPickerTitle(characterSelectionPotionName(commit.Potion()) + " Potion"),
 				Options: g.characterSelectionOptions(characterSelectionContext{
 					Profile: characterSelectionPotionTarget,
 					Potion:  commit.Potion(),
