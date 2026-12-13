@@ -601,7 +601,7 @@ func (s *dataSetupScene) showCandidateBrowser(
 		Title: "Choose Game Files", PrimaryActionLabel: "Use Selected", CancelActionLabel: s.cancelLabel(),
 		InitialSelectionID: initialSelectionID, NewestLegend: newestLegend,
 		ReviewLabel: "Selected Folder", RequireExplicitSelection: false, Notice: notice, Keyboard: s.keyboard,
-		DetailsRestateRow: false,
+		StackedRows: true,
 		Placement: sprites.PercentBasedPlacement{
 			StartPercentX: 0, EndPercentX: 0, StartPercentY: 0, EndPercentY: 0,
 		},
@@ -746,7 +746,7 @@ func (s *dataSetupScene) showSearchDetails(game *Game) {
 	browser = widgets.NewSaveSlotBrowser(views, widgets.SaveSlotBrowserConfig{
 		Title: "Search Details", PrimaryActionLabel: setupBackLabel, CancelActionLabel: setupBackLabel,
 		InitialSelectionID: "", NewestLegend: "", ReviewLabel: "",
-		DetailsRestateRow:        true,
+		StackedRows:              true,
 		RequireExplicitSelection: false,
 		Notice:                   "Only the usual places were searched, not the whole computer.",
 		Keyboard:                 s.keyboard,

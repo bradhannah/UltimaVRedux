@@ -615,16 +615,16 @@ in the warning colour, with no label and no status line; the row gives the
 status, and a save from another version keeps its hero, place, party and dates
 above the sentence. The row of such a slot gives its status where a ready save
 names its hero, so the application lists the hero of an incompatible save in the
-details; an unreadable save has no other details. A list that borrows the
-browser with rows too narrow for a whole name, as the first-run Search Details
-screen does, sets `DetailsRestateRow`; its details then open with the entry's
-name and description, followed by its `Status:` line (in the warning colour for
-a problem entry). In any list, an entry whose description is its problem
-sentence shows that sentence once, as the description. The first-run Choose Game
-Files browser does not set the flag:
-its details hold the source of the highlighted installation (and, from the title
-screen, the session and next-launch lines), because the Selected Folder box shows
-the path. The newest-save legend is
+details; an unreadable save has no other details. A list of folders rather than
+slots, as the two first-run lists (Choose Game Files and Search Details) are, sets
+`StackedRows`: each row shows its name whole on the first line and its status on the
+line beneath, the list pane is as wide as its longest name or status needs (never
+narrower than the usual share of the window), the footer says `[Up/Down] Select`, and
+the details pane repeats neither the name nor the status. A description or reason
+leads those details in full; an entry whose description is its problem sentence
+shows that sentence once. The first-run Choose Game Files details hold the source of
+the highlighted installation (and, from the title screen, the session and
+next-launch lines), because the Selected Folder box shows the path. The newest-save legend is
 shown only while a listed row carries the mark.
 The application chooses the newest marker independently of cursor position:
 Save uses the active playthrough, Load the overall newest ready checkpoint.

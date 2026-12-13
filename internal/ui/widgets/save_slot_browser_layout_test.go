@@ -6,6 +6,7 @@ import (
 	"math"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	etext "github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -278,36 +279,43 @@ func TestSaveSlotBrowserDetailsOmitWhatTheRowAlreadyShows(t *testing.T) {
 	}
 }
 
-func TestSaveSlotBrowserDetailsRestateTheRowForListsThatAsk(t *testing.T) {
-	setResponsiveDialogTestResolution(t, 1920, 1080)
+func TestSaveSlotBrowserStackedRowsShowNamesWholeAndDetailsDoNotRepeatThem(t *testing.T) {
 	views := []SaveSlotView{
 		{ID: "gog", Label: "Configured game files", Status: "Needs attention", HasSave: true, PrimaryEnabled: true,
 			Description: "DataFilePath is unset", Problem: "DataFilePath is unset",
 			Details: []SaveSlotDetail{{Label: "Path", Value: "/games/u5"}}},
-		{ID: "root", Label: "Recommended personal folder", Status: "Searched here", RowSummary: "recommended"},
+		{ID: "root", Label: "Common installation location", Status: "Searched here"},
 		{ID: "other", Label: "Steam installation", Status: "Incomplete or skipped", HasSave: true, PrimaryEnabled: true,
-			Description: "Found beside another game", Problem: "DATA.OVL is missing"},
+			Problem: "DATA.OVL is missing"},
 	}
-	for index, present := range [][]string{
-		{"Configured game files", "DataFilePath is unset", "Status: Needs attention", "Path: /games/u5"},
-		{"Recommended personal folder", "Status: Searched here"},
-		// A problem the description does not already give is still said.
-		{"Steam installation", "Found beside another game", "Status: Incomplete or skipped", "DATA.OVL is missing"},
-	} {
-		browser := newTestSaveSlotBrowser(newWidgetTestKeyboard(0), views, SaveSlotBrowserConfig{
-			InitialSelectionID: views[index].ID, DetailsRestateRow: true,
-		})
-		require.True(t, browser.showDescriptions)
-		detail := strings.Join(strings.Fields(browser.detailOutput.GetOutputStr(false)), " ")
-		for _, text := range present {
-			require.Contains(t, detail, text)
-		}
-		for _, sentence := range []string{views[index].Description, views[index].Problem} {
-			if sentence != "" {
-				require.Equal(t, 1, strings.Count(detail, sentence), "%q is said once", sentence)
+	for _, size := range []image.Point{{1280, 720}, {1366, 768}, {1920, 1080}, {2560, 1440}, {3840, 2160}} {
+		setResponsiveDialogTestResolution(t, size.X, size.Y)
+		for index, present := range [][]string{
+			{"DataFilePath is unset", "Path: /games/u5"},
+			{},
+			{"DATA.OVL is missing"},
+		} {
+			browser := newTestSaveSlotBrowser(newWidgetTestKeyboard(0), views, SaveSlotBrowserConfig{
+				InitialSelectionID: views[index].ID, StackedRows: true,
+			})
+			for _, row := range browser.rowRects[:len(views)] {
+				chars := browser.bodyFont.CharsForWidth(saveSlotRowTextWidth(row))
+				for _, view := range views {
+					require.LessOrEqual(t, utf8.RuneCountInString(saveSlotStackedName(view)), chars)
+					require.LessOrEqual(t, utf8.RuneCountInString(view.Status), chars)
+				}
 			}
+			detail := strings.Join(strings.Fields(browser.detailOutput.GetOutputStr(false)), " ")
+			for _, text := range present {
+				require.Contains(t, detail, text)
+			}
+			require.NotContains(t, detail, "Status:")
+			require.NotContains(t, detail, views[index].Label)
+			if views[index].Problem != "" {
+				require.Equal(t, 1, strings.Count(detail, views[index].Problem), "the reason is said once")
+			}
+			require.Contains(t, browser.footerOutput.GetOutputStr(false), "Select")
 		}
-		require.NotContains(t, detail, "Problem")
 	}
 }
 
