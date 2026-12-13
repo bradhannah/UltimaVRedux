@@ -1299,9 +1299,10 @@ Configuration row).
 Pictures are stored strips of the game's own screen, embedded at two widths
 (1280 and 1920) under `internal/sprites/assets/whatsnew`. The dialog draws the
 width whose whole multiple nearly fills the window with nearest filtering, so
-every supported window size stays sharp; a window dragged to a size in between
-gets the smallest strip that covers it, fitted smoothly. A widget test checks
-that every tab name and column of words fits at every supported window size.
+the picture stays sharp at 1280x720, 1366x768, 1920x1080, 2560x1440 and
+3840x2160. At 1600x900, or in a window dragged to a size in between, it gets the
+smallest strip that covers it, fitted smoothly. A widget test checks that every
+tab name and column of words fits at every window size Configure offers.
 
 To retake the pictures after the pictured screens change, create a folder
 outside the repository and run

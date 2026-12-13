@@ -55,11 +55,10 @@ func TestWhatsNewPictureStaysSharpWhereAWholeMultipleFits(t *testing.T) {
 	}
 }
 
-// Every card must fit at every supported window size; 1600x900 stands for a
-// window dragged to a size between them. ULTIMA5_BATCH_REVIEW_DIR saves each card.
+// Every card must fit at every window size Configure offers.
+// ULTIMA5_BATCH_REVIEW_DIR saves each card.
 func TestWhatsNewCardsFitEveryWindowSize(t *testing.T) {
-	sizes := append(config.SupportedWindowResolutions(), config.ScreenResolution{X: 1600, Y: 900})
-	for _, size := range sizes {
+	for _, size := range config.WindowPixelPresets() {
 		setGuidanceTestResolution(t, size.X, size.Y)
 		keyboard := newWidgetTestKeyboard(0)
 		dialog := NewWhatsNewDialog(text.WhatsNewCards(), keyboard, func() {})
