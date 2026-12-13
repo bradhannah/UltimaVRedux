@@ -93,7 +93,7 @@ func (d *CharacterSelectionDialog) GetCurrentOption() CharacterSelectionOption {
 // manager must already be that size.
 func (d *CharacterSelectionDialog) LayoutProblemsAt(width, height int) []string {
 	shell := d.shell
-	shell.factChars = longestFactChars(d.options)
+	shell.measureContent(d.options)
 	shell.ensureLayout(width, height, len(d.options), d.footer())
 	var problems []string
 	shell.titleOutput.Reset()

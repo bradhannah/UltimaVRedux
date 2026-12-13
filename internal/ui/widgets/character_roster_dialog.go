@@ -153,11 +153,16 @@ type characterRosterDialogShell struct {
 	// factChars is the longest "Label: Value" line of the options on show; the
 	// detail pane's text column is laid out to hold it.
 	factChars int
+	// rowWidth is the widest roster row on show, in pixels at the current size:
+	// the focus mark, name and markers, a letter's gap, and the condition. The
+	// roster pane is laid out to hold it.
+	rowWidth int
 
 	lastScreenWidth  int
 	lastScreenHeight int
 	lastFooter       string
 	lastFactChars    int
+	lastRowWidth     int
 }
 
 func newCharacterRosterDialogShell(
@@ -189,7 +194,7 @@ func (s *characterRosterDialogShell) draw(screen *ebiten.Image, view characterRo
 		return
 	}
 	bounds := screen.Bounds()
-	s.factChars = longestFactChars(view.options)
+	s.measureContent(view.options)
 	s.ensureLayout(bounds.Dx(), bounds.Dy(), len(view.options), view.footer)
 	vector.FillRect(
 		screen,
@@ -221,40 +226,81 @@ func longestFactChars(options []CharacterSelectionOption) int {
 	return longest
 }
 
+// measureContent sizes the panes to the options on show: the longest fact for
+// the detail pane and the widest row for the roster pane.
+func (s *characterRosterDialogShell) measureContent(options []CharacterSelectionOption) {
+	s.factChars = longestFactChars(options)
+	s.rowWidth = longestRosterRowWidth(options)
+}
+
+// longestRosterRowWidth measures the widest roster row in the font the row is
+// drawn in, with a full letter's gap between the name and the condition.
+func longestRosterRowWidth(options []CharacterSelectionOption) int {
+	font := GetScaledFont(FontSizeCompact)
+	characterWidth, _ := font.MeasureString("M")
+	gap := int(math.Ceil(characterWidth))
+	widest := 0
+	for _, option := range options {
+		position := ""
+		if option.PartyPosition >= 0 {
+			position = fmt.Sprintf("%d ", option.PartyPosition)
+		}
+		active := ""
+		if option.Active {
+			active = "*"
+		}
+		// The selected row's focus mark is as wide as the blank beside the others.
+		nameWidth, _ := font.MeasureString(">" + characterRosterStateMarker(option.State) + position + option.Name + active)
+		width := int(math.Ceil(nameWidth))
+		if option.Status != "" {
+			statusWidth, _ := font.MeasureString(option.Status)
+			width += gap + int(math.Ceil(statusWidth))
+		}
+		widest = max(widest, width)
+	}
+
+	return widest
+}
+
 func (s *characterRosterDialogShell) ensureLayout(width, height, rowCount int, footer string) {
 	if width <= 0 || height <= 0 {
 		return
 	}
 	if s.titleOutput != nil && width == s.lastScreenWidth && height == s.lastScreenHeight &&
-		len(s.layout.rowRects) == rowCount && footer == s.lastFooter && s.factChars == s.lastFactChars {
+		len(s.layout.rowRects) == rowCount && footer == s.lastFooter &&
+		s.factChars == s.lastFactChars && s.rowWidth == s.lastRowWidth {
 		return
 	}
 	s.lastScreenWidth = width
 	s.lastScreenHeight = height
 	s.lastFooter = footer
 	s.lastFactChars = s.factChars
+	s.lastRowWidth = s.rowWidth
 	s.calculateLayout(width, height, rowCount, footer)
 	s.createOutputs()
 }
 
-// paneWidths returns the panel's width and the roster pane's part of it. The
-// roster keeps its share of the standard width. The detail pane takes the rest,
-// and widens the panel as far as the workspace allows when its text column
-// would otherwise push the value of the longest fact onto the next line.
+// paneWidths returns the panel's width and the roster pane's part of it. Each
+// pane keeps at least its standard share of the panel, and the panel grows by
+// what a pane needs beyond that as far as the workspace allows: the roster pane
+// for its widest row, so a long name shows whole beside its condition, and the
+// detail pane for its longest fact, so the value does not wrap onto the next line.
 func (s *characterRosterDialogShell) paneWidths(availableWidth, workspaceWidth, pixelUnit, padding int) (int, int) {
 	if s.healthRoster {
 		return availableWidth, int(math.Round(float64(availableWidth) * characterHealthRosterRatio))
 	}
 	panelWidth := min(availableWidth, characterRosterDialogMaximumLogicalWidth*pixelUnit)
-	rosterWidth := int(math.Round(float64(panelWidth) * characterRosterDialogRosterRatio))
+	standardRoster := int(math.Round(float64(panelWidth) * characterRosterDialogRosterRatio))
 	characterWidth, _ := GetScaledFont(FontSizeCompact).MeasureString("M")
 	factWidth := int(math.Ceil(characterWidth * float64(s.factChars)))
 	portraitWidth := workspaceWidth / characterRosterDialogMapColumns
 	inset := padding * characterRosterDialogCenterDivisor
 	// Across the detail pane: inset, portrait, gap, text column, inset.
-	detailWidth := inset + portraitWidth + inset + factWidth + inset
+	detailWidth := max(panelWidth-standardRoster, inset+portraitWidth+inset+factWidth+inset)
+	// Across the roster pane: inset, the widest row, inset.
+	rosterWidth := max(standardRoster, inset+s.rowWidth+inset)
 
-	return min(availableWidth, max(panelWidth, rosterWidth+detailWidth)), rosterWidth
+	return min(availableWidth, rosterWidth+detailWidth), rosterWidth
 }
 
 // calculateLayout keeps responsive pane geometry together for bounds review.

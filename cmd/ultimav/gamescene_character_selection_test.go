@@ -119,13 +119,17 @@ func TestRecipientPickersAskTheSameQuestion(t *testing.T) {
 
 // A title must not be cut and a fact must stay on its line at every window
 // size. At 1920x1080 the crystal ball's "Intelligence: 14" was one letter too
-// long, so the number dropped to the next line.
+// long, so the number dropped to the next line. The longest name beside the
+// longest condition is cut unless the window grows to hold the row.
 func TestPickersShowTitlesAndFactsWholeAtEverySupportedSize(t *testing.T) {
 	scene := newCharacterSelectionProfileScene(t)
 	scene.keyboard = input.NewKeyboardWithKeyStateSource(0, noSceneTestKeyHeld)
 	scene.spriteSheet = &sprites.SpriteSheet{SpriteImage: ebiten.NewImage(512, 256)}
 	for index := 0; index < 3; index++ {
-		scene.gameState.PartyState.GetCharacter(index).Intelligence = 14
+		character := scene.gameState.PartyState.GetCharacter(index)
+		character.Intelligence = 14
+		character.Name = [9]byte{'G', 'e', 'o', 'f', 'f', 'r', 'e', 'y'}
+		character.SetStatus(party_state.Poisoned)
 	}
 	recipients := func(title string, context characterSelectionContext) *widgets.CharacterSelectionDialog {
 		return widgets.NewCharacterSelectionDialog(widgets.CharacterSelectionConfig{
