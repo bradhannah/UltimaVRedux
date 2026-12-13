@@ -87,7 +87,7 @@ func whatsNewCaptures() []whatsNewCapture {
 	return []whatsNewCapture{
 		{name: "journal", top: 52, topWide: 0, stage: stageWhatsNewJournal},
 		{name: "map", top: 0, topWide: 0, stage: stageWhatsNewMap},
-		{name: "spells", top: 52, topWide: 0, stage: stageWhatsNewSpells},
+		{name: "spells", top: 52, topWide: 67, stage: stageWhatsNewSpells},
 		{name: "battle", top: 146, topWide: 0, stage: stageWhatsNewBattle},
 		{name: "light", top: 260, topWide: 0, stage: stageWhatsNewLight},
 		configure("experience", gameplayDeedExperienceIndex),
