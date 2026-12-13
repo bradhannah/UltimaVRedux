@@ -127,6 +127,7 @@ from the active game-data directory. For a save pair elsewhere, use the
 
 The game is played with the keyboard. Commands use the original's letter keys
 (for example **A**ttack, **T**alk, **L**ook); press `/` in game for the full list.
+**What's New** on the title menu is a short tour of what Redux adds to the original.
 Esc opens the menu for saving, loading, settings and quitting, and closing the
 window during play offers to save first. Settings, saves and the crash log live
 in your home folder; see [files and folders](docs/INSTALL.md#files-and-folders).

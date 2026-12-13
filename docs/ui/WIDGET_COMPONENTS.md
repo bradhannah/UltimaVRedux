@@ -1280,6 +1280,34 @@ Long text wraps and scrolls at normal typography; the scroll hint reads "More be
 end of a page taller than the card, then "More above", and is left out when the page fits. Scene-owned construction and
 exact dismissal preserve Help's no-time/no-resource contract and nested menu focus.
 
+## Title What's New
+
+`WhatsNewDialog` fills the screen with one `text.WhatsNewCard` at a time under two rows
+of tabs: a picture, a title and a few sentences on the left, and the keys or
+settings that reach the subject on the right. Left/Right, or Tab/Shift+Tab, turn
+the cards without wrapping, and the footer names only the turns the open card
+has. Escape removes that exact instance. The nine cards are written in
+`internal/text/whats_new.go`; a card says what a thing is, why it helps and which
+keys open it, and never names a person, a place or an answer the player should
+find alone. The title row shows ` *` until the tour has been opened once on that
+computer (`Gameplay.Presentation.WhatsNewSeen`, remembered state with no
+Configuration row).
+
+Pictures are stored strips of the game's own screen, embedded at two widths
+(1280 and 1920) under `internal/sprites/assets/whatsnew`. The dialog draws the
+width whose whole multiple nearly fills the window with nearest filtering, so
+every supported window size stays sharp; a window dragged to a size in between
+gets the smallest strip that covers it, fitted smoothly. A widget test checks
+that every tab name and column of words fits at every supported window size.
+
+To retake the pictures after the pictured screens change, create a folder
+outside the repository and run
+`ULTIMA5_WHATS_NEW_CAPTURE_DIR=<folder> go test ./cmd/ultimav -run TestCaptureWhatsNewPictures`
+with the original game data configured. The test stages each subject in the real
+game from the original's opening save and writes both widths; review the strips,
+then copy them over the stored ones. The battle is played in real time, so its
+strip differs from run to run.
+
 ## Title Acknowledgments
 
 `CreditsDialog` accepts detached `text.CreditParagraph` content and an injected

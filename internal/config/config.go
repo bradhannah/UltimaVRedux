@@ -137,6 +137,9 @@ type GameplayConfiguration struct {
 	// HelpHintSeen records that Help has been opened once, retiring its hint.
 	// It is remembered state, not a Configuration row.
 	HelpHintSeen bool
+	// WhatsNewSeen records that What's New has been opened once, retiring its
+	// mark on the title menu.
+	WhatsNewSeen bool
 }
 
 // ConfigurationSettings is the complete player-facing Configuration transaction.
@@ -733,6 +736,7 @@ func setGameplayConfiguration(configuration *viper.Viper, gameplay GameplayConfi
 	configuration.Set(gameplayCombatKeyRepeatKey, gameplay.CombatKeyRepeat)
 	configuration.Set(gameplayCombatPanelsKey, gameplay.CombatPanels)
 	configuration.Set(gameplayHelpHintSeenKey, gameplay.HelpHintSeen)
+	configuration.Set(gameplayWhatsNewSeenKey, gameplay.WhatsNewSeen)
 	configuration.Set(gameplayBatchMerchantTheftKey, gameplay.BatchMerchantTheft)
 	configuration.Set(
 		"Gameplay.Combat.AllowRepeatedMonsterDivision",

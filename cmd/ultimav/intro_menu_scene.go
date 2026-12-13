@@ -43,9 +43,10 @@ const (
 	introChoiceLoad            = 1
 	introChoiceNewGame         = 2
 	introChoiceConfigure       = 3
-	introChoiceNarrative       = 4
-	introChoiceAcknowledgments = 5
-	introChoiceReturnView      = 6
+	introChoiceWhatsNew        = 4
+	introChoiceNarrative       = 5
+	introChoiceAcknowledgments = 6
+	introChoiceReturnView      = 7
 	introNewGameCreate         = 0
 	introNewGameImport         = 1
 	introConfigureDisplay      = 0
@@ -453,11 +454,15 @@ func (m *IntroMenuScene) introMenuState() text.IntroMenuState {
 		enabledChoices[choice] = m.introChoiceEnabled(choice)
 	}
 
+	unopened := make([]bool, len(text.IntroChoices))
+	unopened[introChoiceWhatsNew] = !m.config.GetWhatsNewSeen()
+
 	return text.IntroMenuState{
 		Selection:        m.nCurrentSelection,
 		Enabled:          enabledChoices,
 		SubmenuOpen:      m.submenuOpen,
 		SubmenuSelection: m.submenuSelection,
+		Unopened:         unopened,
 	}
 }
 
@@ -533,6 +538,8 @@ func (m *IntroMenuScene) activateSelection(game *Game) {
 		m.continueLatestPlayerSave(game)
 	case introChoiceLoad:
 		m.openPlayerSaveBrowser(game, playerSaveBrowserLoad, nil)
+	case introChoiceWhatsNew:
+		m.openWhatsNew()
 	case introChoiceNarrative:
 		m.startNarrativeIntroduction()
 	case introChoiceAcknowledgments:

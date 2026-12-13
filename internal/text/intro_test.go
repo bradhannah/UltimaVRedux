@@ -48,8 +48,8 @@ func TestIntroMenuChoicePositionsFitPanel(t *testing.T) {
 	}
 }
 
-func TestIntroMenuTreeKeepsSevenTopLevelRows(t *testing.T) {
-	const topLevelRows = 7
+func TestIntroMenuTreeKeepsEightTopLevelRows(t *testing.T) {
+	const topLevelRows = 8
 	if len(IntroChoices) != topLevelRows {
 		t.Fatalf("top-level row count = %d, want %d", len(IntroChoices), topLevelRows)
 	}
@@ -81,17 +81,14 @@ func TestIntroMenuTreeKeepsSevenTopLevelRows(t *testing.T) {
 	}
 }
 
-func TestIntroMenuSevenRowsUseTheirOwnRowHeight(t *testing.T) {
-	sevenRowHeight := introMenuFontHeightPercent(len(IntroChoices))
+func TestIntroMenuEightRowsUseTheReferenceRowHeight(t *testing.T) {
+	eightRowHeight := introMenuFontHeightPercent(len(IntroChoices))
 	want := introFontReferenceHeight * introTextCoverage / float64(len(IntroChoices))
-	if math.Abs(sevenRowHeight-want) > 1e-12 {
-		t.Fatalf("seven-row font height = %f, want %f", sevenRowHeight, want)
+	if math.Abs(eightRowHeight-want) > 1e-12 {
+		t.Fatalf("eight-row font height = %f, want %f", eightRowHeight, want)
 	}
-	if sevenRowHeight <= introMenuFontHeightPercent(introMenuMaxChoices) {
-		t.Fatalf("seven rows must draw larger than the nine-row layout, got %f", sevenRowHeight)
-	}
-	if sevenRowHeight > introBaseFontHeight {
-		t.Fatalf("seven-row font height = %f exceeds base height %f", sevenRowHeight, introBaseFontHeight)
+	if eightRowHeight > introBaseFontHeight {
+		t.Fatalf("eight-row font height = %f exceeds base height %f", eightRowHeight, introBaseFontHeight)
 	}
 }
 
@@ -131,15 +128,15 @@ func TestIntroMarkerBandsMirrorSymmetrically(t *testing.T) {
 }
 
 func TestIntroSubmenuChildrenFollowTheOpenParent(t *testing.T) {
-	closed := IntroMenuState{Selection: 3, Enabled: nil, SubmenuOpen: false, SubmenuSelection: 0}
+	closed := IntroMenuState{Selection: 3, Enabled: nil, SubmenuOpen: false, SubmenuSelection: 0, Unopened: nil}
 	if children := introSubmenuChildren(closed); children != nil {
 		t.Fatalf("closed menu children = %v, want none", children)
 	}
-	configure := IntroMenuState{Selection: 3, Enabled: nil, SubmenuOpen: true, SubmenuSelection: 1}
+	configure := IntroMenuState{Selection: 3, Enabled: nil, SubmenuOpen: true, SubmenuSelection: 1, Unopened: nil}
 	if children := introSubmenuChildren(configure); len(children) != 4 || children[2] != "Gameplay" {
 		t.Fatalf("Configure children = %v, want Display, Audio, Gameplay, Set Game Files", children)
 	}
-	leaf := IntroMenuState{Selection: 0, Enabled: nil, SubmenuOpen: true, SubmenuSelection: 0}
+	leaf := IntroMenuState{Selection: 0, Enabled: nil, SubmenuOpen: true, SubmenuSelection: 0, Unopened: nil}
 	if children := introSubmenuChildren(leaf); len(children) != 0 {
 		t.Fatalf("Journey Onward children = %v, want none", children)
 	}
