@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bradhannah/UltimaVRedux/internal/config"
+	"github.com/bradhannah/UltimaVRedux/internal/display"
 	"github.com/bradhannah/UltimaVRedux/internal/originaldata"
 	"github.com/bradhannah/UltimaVRedux/internal/platform/texteditor"
 	"github.com/bradhannah/UltimaVRedux/internal/ui/widgets"
@@ -124,7 +125,6 @@ func TestDataSetupSceneTitleCandidatesPreselectAndMarkActiveInstallation(t *test
 	assert.Equal(t, active.Path, selected.ID)
 	assert.True(t, selected.Newest)
 	assert.Equal(t, []widgets.SaveSlotDetail{
-		{Label: "Folder", Value: active.Path},
 		{Label: setupSourceDetailLabel, Value: ""},
 		{Label: "Session", Value: "Active this session"},
 		{Label: "Next launch", Value: "Not selected"},
@@ -454,6 +454,12 @@ func TestDataSetupSceneSearchDetailsIncludeStartupErrorsRootsAndLimits(t *testin
 	assert.Equal(t, "Settings", views[0].Label)
 	assert.Equal(t, "/games/ultima-v", views[2].Details[0].Value)
 	assert.Contains(t, views[3].Problem, "bounded search stopped")
+	for _, view := range []widgets.SaveSlotView{views[0], views[3]} {
+		assert.Equal(t, view.Problem, view.Description, "the sentence is the entry's description, said once")
+		for _, detail := range view.Details {
+			assert.NotEqual(t, "Reason", detail.Label)
+		}
+	}
 }
 
 func TestDataSetupSceneCheckAgainRefreshesExternallyEditedPath(t *testing.T) {
@@ -550,3 +556,39 @@ func updateDataSetupUntil(
 }
 
 var _ texteditor.Launcher = dataSetupEditorStub{}
+
+// The text under the heading is drawn in a panel three quarters of the screen
+// wide. Its lines must be wrapped to that panel, even around a long folder path,
+// at every window size: a line wider than the panel is cut off at both ends.
+func TestDataSetupBodyTextFitsItsPanelAtEverySize(t *testing.T) {
+	manager := display.GetManager()
+	saved := *manager
+	t.Cleanup(func() { *manager = saved })
+	longHome := "/home/avatar/a-folder-with-a-rather-long-name/Games/Retro/Ultima/Collection/Edition"
+	for _, resolution := range config.SupportedWindowResolutions() {
+		bounds := logicalGameBounds(resolution.X, resolution.Y)
+		manager.PublishLogicalSize(bounds.Dx(), bounds.Dy())
+		for _, drawing := range []struct {
+			name string
+			show func(*dataSetupScene, *ebiten.Image)
+		}{
+			{"search", func(scene *dataSetupScene, screen *ebiten.Image) { scene.drawSearch(screen) }},
+			{"validation", func(scene *dataSetupScene, screen *ebiten.Image) {
+				scene.validationActivity = "Checking " + longHome + "/Ultima_5/Gold"
+				scene.drawValidation(screen)
+			}},
+		} {
+			scene, _ := newDataSetupTestScene(t, dataSetupFirstRun)
+			scene.host = originaldata.HostProfile{GOOS: "linux", HomeDirectory: longHome, Environment: map[string]string{}}
+			screen := newPresentationRaster(bounds.Dx(), bounds.Dy())
+			drawing.show(scene, screen)
+			screen.Deallocate()
+			for _, line := range strings.Split(scene.body.GetOutputStr(false), "\n") {
+				lineWidth, _ := scene.font.MeasureString(strings.TrimSpace(line))
+				assert.LessOrEqual(t, int(lineWidth), bounds.Dx()*3/4,
+					"%s text at %dx%d: %q", drawing.name, resolution.X, resolution.Y, line)
+			}
+			scene.Dispose()
+		}
+	}
+}

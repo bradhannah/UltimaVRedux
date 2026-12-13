@@ -44,6 +44,7 @@ func TestV27ExperienceRecordsPromoteRoundTripAndReject(t *testing.T) {
 	}
 
 	delete(body, "circleStudy") // Version 28 added it; this document stands in for older saves.
+	delete(body, "equipmentHeld")
 	body["version"] = 26
 	admitted, err := json.Marshal(document)
 	require.NoError(t, err)

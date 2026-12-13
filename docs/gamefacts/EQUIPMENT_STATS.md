@@ -26,7 +26,7 @@ during unresolved combat; this restriction ends after victory and does not cover
 all equipment categories.
 
 Redux presents complete equipment identities in Ready's loadout, available rows,
-comparison headings and Strength budget; see [EQUIP-0003](EQUIPMENT_ORIGINAL_DATA.md#equip-0003).
+comparison headings and Strength breakdown; see [EQUIP-0003](EQUIPMENT_ORIGINAL_DATA.md#equip-0003).
 Both hand rows identify a two-handed occupant, distinguishing the actual occupied
 slot from its reserved partner. This is display information, not a second equipped
 copy or additional Strength charge.

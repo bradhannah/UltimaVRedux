@@ -478,6 +478,16 @@ func (d *AtlasDialog) drawMapCallout(screen *ebiten.Image, callout atlasMapCallo
 	d.label.DrawPanelContent(screen, plate.Min.Add(image.Pt(3*unit, 3*unit)), plate.Dx()-6*unit, etext.AlignStart)
 }
 
+// atlasRegionNameColor is the colour of control hints at half strength
+// (premultiplied), so region names sit behind place nameplates, the player's
+// position and note flags.
+func atlasRegionNameColor() color.Color {
+	red, green, blue, alpha := DialogControlHintColor.RGBA()
+	half := func(channel uint32) uint16 { return uint16(channel >> 1) } //nolint:gosec // A 16-bit channel halved fits.
+
+	return color.RGBA64{R: half(red), G: half(green), B: half(blue), A: half(alpha)}
+}
+
 // Regions are area typography, not synthetic AtlasEntry points. They remain
 // subdued in every Places filter/label mode and yield to the selected nameplate.
 func (d *AtlasDialog) drawRegionLabels(screen *ebiten.Image, plates ...image.Rectangle) {
@@ -551,7 +561,7 @@ func (d *AtlasDialog) drawRegionLabel(screen *ebiten.Image, lines []string, rect
 	d.label.Reset()
 	d.label.SetMaxCharsPerLine(maxChars)
 	for _, line := range lines {
-		d.label.AppendLine().Text(line, DialogControlHintColor).Done()
+		d.label.AppendLine().Text(line, atlasRegionNameColor()).Done()
 	}
 	d.label.DrawPanelContent(screen, rect.Min, rect.Dx(), etext.AlignCenter)
 }

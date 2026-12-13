@@ -68,7 +68,8 @@ func TestZStatsSpellSummaryStaysFixedWhileOnlyOverflowBodyPages(t *testing.T) {
 			summary := dialog.summaryOutput.GetOutputStr(false)
 			require.Contains(t, summary, "Circle: 1")
 			require.Contains(t, summary, "MP cost: 1")
-			require.Contains(t, summary, "Prepared: 2")
+			require.Contains(t, summary, "In Lor (2)")
+			require.NotContains(t, summary, "Prepared")
 			require.Contains(t, dialog.detailOutput.GetOutputStr(false), "Formula: Untested")
 			_, top, _ := dialog.catalogDetailRects(dialog.layout.globalDetailRect)
 			before := make([]byte, top.Dx()*top.Dy()*4)
@@ -192,7 +193,8 @@ func TestZStatsArmoryNamesUseNormalFontAndFitActualCatalogWidth(t *testing.T) {
 
 			dialog.switchTab(ZStatsDossierArmoryTab)
 			dialog.prepareArmoryDetail(dialog.layout.globalDetailRect)
-			require.Contains(t, dialog.summaryOutput.GetOutputStr(false), "65535 / 6")
+			require.Contains(t, dialog.summaryOutput.GetOutputStr(false), "Long Sword (65535)")
+			require.Contains(t, dialog.summaryOutput.GetOutputStr(false), "Readied: 6")
 		})
 	}
 }

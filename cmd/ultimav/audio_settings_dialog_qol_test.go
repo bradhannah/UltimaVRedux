@@ -74,13 +74,12 @@ func TestConfigurationQoLHelpUsesApprovedFontSafeParagraphs(t *testing.T) {
 			"Change how quickly combat actions and animations play.", "",
 			"1x is normal speed.", "Higher values make combat faster.",
 			"Ludicrous also skips movement and missile animation.", "",
-			"Choose 0.5x, 1x, 1.5x, 2x, 3x, 4x, 6x, 8x, 12x, 16x, 20x or Ludicrous.", "",
 			"Default: 1x",
 		},
 		gameplayMaxActionPopupsIndex: {
 			"Choose how many action messages can appear over the map at once.", "",
 			"Off hides these popups.", "Messages still appear in the lower-right text area.", "",
-			"Choose Off, 1, 2 or 3.", "", "Default: 3",
+			"Default: 3",
 		},
 		gameplayConfirmQuickSaveIndex: {
 			"On: Q asks before it saves, and Ctrl+Q before it loads.", "Off: Q saves and Ctrl+Q loads at once.", "",
@@ -115,15 +114,13 @@ func TestConfigurationQoLHelpUsesApprovedFontSafeParagraphs(t *testing.T) {
 		// sentence and blank paragraph separator occupies its own physical row.
 		dialog.focusedGameplayIndex = index
 		dialog.detailOutput.SetMaxCharsPerLine(1000)
-		populateGameplayDetail(dialog.detailOutput, setting, dialog.gameplaySettingDisplayValue())
-		require.Equal(t, len(lines)+4, dialog.detailOutput.GetPanelContentLineCount())
+		populateGameplayDetail(dialog.detailOutput, setting)
+		require.Equal(t, len(lines), dialog.detailOutput.GetPanelContentLineCount())
 		actualRows := strings.Split(strings.TrimSpace(dialog.detailOutput.GetOutputStr(true)), "\n")
 		for row := range actualRows {
 			actualRows[row] = strings.TrimSpace(actualRows[row])
 		}
-		wantRows := append([]string{setting.label, ""}, lines...)
-		wantRows = append(wantRows, "", "Value: "+dialog.gameplaySettingDisplayValue())
-		assert.Equal(t, wantRows, actualRows)
+		assert.Equal(t, lines, actualRows, "the pane is the description and the default, nothing the row already shows")
 	}
 
 	for _, resolution := range config.SupportedWindowResolutions() {
@@ -137,8 +134,7 @@ func TestConfigurationQoLHelpUsesApprovedFontSafeParagraphs(t *testing.T) {
 			dialog.focusedGameplayIndex = index
 			dialog.prepareGameplayDetail()
 			setting := gameplaySettings()[index]
-			rows := gametext.MeasureText(setting.label, dialog.detailOutput.Font,
-				dialog.detailOutput.GetLineSpacing(), chars).Lines + 3
+			rows := 0
 			for _, line := range lines {
 				rows += max(1, gametext.MeasureText(line, dialog.detailOutput.Font,
 					dialog.detailOutput.GetLineSpacing(), chars).Lines)
@@ -148,9 +144,9 @@ func TestConfigurationQoLHelpUsesApprovedFontSafeParagraphs(t *testing.T) {
 			assert.LessOrEqual(t, int(math.Ceil(dialog.detailOutput.GetTotalHeightForLines(rows))),
 				dialog.layout.gameplayDetail.Dy()-inset*audioSettingsCenterDivisor,
 				"complete paragraphs for %s must fit %dx%d", setting.label, resolution.X, resolution.Y)
-			assert.Equal(t, strings.Fields(setting.label+" "+strings.Join(lines, " ")+" Value: "+dialog.gameplaySettingDisplayValue()),
+			assert.Equal(t, strings.Fields(strings.Join(lines, " ")),
 				strings.Fields(dialog.detailOutput.GetOutputStr(false)))
-			blankRows, wantBlankRows := 0, 2 // After the heading and before Value.
+			blankRows, wantBlankRows := 0, 0
 			for _, line := range lines {
 				if line == "" {
 					wantBlankRows++
@@ -173,13 +169,11 @@ func TestConfigurationNumericHelpFollowsSpecifications(t *testing.T) {
 	assert.Equal(t, []string{
 		"Change how quickly combat actions and animations play.", "",
 		"2x is normal speed.", "Higher values make combat faster.", "",
-		"Choose 1x, 2x or 3x.", "", "Default: 2x",
+		"Default: 2x",
 	}, combatSpeedHelpLines(config.NumericSettingSpec{Min: 1, Max: 3, Step: 1, Default: 2}))
 	assert.Contains(t, combatSpeedHelpLines(config.NumericSettingSpec{
 		Min: 0.5, Max: 8, Step: 0.5, Default: 1, Values: []float64{0.5, 1, 8},
-	}), "Choose 0.5x, 1x or 8x.")
-	assert.Contains(t, actionPopupsHelpLines(config.NumericSettingSpec{Min: 0, Max: 4, Step: 2, Default: 2}),
-		"Choose Off, 2 or 4.")
+	}), "Default: 1x")
 	assert.Contains(t, actionPopupsHelpLines(config.NumericSettingSpec{Min: 0, Max: 4, Step: 2, Default: 2}), "Default: 2")
 }
 

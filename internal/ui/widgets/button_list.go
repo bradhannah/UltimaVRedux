@@ -364,9 +364,13 @@ func (b *ButtonListModal) measureLayout(width, height, pixelUnit int) (image.Rec
 		int(math.Round(b.gameScreenPercents.EndPercentY*float64(height))),
 	)
 	rowWidth := max(1, int(math.Round(b.buttonWidthPercent*float64(width))))
+	rowWidth, rowsWidened := b.rowWidthForLabels(rowWidth, pixelUnit)
 	cardWidth := rowWidth + padding*buttonListCenterDivisor
 	if b.borderWidthPercent > 0 {
 		cardWidth = int(math.Round(b.borderWidthPercent * float64(width)))
+		if rowsWidened {
+			cardWidth = max(cardWidth, rowWidth+padding*buttonListCenterDivisor)
+		}
 	}
 	titleWidth, _ := b.titleOutput.Font.MeasureString(b.titleText)
 	footerTopWidth, _ := b.footerOutput.Font.MeasureString(buttonListFooterTopText)
@@ -403,6 +407,22 @@ func (b *ButtonListModal) measureLayout(width, height, pixelUnit int) (image.Rec
 		footerHeight:      footerHeight,
 		cardHeight:        cardHeight,
 	}
+}
+
+// rowWidthForLabels is a row as wide as its longest label needs: wrapped, only
+// the last word of a label would be drawn in the row. Rows whose labels fit keep
+// the requested width.
+func (b *ButtonListModal) rowWidthForLabels(requested, pixelUnit int) (int, bool) {
+	widest := 0
+	for _, item := range b.items {
+		labelWidth, _ := b.rowOutput.Font.MeasureString(item.text)
+		widest = max(widest, int(math.Ceil(labelWidth)))
+	}
+	if widest <= requested {
+		return requested, false
+	}
+
+	return widest + pixelUnit*buttonListCenterDivisor, true
 }
 
 func (b *ButtonListModal) configureLayoutOutputs(contentWidth, rowWidth int) int {

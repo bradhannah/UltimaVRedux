@@ -309,14 +309,26 @@ func (s *dataSetupScene) drawValidation(screen *ebiten.Image) {
 	s.heading.Reset()
 	s.heading.AppendLine().WithAlignment(etext.AlignCenter).White("CHECK ULTIMA V GAME FILES").Done()
 	s.heading.DrawPanelContent(screen, image.Pt(width/10, height/5), width*8/10, etext.AlignCenter)
+	s.fitBodyToPanel(setupBodyPanelWidth(width))
 	s.body.Reset()
 	s.body.AppendLine().WithAlignment(etext.AlignCenter).White(s.validationActivity).WordWrap().Done()
 	s.body.AppendLine().WithAlignment(etext.AlignCenter).
 		White("Your original files will not be changed.").Done()
-	s.body.DrawPanelContent(screen, image.Pt(width/8, height*2/5), width*3/4, etext.AlignCenter)
+	s.body.DrawPanelContent(screen, image.Pt(width/8, height*2/5), setupBodyPanelWidth(width), etext.AlignCenter)
 	s.footer.Reset()
 	widgets.AppendControlHints(s.footer.AppendLine().WithAlignment(etext.AlignCenter), "[Esc] Cancel").Done()
 	s.footer.DrawPanelContent(screen, image.Pt(width/10, height*4/5), width*8/10, etext.AlignCenter)
+}
+
+// setupBodyPanelWidth is the width of the centred text panel under the heading.
+func setupBodyPanelWidth(screenWidth int) int {
+	return screenWidth * 3 / 4
+}
+
+// fitBodyToPanel wraps the body text to the panel it is drawn in, so no line is
+// wider than the panel at any window size.
+func (s *dataSetupScene) fitBodyToPanel(panelWidth int) {
+	s.body.SetMaxCharsPerLine(max(1, s.body.Font.CharsForWidth(panelWidth)))
 }
 
 func (s *dataSetupScene) initializeText() {
@@ -332,13 +344,14 @@ func (s *dataSetupScene) drawSearch(screen *ebiten.Image) {
 	s.heading.Reset()
 	s.heading.AppendLine().WithAlignment(etext.AlignCenter).White("LOCATE ULTIMA V GAME FILES").Done()
 	s.heading.DrawPanelContent(screen, image.Pt(width/10, height/5), width*8/10, etext.AlignCenter)
+	s.fitBodyToPanel(setupBodyPanelWidth(width))
 	s.body.Reset()
 	s.body.AppendLine().WithAlignment(etext.AlignCenter).White("Looking in the usual places...").Done()
 	s.body.AppendLine().WithAlignment(etext.AlignCenter).
 		White("Checking configured folders, GOG and Heroic installations, and your home UltimaV folder").WordWrap().Done()
 	s.body.AppendLine().WithAlignment(etext.AlignCenter).
 		White("Recommended fallback: " + originaldata.RecommendedDirectory(s.host)).WordWrap().Done()
-	s.body.DrawPanelContent(screen, image.Pt(width/8, height*2/5), width*3/4, etext.AlignCenter)
+	s.body.DrawPanelContent(screen, image.Pt(width/8, height*2/5), setupBodyPanelWidth(width), etext.AlignCenter)
 	s.footer.Reset()
 	widgets.AppendControlHints(s.footer.AppendLine().WithAlignment(etext.AlignCenter), "[Esc] Cancel").Done()
 	s.footer.DrawPanelContent(screen, image.Pt(width/10, height*4/5), width*8/10, etext.AlignCenter)
@@ -544,7 +557,7 @@ func (s *dataSetupScene) showSingleCandidate(game *Game, candidate originaldata.
 	s.candidateSelectionID = candidate.Path
 	s.candidateFromBrowser = false
 	description := fmt.Sprintf(
-		"Redux found Ultima V.\nSource: %s\nFolder: %s\nYour original files will not be changed.",
+		"Source: %s\nFolder: %s\nYour original files will not be changed.",
 		candidate.Label, candidate.Path,
 	)
 	if s.status != "" {
@@ -588,6 +601,7 @@ func (s *dataSetupScene) showCandidateBrowser(
 		Title: "Choose Game Files", PrimaryActionLabel: "Use Selected", CancelActionLabel: s.cancelLabel(),
 		InitialSelectionID: initialSelectionID, NewestLegend: newestLegend,
 		ReviewLabel: "Selected Folder", RequireExplicitSelection: false, Notice: notice, Keyboard: s.keyboard,
+		StackedRows: true,
 		Placement: sprites.PercentBasedPlacement{
 			StartPercentX: 0, EndPercentX: 0, StartPercentY: 0, EndPercentY: 0,
 		},
@@ -621,7 +635,6 @@ func (s *dataSetupScene) dataCandidateView(candidate originaldata.Candidate) wid
 	active := s.candidateIsActive(candidate)
 	pending := s.candidateIsPending(candidate)
 	details := []widgets.SaveSlotDetail{
-		{Label: "Folder", Value: candidate.Path},
 		{Label: setupSourceDetailLabel, Value: string(candidate.Source)},
 	}
 	if s.mode == dataSetupFromTitle {
@@ -733,6 +746,7 @@ func (s *dataSetupScene) showSearchDetails(game *Game) {
 	browser = widgets.NewSaveSlotBrowser(views, widgets.SaveSlotBrowserConfig{
 		Title: "Search Details", PrimaryActionLabel: setupBackLabel, CancelActionLabel: setupBackLabel,
 		InitialSelectionID: "", NewestLegend: "", ReviewLabel: "",
+		StackedRows:              true,
 		RequireExplicitSelection: false,
 		Notice:                   "Only the usual places were searched, not the whole computer.",
 		Keyboard:                 s.keyboard,
@@ -761,7 +775,7 @@ func (s *dataSetupScene) searchDetailViews() []widgets.SaveSlotView {
 		views = append(views, widgets.SaveSlotView{
 			ID: fmt.Sprintf("startup-%d", len(views)), Label: label, Status: "Needs attention",
 			RowSummary: "Startup", ReviewValue: "", Description: err.Error(), Newest: false, HasSave: false,
-			NavigationDisabled: false, Details: []widgets.SaveSlotDetail{{Label: "Reason", Value: err.Error()}},
+			NavigationDisabled: false, Details: nil,
 			Problem: err.Error(), PrimaryEnabled: true,
 		})
 	}
@@ -790,7 +804,6 @@ func (s *dataSetupScene) searchDetailViews() []widgets.SaveSlotView {
 			NavigationDisabled: false,
 			Details: []widgets.SaveSlotDetail{
 				{Label: "Path", Value: detail.Path},
-				{Label: "Reason", Value: detail.Reason},
 			},
 			Problem: detail.Reason, PrimaryEnabled: true,
 		})

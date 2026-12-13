@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -1001,6 +1002,10 @@ func combatSpellMissile(spell references.Spell) references.MissileType {
 	}
 }
 
+// showCurrentCombatAttackPrompt names the weapon about to strike. Beside a Turn
+// Order panel it says no more than that: the panel shows the weapon's range,
+// the target and its distance, and the battle text stays in view above. With
+// panels Off the message window is the only place for the count and the keys.
 func (g *GameScene) showCurrentCombatAttackPrompt() {
 	targeting := g.gameState.CombatScene.AttackTargeting
 	if targeting == nil {
@@ -1017,9 +1022,15 @@ func (g *GameScene) showCurrentCombatAttackPrompt() {
 	if source.Equipment == references.NoEquipment {
 		name = "Bare Hands"
 	}
+	if g.combatLayout().showsTurnOrder() {
+		for _, row := range g.attackNameRows(name, targeting.SourceIndex+1, len(targeting.Sources)) {
+			g.addRowStr(row)
+		}
+		g.showCombatAttackTargetContext()
+
+		return
+	}
 	g.addRowStr(fmt.Sprintf("Attack %d/%d: %s", targeting.SourceIndex+1, len(targeting.Sources), name))
-	g.appendLineBuilderDualOutput().Text("R: ", widgets.DialogLabelColor).Text("Range", widgets.DialogValueColor).
-		Text("  D: ", widgets.DialogLabelColor).Text("Distance", widgets.DialogValueColor).WordWrap().Done()
 	escape := combatAimCancelLabel
 	if targeting.SourceIndex > 0 {
 		escape = "Skip item"
@@ -1027,6 +1038,21 @@ func (g *GameScene) showCurrentCombatAttackPrompt() {
 	g.showCombatAimControls(combatAttackActionLabel, escape)
 	widgets.AppendControlHints(g.appendLineBuilderDualOutput(), "[Space] Skip at origin").WordWrap().Done()
 	g.showCombatAttackTargetContext()
+}
+
+// attackNameRows names the weapon and, for one of several attacks, which it is.
+// The count stays whole: beside the name when the row holds both, otherwise on
+// the next row, so the message window never splits it.
+func (g *GameScene) attackNameRows(name string, number, total int) []string {
+	if total <= 1 {
+		return []string{name}
+	}
+	count := fmt.Sprintf("(%d of %d)", number, total)
+	if utf8.RuneCountInString(name)+len(" ")+utf8.RuneCountInString(count) <= g.output.MaxCharsPerLine() {
+		return []string{name + " " + count}
+	}
+
+	return []string{name, count}
 }
 
 func (g *GameScene) showCombatAttackTargetContext() {
@@ -1038,7 +1064,11 @@ func (g *GameScene) showCombatAttackTargetContext() {
 	if preview.Aim.Status == game_state.CombatShotChooseTarget {
 		message = "Choose target"
 	} else if preview.Aim.Actor != nil {
-		message = "Target: " + preview.Aim.Name + " - " + combatActorContext(*preview.Aim.Actor)
+		message = "Target: " + preview.Aim.Name
+		// The Turn Order panel labels its verdict with the target's side.
+		if context := combatActorContext(*preview.Aim.Actor, g.combatLayout().showsTurnOrder()); context != "" {
+			message += " - " + context
+		}
 	}
 	g.gameState.SystemCallbacks.Message.ShowCommandPrompt(message)
 }

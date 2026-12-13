@@ -30,60 +30,44 @@ func TestSpellSearchStripFieldsStayBoundedAcrossConsumersAndResolutions(t *testi
 				dialog.layout.spellSearchRect.Inset(dialog.layout.padding),
 				view.searchRect.Inset(view.padding), // unchanged Cast/Mix full-width placement
 			} {
-				var screen *ebiten.Image
-				if size.X == 1366 || size.X == 2560 {
-					screen = ebiten.NewImageWithOptions(rect, nil)
-					t.Cleanup(screen.Dispose)
-				}
-				for _, count := range []int{0, 1, 9, 10, 47} {
-					browser.filtered = make([]int, count)
-					for _, mode := range []spellBrowserFilter{spellFilterAll, spellFilterPrepared, spellFilterMixable} {
-						browser.filterMode = mode
-						for _, query := range []string{"", "poison", "poison energy", strings.Repeat("écho words ", 24) + "latest words"} {
-							browser.query, browser.searching = query, true
-							inputRect, filterRect, matchesRect := view.prepareSearch(browser, rect)
-							require.Equal(t, query, browser.query)
-							shown := view.search.GetOutputStr(false)
-							require.True(t, strings.HasPrefix(shown, "Search: "))
-							require.True(t, strings.HasSuffix(shown, "_"))
-							require.True(t, utf8.ValidString(shown))
-							if len(query) > 128 {
-								require.Contains(t, shown, "Search: ...")
-								require.True(t, strings.HasSuffix(shown, "latest words_"))
-							} else {
-								require.Equal(t, "Search: "+query+"_", shown)
-							}
-							require.Equal(t, "Filter: "+mode.label(), view.filter.GetOutputStr(false))
-							require.Equal(t, fmt.Sprintf("Matches: %d", count), view.matches.GetOutputStr(false))
-							require.Equal(t, 1, view.search.GetPanelContentLineCount())
-							require.Equal(t, 1, view.filter.GetPanelContentLineCount())
-							require.Equal(t, 1, view.matches.GetPanelContentLineCount())
-							require.Less(t, filterRect.Max.X, matchesRect.Min.X)
-							require.LessOrEqual(t, inputRect.Max.Y, filterRect.Min.Y)
-							for _, field := range []struct {
-								value  string
-								bounds image.Rectangle
-							}{
-								{shown, inputRect}, {view.filter.GetOutputStr(false), filterRect}, {view.matches.GetOutputStr(false), matchesRect},
-							} {
-								width, _ := view.font.MeasureString(field.value)
-								require.LessOrEqual(t, width, float64(field.bounds.Dx()))
-								require.True(t, field.bounds.In(rect))
-							}
-							// Draw the count alone to prove right alignment within its independent field.
-							// Its alignment depends on count width, not the query or filter.
-							if screen == nil || mode != spellFilterAll || query != "" {
-								continue
-							}
-							screen.Clear()
-							drawSpellOutput(screen, view.matches, matchesRect, 0, 1)
-							pixels := renderedContentBounds(t, screen)
-							require.True(t, pixels.In(matchesRect))
-							require.LessOrEqual(t, matchesRect.Max.X-pixels.Max.X, view.padding)
+				for _, mode := range []spellBrowserFilter{spellFilterAll, spellFilterPrepared, spellFilterMixable, spellFilterReady} {
+					browser.filterMode = mode
+					for _, query := range []string{"", "poison", "poison energy", strings.Repeat("écho words ", 24) + "latest words"} {
+						browser.query, browser.searching = query, true
+						inputRect, filterRect := view.prepareSearch(browser, rect)
+						require.Equal(t, query, browser.query)
+						shown := view.search.GetOutputStr(false)
+						require.True(t, strings.HasPrefix(shown, "Search: "))
+						require.True(t, strings.HasSuffix(shown, "_"))
+						require.True(t, utf8.ValidString(shown))
+						if len(query) > 128 {
+							require.Contains(t, shown, "Search: ...")
+							require.True(t, strings.HasSuffix(shown, "latest words_"))
+						} else {
+							require.Equal(t, "Search: "+query+"_", shown)
 						}
+						require.Equal(t, 1, view.search.GetPanelContentLineCount())
+						require.Equal(t, inputRect.Min.Y, rect.Min.Y)
+						require.Equal(t, view.lineHeight, inputRect.Dy())
+						width, _ := view.font.MeasureString(shown)
+						require.LessOrEqual(t, width, float64(inputRect.Dx()))
+						if mode == spellFilterAll {
+							require.Empty(t, view.filter.GetOutputStr(false), "All known is not named")
+							require.True(t, filterRect.Empty())
+							continue
+						}
+						// The filter stands at the right end of the same row, apart from what is typed.
+						require.Equal(t, "Filter: "+mode.label(), view.filter.GetOutputStr(false))
+						require.Equal(t, 1, view.filter.GetPanelContentLineCount())
+						require.Equal(t, inputRect.Min.Y, filterRect.Min.Y)
+						require.Equal(t, rect.Max.X, filterRect.Max.X)
+						require.Greater(t, filterRect.Min.X-inputRect.Max.X, view.padding, "typed text and the filter keep a letter apart")
+						width, _ = view.font.MeasureString(view.filter.GetOutputStr(false))
+						require.LessOrEqual(t, width, float64(filterRect.Dx()))
 					}
 				}
 				browser.syllables, browser.searching = "IL", false
+				browser.filterMode = spellFilterMixable
 				view.prepareSearch(browser, rect)
 				require.Contains(t, view.search.GetOutputStr(false), "Spell: IL")
 				require.Contains(t, view.search.GetOutputStr(false), "In Lor")
@@ -125,11 +109,9 @@ func TestZStatsSpellStripTracksKeyboardAndSurvivesTabsResizeAndMixRefresh(t *tes
 		clear(held)
 		keyboard.ClearFrameConsumption()
 		prepare()
-		require.Equal(t, fmt.Sprintf("Matches: %d", len(dialog.spellBrowser.filtered)), dialog.spellView.matches.GetOutputStr(false))
 	}
 	prepare()
 	require.Equal(t, "Spell: _  "+spellInitialsPrompt, dialog.spellView.search.GetOutputStr(false))
-	require.Equal(t, "Matches: 47", dialog.spellView.matches.GetOutputStr(false))
 	press(ebiten.KeySlash)
 	for _, key := range []ebiten.Key{ebiten.KeyP, ebiten.KeyO, ebiten.KeyI, ebiten.KeyS, ebiten.KeyO, ebiten.KeyN} {
 		press(key)
@@ -138,7 +120,6 @@ func TestZStatsSpellStripTracksKeyboardAndSurvivesTabsResizeAndMixRefresh(t *tes
 	press(ebiten.KeySpace)
 	press(ebiten.KeyQ)
 	require.Contains(t, dialog.spellView.search.GetOutputStr(false), "POISON Q_")
-	require.Equal(t, "Matches: 0", dialog.spellView.matches.GetOutputStr(false))
 	require.Nil(t, dialog.selectedSpell())
 	require.Empty(t, dialog.detailOutput.GetOutputStr(false))
 	require.Equal(t, "No matching spells.", dialog.emptyListText())

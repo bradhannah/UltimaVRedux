@@ -111,6 +111,9 @@ func assertHistoricalPersistedBase(t *testing.T, original []byte, recaptured sav
 	if version < 28 {
 		delete(current, "circleStudy") // Older saves have no member studied.
 	}
+	if version < 29 {
+		delete(current, "equipmentHeld") // Older saves start from what the party holds.
+	}
 	require.Equal(t, old, current, "every persisted field must survive promotion and hydration")
 	t.Logf("v%d: full persisted base, hydration/recapture and metadata preserved", version)
 }

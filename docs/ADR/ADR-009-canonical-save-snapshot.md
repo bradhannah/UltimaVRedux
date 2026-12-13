@@ -115,6 +115,9 @@ The record of quest deeds already paid experience follows its checkpoint too, so
 a reload can neither pay a deed twice nor lose a payment.
 The record of members who have taken circle study follows its checkpoint in the
 same way, so a reload returns both the mark and the gold paid for it.
+The record of equipment kinds the party has held follows its checkpoint too. It
+only informs which rows Z-Stats lists, and a save older than the record starts
+it from what the party holds.
 Fleet identity likewise follows each actual vehicle across parked/boarded forms,
 with one checkpoint allocation watermark and no duplicate position/history store.
 Registration requires a real eligible boat-use boundary; acquiring a sextant or

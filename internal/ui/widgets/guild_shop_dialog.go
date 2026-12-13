@@ -579,7 +579,7 @@ func (d *GuildShopDialog) footerGuidance() string {
 	case GuildShopBrowse:
 		return "[Up/Down] Select   [Enter] Buy   [Esc] Leave"
 	case GuildShopAwaitingQuantity:
-		return "Choose purchase quantity"
+		return ""
 	case GuildShopAwaitingResult:
 		return ""
 	case GuildShopError:
@@ -755,7 +755,7 @@ func guildSelectionNote(quote game_state.GuildOfferQuote) (string, bool) {
 			return "Thou canst not carry any more!", true
 		}
 
-		return "Thou hast not enough gold!", true
+		return notEnoughGoldText, true
 	}
 
 	return "", false

@@ -63,7 +63,8 @@ Both outdoor and dungeon guard prompts explicitly enable the character selector'
 `GuardResources` layout. Its detached opening snapshot shows Name, current/max HP,
 current/max MP and Condition for all active party members, including unavailable
 rows. All six party rows plus **No One** fit together; No One has blank resource
-and condition cells. A measured explanation below the roster and the control
+and condition cells. A measured explanation below the roster (the member's name
+and the guard sentence, without repeating HP or MP) and the control
 footer retain their space when inspecting another row or resizing. These are
 current resources, not predicted rest gains. Reopening takes a fresh snapshot.
 The content-sized card is centred inside the map area. Measured columns stay

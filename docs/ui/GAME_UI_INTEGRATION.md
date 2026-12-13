@@ -34,7 +34,7 @@ label. `WindDisplay.DrawLabel` measures and rebuilds its Output/chrome when the
 label or layout changes.
 
 First-person dungeon exploration uses the same inward-pointing blue/white
-bookends around `L <level>` in the upper frame band and `Dir: <cardinal>` in the
+bookends around `Level <level>` in the upper frame band and `Dir: <cardinal>` in the
 lower band. Each complete label is centred on the rasterized map frame with an
 opaque black backing and scaled clearance around its `text.Output` text. Level
 numbering remains one-based; the four facing names retain their existing meaning.
@@ -580,18 +580,28 @@ Supply details come from the embedded inventory catalog and explain each
 provision's source-backed gameplay purpose without changing quantities or
 mechanics.
 
-Counted catalog rows include parenthetical quantities, including zero for visible
-catalog entries. Spells show prepared counts. Armory and character equipped-slot
-rows show full equipment names at compact typography; available/readied counts
-belong in armory details rather than the uncounted equipment rows. Measured wrapping
+Counted catalog rows include parenthetical quantities; Reagents list all eight
+kinds, with zeros. Potions and Scrolls list only the kinds the party carries now
+(`GameState.CurrentZStatsDossier` leaves out a kind at zero, so the last one used
+takes its row away), and an empty tab says `No potions.` or `No scrolls.` once, in
+the list. The remembered cursor is clamped to the rows that remain. Spells show
+prepared counts. The Armory lists, in equipment
+order, only the kinds the party has or has had (`PartyState.HasHeldEquipment`,
+kept in the save's [equipment held record](../details/SAVE_SNAPSHOT_SCHEMA.md#snapshot-29-equipment-held-record)):
+a kind the party no longer has stays as a dimmed row, and a kind it has never
+carried or worn is not listed. Armory and character equipped-slot
+rows show full equipment names at compact typography; the pack count belongs in
+the Armory detail's title (`Dagger (3)`, the number the Ready window shows, `(0)` for
+a kind no longer held) with a `Readied: N` line only when some are readied, rather
+than in the uncounted equipment rows. Measured wrapping
 reserves glyphs, first-line quantity suffixes and the scroll gutter before laying
 out the complete name. Special possessions retain their owned-only filter and
 selection follows typed identity across refresh/reordering.
 
 Moonstone entries carry explicit optional typed phase data, with phase zero a
 present New Moon rather than absence. The Items list uses a small phase glyph;
-details use a compact framed phase icon beside the full heading and category/
-quantity summary, replacing the ordinary large catalog portrait allocation only
+details use a compact framed phase icon beside the full heading with its
+bracketed quantity, replacing the ordinary large catalog portrait allocation only
 for moonstones. Integer nearest-neighbour scaling follows bounded header/pixel
 units, not spare pane space. New Moon retains its outline. The fixed compact header
 stays visible while long lore pages below it; other item portraits remain intact.

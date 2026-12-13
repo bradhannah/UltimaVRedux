@@ -30,8 +30,14 @@ func combatAllegianceText(actor game_state.CombatActorPresentation) string {
 	return "Enemy"
 }
 
-func combatActorContext(actor game_state.CombatActorPresentation) string {
-	parts := []string{combatAllegianceText(actor)}
+// combatActorContext follows an aimed actor's name: its side, then how it came
+// to be on that side. sideShown leaves the side out where it is already on
+// screen beside the name.
+func combatActorContext(actor game_state.CombatActorPresentation, sideShown bool) string {
+	var parts []string
+	if !sideShown {
+		parts = append(parts, combatAllegianceText(actor))
+	}
 	if actor.Possessed {
 		condition := "Possessed"
 		if actor.PossessionEpisodeID != 0 {

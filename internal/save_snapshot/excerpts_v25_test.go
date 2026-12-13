@@ -39,6 +39,7 @@ func TestV25ExcerptsCodecSchemaAndFrozenV24(t *testing.T) {
 	delete(body, "notes")
 	deleteExperienceRecords(body)
 	delete(body, "circleStudy")
+	delete(body, "equipmentHeld")
 	body["version"] = 24
 	old, err := json.Marshal(document)
 	require.NoError(t, err)

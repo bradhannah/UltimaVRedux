@@ -90,7 +90,7 @@ func newDungeonHUDStatus(
 }
 
 func (s dungeonHUDStatus) levelText() string {
-	return fmt.Sprintf("L %d", int(s.floor)+1)
+	return fmt.Sprintf("Level %d", int(s.floor)+1)
 }
 
 func (s dungeonHUDStatus) directionText() string {

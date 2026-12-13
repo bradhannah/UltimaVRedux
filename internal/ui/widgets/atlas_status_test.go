@@ -65,7 +65,7 @@ func TestAtlasStatusCompleteAtEveryPreset(t *testing.T) {
 				require.Equal(t, mapRect, dialog.mapRect)
 				dialog.buildFooter()
 				require.Equal(t, 2, dialog.footer.GetPanelContentLineCount())
-				require.Contains(t, dialog.footer.GetOutputStr(false), "[P] Pan")
+				require.Contains(t, dialog.footer.GetOutputStr(false), "[A] Avatar")
 			}
 		})
 	}
@@ -125,4 +125,42 @@ func TestAtlasStatusRelayoutAfterResize(t *testing.T) {
 	dialog.Refresh(journal.AtlasDossier{CurrentFix: journal.SurveyedLocation{Measured: true}, FixContext: "Within this settlement"})
 	dialog.buildPositionStatus()
 	require.Contains(t, atlasStatusWords(dialog.position), "Within this settlement")
+}
+
+// The footer groups the list's keys on the first row and the map's on the
+// second, offers a key only where it does something, and spaces both rows alike.
+func TestAtlasFooterOffersOnlyKeysThatWork(t *testing.T) {
+	for _, size := range config.SupportedWindowResolutions() {
+		setQuestJournalTestResolution(t, size.X, size.Y)
+		view := NewAtlasViewState()
+		fix := journal.SurveyedLocation{Measured: true, Location: journal.SiteLocation{X: 10, Y: 10}}
+		dialog := NewAtlasDialog(journal.AtlasDossier{}, nil, newWidgetTestKeyboard(0), &view, func() {})
+		footer := func() string {
+			dialog.buildFooter()
+			require.Equal(t, 2, dialog.footer.GetPanelContentLineCount(), "%v", size)
+			for _, line := range strings.Split(dialog.footer.GetOutputStr(false), "\n") {
+				width, _ := dialog.font.MeasureString(strings.TrimSpace(line))
+				require.LessOrEqual(t, width, float64(dialog.footerRect.Dx()), "%v: %q", size, line)
+			}
+
+			return dialog.footer.GetOutputStr(false)
+		}
+		world := footer()
+		for _, hidden := range []string{"[0] World", "[P] Pan", "[A] Avatar", "Shift+Tab"} {
+			require.NotContains(t, world, hidden, "%v at world view without a position", size)
+		}
+		require.Contains(t, world, "[Tab] Category")
+		view.Zoom = 2
+		dialog.Refresh(journal.AtlasDossier{CurrentFix: fix})
+		rows := strings.Split(footer(), "\n")
+		require.Contains(t, rows[0], "[P] Pan")
+		require.Contains(t, rows[1], "[0] World")
+		require.Contains(t, rows[1], "[A] Avatar")
+		for index, hints := range dialog.helpRows() {
+			require.Equal(t, joinControlHints(hints, controlHintSeparator), strings.TrimSpace(rows[index]),
+				"the same gap between hints in both rows")
+		}
+		dialog.panning = true
+		require.Contains(t, strings.Split(footer(), "\n")[0], "[P] Places")
+	}
 }

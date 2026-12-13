@@ -21,7 +21,7 @@ func TestHorseShopDialogReadyDeferredClosedAndUnaffordableContent(t *testing.T) 
 	ready := newTestHorseShopDialog(newWidgetTestKeyboard(0), testHorseShopState())
 	assert.Equal(t, HorseShopBrowse, ready.GetPhase())
 	assert.Equal(t, "Horse for Sale Horse 170 gold", compactHorseText(ready.GetShowroomText()))
-	assert.Equal(t, "Enter to review this purchase.", compactHorseText(ready.GetStatusText()))
+	assert.Empty(t, compactHorseText(ready.GetStatusText()), "the footer names Enter, so the box adds nothing")
 	assert.Equal(t, "[Enter] Review purchase   [Esc] Leave", ready.GetShell().GetFooterView().Guidance)
 
 	deferredState := testHorseShopState()
@@ -35,7 +35,6 @@ func TestHorseShopDialogReadyDeferredClosedAndUnaffordableContent(t *testing.T) 
 	assert.True(t, deferred.IsPreview())
 	assert.Contains(t, deferredStatus, "Preview")
 	assert.Contains(t, deferredStatus, "Availability will be checked in Live.")
-	assert.Contains(t, deferredStatus, "Enter to review this purchase.")
 	assert.NotContains(t, strings.ToLower(deferredStatus), "deliver")
 
 	for _, blockStatus := range []game_state.HorseShopBlockStatus{
@@ -63,7 +62,7 @@ func TestHorseShopDialogReadyDeferredClosedAndUnaffordableContent(t *testing.T) 
 	setHorseShopGold(&poorState, 50)
 	poor := newTestHorseShopDialog(newWidgetTestKeyboard(0), poorState)
 	poorStatus := compactHorseText(poor.GetStatusText())
-	assert.Equal(t, "Enter to review this purchase.", poorStatus)
+	assert.Empty(t, poorStatus)
 	assert.NotContains(t, poorStatus, "Need")
 }
 
@@ -81,16 +80,14 @@ func TestHorseShopDialog320x180DeferredUnaffordablePreviewStatusIsOrderedAndVisi
 
 	assert.Equal(
 		t,
-		"Preview Availability will be checked in Live. Enter to review this purchase.",
+		"Preview Availability will be checked in Live.",
 		status,
 	)
 	assert.True(t, strings.HasPrefix(strings.TrimSpace(dialog.GetStatusText()), "Preview"))
 	assert.NotContains(t, status, "Need")
 	previewIndex := strings.Index(status, "Preview")
 	availabilityIndex := strings.Index(status, "Availability will be checked in Live.")
-	reviewIndex := strings.Index(status, "Enter to review this purchase.")
 	require.Less(t, previewIndex, availabilityIndex)
-	require.Less(t, availabilityIndex, reviewIndex)
 	requireHorseShopLayoutValid(t, dialog)
 }
 

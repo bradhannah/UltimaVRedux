@@ -53,10 +53,7 @@ func TestGuardResourcesProjectionUsesExactGettersForEveryStatus(t *testing.T) {
 		}
 		require.NotNil(t, option.Resources)
 		require.Equal(t, want, *option.Resources)
-		require.Equal(t, []widgets.CharacterSelectionFact{
-			{Label: "HP", Value: fmt.Sprintf("%d/%d", want.CurrentHP, want.MaximumHP)},
-			{Label: "MP", Value: fmt.Sprintf("%d/%d", want.CurrentMP, want.MaximumMP)},
-		}, option.Facts, "detail facts and roster share the opening snapshot")
+		require.Empty(t, option.Facts, "the table row already gives HP and MP")
 		require.Nil(t, option.Health, "watch resources must not activate healing layout")
 		require.Equal(t, statuses[index], option.StatusKind)
 		wantState := widgets.CharacterSelectionUnavailable

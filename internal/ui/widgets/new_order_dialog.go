@@ -2,7 +2,6 @@ package widgets
 
 import (
 	"fmt"
-	"strconv"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -81,6 +80,7 @@ func NewNewOrderDialog(
 		firstSelectedIndex: -1,
 		isComplete:         false,
 	}
+	dialog.shell.rosterTitle = "CURRENT ORDER"
 	dialog.keyboard.SetForceWaitAnyKey(DialogDismissalDelayMs)
 
 	return dialog
@@ -89,11 +89,10 @@ func NewNewOrderDialog(
 // Draw renders the current New Order stage.
 func (d *NewOrderDialog) Draw(screen *ebiten.Image) {
 	d.shell.draw(screen, characterRosterDialogView{
-		title:       d.title(),
-		rosterTitle: "CURRENT ORDER",
-		options:     d.viewOptions(),
-		selected:    d.selected,
-		footer:      d.footer(),
+		title:    d.title(),
+		options:  d.viewOptions(),
+		selected: d.selected,
+		footer:   d.footer(),
 	})
 }
 
@@ -224,7 +223,6 @@ func (d *NewOrderDialog) viewOptions() []CharacterSelectionOption {
 	options := cloneCharacterSelectionOptions(d.options)
 	for index := range options {
 		option := &options[index]
-		option.Facts = []CharacterSelectionFact{{Label: "Position", Value: strconv.Itoa(option.PartyPosition)}}
 		if option.CharacterIndex == d.activeSlot {
 			option.Active = true
 			option.Facts = append(option.Facts, CharacterSelectionFact{Label: "Active slot", Value: "Yes"})

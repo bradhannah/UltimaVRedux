@@ -145,7 +145,9 @@ func (d *QuestJournalDialog) handleExcerptInput() bool {
 	if d.searching || !d.isConversationTab() {
 		return false
 	}
-	if d.activeTab == QuestJournalExcerptsTab && d.keyboard.IsKeyPressedAndRegister(ebiten.KeyH) {
+	// H is offered only while there is something to show or hide.
+	if d.activeTab == QuestJournalExcerptsTab && (d.currentItemCount() > 0 || d.hasArchivedExcerpts()) &&
+		d.keyboard.IsKeyPressedAndRegister(ebiten.KeyH) {
 		d.toggleArchivedExcerpts()
 
 		return true
@@ -349,19 +351,7 @@ func (d *QuestJournalDialog) exchangeHighlightRect() image.Rectangle {
 }
 
 func (d *QuestJournalDialog) exchangeFooterGuidance() string {
-	action := "[K] Keep"
-	if d.activeTab == QuestJournalExcerptsTab {
-		action = "[A] Archive"
-		if d.selectedExchange().Archived {
-			action = "[A] Restore"
-		}
-		action += "  [Del/D] Delete  [H] Show Archived: "
-		if d.showArchived {
-			action += "On"
-		} else {
-			action += "Off"
-		}
-	}
+	action := d.exchangeActionGuidance()
 	paging := ""
 	if d.GetDetailPageCount() > 1 {
 		if d.detailPage < d.exchangePageCount()-1 {
@@ -374,11 +364,60 @@ func (d *QuestJournalDialog) exchangeFooterGuidance() string {
 
 	reference := ""
 	if d.hasRunicExchange() {
-		reference = "  [Ctrl+R] Rune reference"
+		reference = "[Ctrl+R] Rune reference  "
 	}
 
-	return "[Up/Down] Exchange  " + paging + action + reference +
-		"  [/] Search  [Tab/Shift+Tab] Section  [Esc/Shift+J] Close"
+	selectKey := "[Up/Down] Exchange  "
+	if d.currentItemCount() == 0 {
+		selectKey = "" // Nothing to read.
+	}
+
+	return selectKey + paging + action + reference +
+		"[/] Search  [Tab/Shift+Tab] Section  [Esc/Shift+J] Close"
+}
+
+// exchangeActionGuidance lists the keys that act on the selected exchange. An
+// empty tab has none, except that Excerpts still offers to show the archived
+// excerpts it hides.
+func (d *QuestJournalDialog) exchangeActionGuidance() string {
+	empty := d.currentItemCount() == 0
+	if d.activeTab == QuestJournalConversationTab {
+		if empty || !journal.Excerpts(d.excerpts).KeepWouldChange(d.selectedExchange()) {
+			return "" // Nothing to keep, or K would change nothing.
+		}
+
+		return "[K] Keep  "
+	}
+	if d.activeTab != QuestJournalExcerptsTab {
+		return ""
+	}
+	showArchived := "[H] Show Archived: Off  "
+	if d.showArchived {
+		showArchived = "[H] Show Archived: On  "
+	}
+	if empty {
+		if d.hasArchivedExcerpts() {
+			return showArchived
+		}
+
+		return ""
+	}
+	action := "[A] Archive"
+	if d.selectedExchange().Archived {
+		action = "[A] Restore"
+	}
+
+	return action + "  [Del/D] Delete  " + showArchived
+}
+
+func (d *QuestJournalDialog) hasArchivedExcerpts() bool {
+	for _, excerpt := range d.excerpts {
+		if excerpt.Archived {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (d *QuestJournalDialog) hasRunicExchange() bool {

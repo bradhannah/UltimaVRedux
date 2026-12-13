@@ -73,13 +73,12 @@ func appendReagentMark(line *text.LineBuilder, checked, selected bool) *text.Lin
 
 func spellFinderControls(action, escape string, searching bool) []ControlHint {
 	controls := []ControlHint{
-		{hintKeyUpDown, hintActionSpell}, {hintKeyShiftPage, hintActionListPage}, {spellFilterKey, spellFilterHint},
+		{hintKeyUpDown, hintActionSpell}, {spellFilterKey, spellFilterHint},
 	}
 	if searching {
 		controls = append(controls, ControlHint{spellClearKey, spellClearSearch})
 	} else {
-		controls = append(controls, ControlHint{"/", hintActionSearch},
-			ControlHint{"Letters", "Spell initials"}, ControlHint{"Backspace", "Remove syllable"})
+		controls = append(controls, ControlHint{"/", hintActionSearch})
 	}
 
 	return append(controls, ControlHint{hintKeyEnter, action}, ControlHint{hintKeyEsc, escape})

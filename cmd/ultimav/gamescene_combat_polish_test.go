@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bradhannah/UltimaVRedux/internal/config"
 	"github.com/bradhannah/UltimaVRedux/internal/display"
 	"github.com/bradhannah/UltimaVRedux/internal/game_state"
 	"github.com/bradhannah/UltimaVRedux/internal/party_state"
@@ -201,35 +202,105 @@ func TestCombatGateProductionCompositionShowsFragmentsWithoutOpaqueUnderlay(t *t
 	scene.clearCombatSignatureEffects()
 }
 
+// The Turn Order panel shows the weapon's range, the target and its distance,
+// so beside it the message window names the weapon and nothing else. With
+// panels Off the window is the only place for the count and the keys.
 func TestCombatAttackPromptSequenceAndOriginSpaceSkip(t *testing.T) {
-	scene, actor := setupCombatAutoAttackInputTest(t)
-	state := scene.gameState
-	character := state.PartyState.GetCharacter(actor.EntityIndex)
-	character.SetEquippedItem(references.SlotHelm, references.SpikedHelm)
-	character.SetEquippedItem(references.SlotWeapon, references.MorningStar)
-	character.SetEquippedItem(references.SlotShield, references.NoEquipment)
-	scene.combatMapInputHandler(ebiten.KeyA)
-	first := scene.output.GetOutputStr(false)
-	assert.Contains(t, first, "Attack 1/2: Spiked Helm")
-	assert.Contains(t, first, "Skip at origin")
-	assert.Contains(t, first, "Distance")
-	assert.Contains(t, first, "Range")
-	assert.Contains(t, first, "Cancel")
-	rng := state.GetRNG().Calls()
-	scene.keyboard.SimulateKeyPress(ebiten.KeySpace)
-	scene.handleCombatAttackTargetInput()
-	require.NotNil(t, state.CombatScene.AttackTargeting)
-	assert.Equal(t, 1, state.CombatScene.AttackTargeting.SourceIndex)
-	assert.Equal(t, references.MorningStar, scene.combatAttackPreview().Sources[0].Equipment)
-	assert.Equal(t, 2, scene.combatAttackPreview().Sources[0].MaxRange)
-	assert.Equal(t, rng, state.GetRNG().Calls())
-	second := scene.output.GetOutputStr(false)
-	assert.Contains(t, second, "Attack 2/2: Morning Star")
-	assert.Contains(t, second, "Skip item")
-	scene.keyboard.SimulateKeyPress(ebiten.KeyEscape)
-	scene.handleCombatAttackTargetInput()
-	assert.Nil(t, state.CombatScene.AttackTargeting)
-	assert.Equal(t, PrimaryInput, scene.secondaryKeyState)
+	keyLines := []string{"Skip at origin", "Cancel", "[Enter]", "[Arrows/keypad]"}
+	for _, test := range []struct {
+		name          string
+		panels        int
+		first, second string
+		keysShown     bool
+	}{
+		{"beside both panels", config.CombatPanelsOrderAndReport, "Spiked Helm (1 of 2)", "Morning Star (2 of 2)", false},
+		{"beside Turn Order alone", config.CombatPanelsTurnOrderOnly, "Spiked Helm (1 of 2)", "Morning Star (2 of 2)", false},
+		{"with panels Off", config.CombatPanelsOff, "Attack 1/2: Spiked Helm", "Attack 2/2: Morning Star", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			scene, actor := setupCombatAutoAttackInputTest(t)
+			combatTestGameplay(scene).CombatPanels = test.panels
+			state := scene.gameState
+			character := state.PartyState.GetCharacter(actor.EntityIndex)
+			character.SetEquippedItem(references.SlotHelm, references.SpikedHelm)
+			character.SetEquippedItem(references.SlotWeapon, references.MorningStar)
+			character.SetEquippedItem(references.SlotShield, references.NoEquipment)
+			scene.combatMapInputHandler(ebiten.KeyA)
+			first := scene.output.GetOutputStr(false)
+			assert.Contains(t, first, test.first)
+			for _, line := range keyLines {
+				assert.Equal(t, test.keysShown, strings.Contains(first, line), line)
+			}
+			rng := state.GetRNG().Calls()
+			scene.keyboard.SimulateKeyPress(ebiten.KeySpace)
+			scene.handleCombatAttackTargetInput()
+			require.NotNil(t, state.CombatScene.AttackTargeting)
+			assert.Equal(t, 1, state.CombatScene.AttackTargeting.SourceIndex)
+			assert.Equal(t, references.MorningStar, scene.combatAttackPreview().Sources[0].Equipment)
+			assert.Equal(t, 2, scene.combatAttackPreview().Sources[0].MaxRange)
+			assert.Equal(t, rng, state.GetRNG().Calls())
+			second := scene.output.GetOutputStr(false)
+			assert.Contains(t, second, test.second)
+			assert.Equal(t, test.keysShown, strings.Contains(second, "Skip item"))
+			scene.keyboard.SimulateKeyPress(ebiten.KeyEscape)
+			scene.handleCombatAttackTargetInput()
+			assert.Nil(t, state.CombatScene.AttackTargeting)
+			assert.Equal(t, PrimaryInput, scene.secondaryKeyState)
+		})
+	}
+}
+
+// The message window is about sixteen letters wide, so "Spiked Helm (1 of 2)"
+// used to break inside its brackets.
+func TestCombatAttackCountIsNeverSplitBetweenRows(t *testing.T) {
+	scene, _ := setupCombatAutoAttackInputTest(t)
+	scene.output.SetMaxCharsPerLine(16)
+	assert.Equal(t, []string{"Magic Axe"}, scene.attackNameRows("Magic Axe", 1, 1))
+	assert.Equal(t, []string{"Dagger (1 of 2)"}, scene.attackNameRows("Dagger", 1, 2))
+	assert.Equal(t, []string{"Spiked Helm", "(1 of 2)"}, scene.attackNameRows("Spiked Helm", 1, 2))
+}
+
+// One weapon needs no count, and the panel labels the target's side. How the
+// target came to that side is said nowhere else, so that stays.
+func TestCombatAttackPromptLeavesTheTargetSideToTheTurnOrderPanel(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		panels  int
+		charmed bool
+		weapon  string
+		counted bool
+		target  string
+	}{
+		{"panel shown", config.CombatPanelsOrderAndReport, false, "Short Sword", false, "Target: Troll"},
+		{"panel shown, charmed", config.CombatPanelsOrderAndReport, true, "Short Sword", false, "Target: Troll - Charmed"},
+		{"panels Off", config.CombatPanelsOff, false, "Attack 1/1: Short Sword", true, "Target: Troll - Enemy"},
+		{"panels Off, charmed", config.CombatPanelsOff, true, "Attack 1/1: Short Sword", true, "Target: Troll - Ally / Charmed"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			scene, actor := setupCombatAutoAttackInputTest(t)
+			combatTestGameplay(scene).CombatPanels = test.panels
+			state := scene.gameState
+			character := state.PartyState.GetCharacter(actor.EntityIndex)
+			character.SetEquippedItem(references.SlotShield, references.NoEquipment)
+			index, troll := signatureMonster(t, scene, references.MonsterTroll, references.Position{X: 5, Y: 4})
+			if test.charmed {
+				character.Intelligence = 255
+				state.SetRandomSeed(42)
+				require.True(t, state.CastCombatAnXenEx(actor.EntityIndex, game_state.CombatTurnIdentity{EntityIndex: index}))
+			}
+			var prompt string
+			state.SystemCallbacks.Message.ShowCommandPrompt = func(message string) { prompt = message }
+			scene.combatMapInputHandler(ebiten.KeyA)
+			shown := scene.output.GetOutputStr(false)
+			assert.Contains(t, shown, test.weapon)
+			assert.Equal(t, test.counted, strings.Contains(shown, "1/1"))
+			assert.NotContains(t, shown, "1 of 1")
+			assert.Equal(t, "Choose target", prompt)
+			state.CombatScene.AttackTargeting.Cursor = troll.Position()
+			scene.showCombatAttackTargetContext()
+			assert.Equal(t, test.target, prompt)
+		})
+	}
 }
 
 // Optional actual-size production-render captures; never writes licensed pixels

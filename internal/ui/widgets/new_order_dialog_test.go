@@ -134,3 +134,18 @@ func newOrderOptionByIndex(
 
 	return CharacterSelectionOption{}
 }
+
+func TestNewOrderPaneLeavesOutWhatTheRowAlreadyShows(t *testing.T) {
+	setResponsiveDialogTestResolution(t, 1280, 720)
+	dialog := createNewOrderTestDialog(createMockPartyState(), 1, func(int, int) {}, func() {})
+	screen := ebiten.NewImage(1280, 720)
+	defer screen.Deallocate()
+	for position := 1; position <= 3; position++ {
+		dialog.HandleNumber(position)
+		dialog.Draw(screen)
+		pane := dialog.shell.detailOutput.GetOutputStr(false)
+		assert.NotContains(t, pane, "Status")
+		assert.NotContains(t, pane, "Position")
+	}
+	assert.Equal(t, "CURRENT ORDER", dialog.shell.rosterTitle)
+}

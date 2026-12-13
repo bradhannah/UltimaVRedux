@@ -3,14 +3,19 @@ package main
 import (
 	"testing"
 
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bradhannah/UltimaVRedux/internal/config"
+	"github.com/bradhannah/UltimaVRedux/internal/display"
 	"github.com/bradhannah/UltimaVRedux/internal/game_state"
 	"github.com/bradhannah/UltimaVRedux/internal/map_units"
 	"github.com/bradhannah/UltimaVRedux/internal/party_state"
 	"github.com/bradhannah/UltimaVRedux/internal/references"
+	"github.com/bradhannah/UltimaVRedux/internal/sprites"
 	"github.com/bradhannah/UltimaVRedux/internal/ui/widgets"
+	"github.com/bradhannah/UltimaVRedux/pkg/input"
 	"github.com/bradhannah/UltimaVRedux/test/gamefixture"
 	beradrng "github.com/bradhannah/berad-sdk/modules/berad-rng"
 )
@@ -52,6 +57,40 @@ func TestHealingChoicesExposeCurrentHealthWithoutChangingEligibility(t *testing.
 	require.Nil(t, selectionOption(t, caster, 0).Health)
 }
 
+func TestHealingChoiceSaysAlreadyFullOnlyForAMemberAtFullHealth(t *testing.T) {
+	scene := newCharacterSelectionProfileScene(t)
+	hurt := scene.gameState.PartyState.GetCharacter(0)
+	hurt.SetHp(hurt.GetMaxHp())
+	hurt.SubtractHp(5)
+	full := scene.gameState.PartyState.GetCharacter(1)
+	full.SetHp(full.GetMaxHp())
+	for _, spell := range []references.Spell{references.Mani, references.VasMani} {
+		options := scene.characterSelectionOptions(characterSelectionContext{Profile: characterSelectionSpellTarget, Spell: spell})
+		assert.NotContains(t, selectionOption(t, options, 0).Details, "Already at full health.")
+		assert.Contains(t, selectionOption(t, options, 1).Details, "Already at full health.")
+		assert.Empty(t, selectionOption(t, options, 1).Facts, "the health columns already show HP")
+	}
+}
+
+func TestSelectionPaneGivesHPOnlyWhereTheRowDoesNot(t *testing.T) {
+	scene := newCharacterSelectionProfileScene(t)
+	for _, test := range []struct {
+		name    string
+		context characterSelectionContext
+		wantHP  bool
+	}{
+		{"cure poison", characterSelectionContext{Profile: characterSelectionSpellTarget, Spell: references.AnNox}, true},
+		{"heal", characterSelectionContext{Profile: characterSelectionSpellTarget, Spell: references.Mani}, false},
+		{"yellow potion", characterSelectionContext{Profile: characterSelectionPotionTarget, Potion: references.Yellow}, false},
+		{"red potion", characterSelectionContext{Profile: characterSelectionPotionTarget, Potion: references.Red}, true},
+		{"resurrection scroll", characterSelectionContext{Profile: characterSelectionResurrectionScroll}, false},
+	} {
+		option := selectionOption(t, scene.characterSelectionOptions(test.context), 0)
+		assert.Equal(t, test.wantHP, len(option.Facts) == 1 && option.Facts[0].Label == "HP", test.name)
+		assert.Equal(t, !test.wantHP, option.Health != nil, test.name)
+	}
+}
+
 func TestCharacterSelectionSpellProfilesKeepIneffectiveTargetsConfirmable(t *testing.T) {
 	scene := newCharacterSelectionProfileScene(t)
 	scene.gameState.PartyState.GetCharacter(0).SetStatus(party_state.Poisoned)
@@ -67,6 +106,61 @@ func TestCharacterSelectionSpellProfilesKeepIneffectiveTargetsConfirmable(t *tes
 	assert.Equal(t, widgets.CharacterSelectionWarning, selectionOption(t, options, 1).State)
 	assert.Equal(t, widgets.CharacterSelectionWarning, selectionOption(t, options, 2).State)
 	assert.Contains(t, selectionOption(t, options, 1).Details[1], "spent even with no effect")
+	assert.Equal(t, []string{"An Nox cures poison."}, selectionOption(t, options, 0).Details,
+		"a member the spell works on is told what it does, once")
+}
+
+// A spell, a potion and a scroll ask who receives them in the same words.
+func TestRecipientPickersAskTheSameQuestion(t *testing.T) {
+	assert.Equal(t, "Mani: who is it for?", recipientPickerTitle(references.GetSpellName(references.Mani)))
+	assert.Equal(t, "Red Potion: who is it for?",
+		recipientPickerTitle(characterSelectionPotionName(references.Red)+" Potion"))
+}
+
+// A title must not be cut and a fact must stay on its line at every window
+// size. At 1920x1080 the crystal ball's "Intelligence: 14" was one letter too
+// long, so the number dropped to the next line. The longest name beside the
+// longest condition is cut unless the window grows to hold the row.
+func TestPickersShowTitlesAndFactsWholeAtEverySupportedSize(t *testing.T) {
+	scene := newCharacterSelectionProfileScene(t)
+	scene.keyboard = input.NewKeyboardWithKeyStateSource(0, noSceneTestKeyHeld)
+	scene.spriteSheet = &sprites.SpriteSheet{SpriteImage: ebiten.NewImage(512, 256)}
+	for index := 0; index < 3; index++ {
+		character := scene.gameState.PartyState.GetCharacter(index)
+		character.Intelligence = 14
+		character.Name = [9]byte{'G', 'e', 'o', 'f', 'f', 'r', 'e', 'y'}
+		character.SetStatus(party_state.Poisoned)
+	}
+	recipients := func(title string, context characterSelectionContext) *widgets.CharacterSelectionDialog {
+		return widgets.NewCharacterSelectionDialog(widgets.CharacterSelectionConfig{
+			Title: recipientPickerTitle(title), Options: scene.characterSelectionOptions(context),
+			OnSelect: func(int) {}, OnCancel: func() {},
+			Keyboard: scene.keyboard, SpriteSheet: scene.spriteSheet, Placement: gameScreenPercents,
+		})
+	}
+	pickers := map[string]func() *widgets.CharacterSelectionDialog{
+		"crystal ball": func() *widgets.CharacterSelectionDialog {
+			return scene.newCrystalBallViewerDialog(func(int) {}, func() {})
+		},
+		// Yellow is as long as a potion's name gets.
+		"potion": func() *widgets.CharacterSelectionDialog {
+			return recipients(characterSelectionPotionName(references.Yellow)+" Potion",
+				characterSelectionContext{Profile: characterSelectionPotionTarget, Potion: references.Yellow})
+		},
+		"resurrection scroll": func() *widgets.CharacterSelectionDialog {
+			return recipients("In Mani Corp", characterSelectionContext{Profile: characterSelectionResurrectionScroll})
+		},
+	}
+	manager := display.GetManager()
+	width, height := manager.GetCurrentSize()
+	t.Cleanup(func() { manager.PublishLogicalSize(width, height) })
+
+	for _, size := range config.SupportedWindowResolutions() {
+		manager.PublishLogicalSize(size.X, size.Y)
+		for name, picker := range pickers {
+			assert.Empty(t, picker().LayoutProblemsAt(size.X, size.Y), "%s at %dx%d", name, size.X, size.Y)
+		}
+	}
 }
 
 func TestCharacterSelectionStatusProjectionPreservesSpellEligibility(t *testing.T) {
@@ -110,7 +204,11 @@ func TestCharacterSelectionPotionProfileAllowsSleepingBlueTargetAndDefersConsump
 	assert.Equal(t, widgets.CharacterSelectionWarning, selectionOption(t, options, 0).State)
 	assert.Equal(t, widgets.CharacterSelectionAvailable, selectionOption(t, options, 1).State)
 	assert.Equal(t, widgets.CharacterSelectionWarning, selectionOption(t, options, 2).State)
-	assert.Equal(t, []string{"The potion is spent either way."}, selectionOption(t, options, 1).Details)
+	assert.Empty(t, selectionOption(t, options, 1).Details, "a potion that works needs no sentence")
+	assert.Equal(t, []string{
+		"No noticeable effect on " + scene.gameState.PartyState.GetCharacter(0).GetNameAsString() + " now!",
+		"The potion is spent either way.",
+	}, selectionOption(t, options, 0).Details, "that it is spent is said where it would be wasted")
 }
 
 func TestCharacterSelectionPotionProfileWarnsAboutCombatOnlyFieldEffects(t *testing.T) {

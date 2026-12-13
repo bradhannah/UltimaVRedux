@@ -34,6 +34,12 @@ const (
 	characterSelectionWhitePotionName  = "White"
 )
 
+// recipientPickerTitle titles a picker that asks who receives something. A
+// spell, a potion and a scroll all ask it in the same words.
+func recipientPickerTitle(what string) string {
+	return what + ": who is it for?"
+}
+
 type characterSelectionContext struct {
 	Profile characterSelectionProfile
 	Spell   references.Spell
@@ -144,20 +150,19 @@ func populateSpellTargetOption(
 	character *party_state.PlayerCharacter,
 	spell references.Spell,
 ) {
-	option.Facts = []widgets.CharacterSelectionFact{hpSelectionFact(character)}
 	spellName := references.GetSpellName(spell)
 	resourceWarning := "The spell and MP are spent even with no effect!"
 	//nolint:exhaustive // Only party-target spells with distinct consequences need specialized guidance.
 	switch spell {
 	case references.AnNox:
 		if character.IsPoisoned() {
-			option.Details = []string{spellName + " cures poison.", "Ready to cure."}
+			option.Details = []string{spellName + " cures poison."}
 		} else {
 			markCharacterWarning(option, spellName+" will have no effect on this target.", resourceWarning)
 		}
 	case references.AnZu:
 		if character.IsAsleep() {
-			option.Details = []string{spellName + " awakens a sleeping character.", "Ready to awaken."}
+			option.Details = []string{spellName + " awakens a sleeping character."}
 		} else {
 			markCharacterWarning(option, spellName+" will have no effect on this target.", resourceWarning)
 		}
@@ -166,17 +171,24 @@ func populateSpellTargetOption(
 		if character.IsDead() {
 			markCharacterWarning(option, spellName+" cannot heal a dead character.", resourceWarning)
 		} else {
-			option.Details = []string{spellName + " heals living characters.", "Healing at full health still succeeds and remains capped."}
+			option.Details = []string{spellName + " heals living characters."}
+			if character.GetCurrentHp() >= character.GetMaxHp() {
+				option.Details = append(option.Details, "Already at full health.")
+			}
 		}
 	case references.InManiCorp:
 		option.Health = characterSelectionHealth(character)
 		if character.IsDead() {
-			option.Details = []string{spellName + " resurrects a dead character at one HP.", "Ready to resurrect."}
+			option.Details = []string{spellName + " resurrects a dead character at one HP."}
 		} else {
 			markCharacterWarning(option, spellName+" will fail because this character is living.", resourceWarning)
 		}
 	default:
 		option.Details = []string{"Choose this spell's target."}
+	}
+	// A row without a health column shows no HP, so the pane gives it.
+	if option.Health == nil {
+		option.Facts = []widgets.CharacterSelectionFact{hpSelectionFact(character)}
 	}
 }
 
@@ -186,20 +198,21 @@ func populatePotionTargetOption(
 	potion references.Potion,
 	dungeonUse bool,
 ) {
-	option.Facts = []widgets.CharacterSelectionFact{hpSelectionFact(character)}
 	if potion == references.Yellow {
 		option.Health = characterSelectionHealth(character)
+	} else {
+		// Only the Yellow potion's rows show HP, so the other potions give it in the pane.
+		option.Facts = []widgets.CharacterSelectionFact{hpSelectionFact(character)}
 	}
 	// The Use list has already shown what the potion is for. This window adds
-	// only what depends on who drinks it; the pane is too small for more.
-	spent := "The potion is spent either way."
+	// only what depends on who drinks it, so a member the potion works on needs
+	// no sentence. That it is spent is news only where it would be wasted.
 	switch {
 	case !potionTakesEffect(character, potion, dungeonUse):
-		markCharacterWarning(option, "No noticeable effect on "+character.GetNameAsString()+" now!", spent)
+		markCharacterWarning(option, "No noticeable effect on "+character.GetNameAsString()+" now!",
+			"The potion is spent either way.")
 	case potion == references.White:
-		option.Details = []string{"It does not matter who drinks it.", spent}
-	default:
-		option.Details = []string{spent}
+		option.Details = []string{"It does not matter who drinks it."}
 	}
 }
 
@@ -231,7 +244,6 @@ func populateResurrectionOption(
 	option *widgets.CharacterSelectionOption,
 	character *party_state.PlayerCharacter,
 ) {
-	option.Facts = []widgets.CharacterSelectionFact{hpSelectionFact(character)}
 	option.Health = characterSelectionHealth(character)
 	consumption := "The scroll is spent once chosen."
 	if character.IsDead() {
@@ -267,10 +279,6 @@ func populateGuardOption(option *widgets.CharacterSelectionOption, character *pa
 	option.Resources = &widgets.CharacterSelectionResources{
 		CurrentHP: character.GetCurrentHp(), MaximumHP: character.GetMaxHp(),
 		CurrentMP: character.GetCurrentMp(), MaximumMP: character.GetMaxMp(),
-	}
-	option.Facts = []widgets.CharacterSelectionFact{
-		{Label: "HP", Value: fmt.Sprintf("%d/%d", option.Resources.CurrentHP, option.Resources.MaximumHP)},
-		{Label: "MP", Value: fmt.Sprintf("%d/%d", option.Resources.CurrentMP, option.Resources.MaximumMP)},
 	}
 	switch {
 	case character.IsGood():

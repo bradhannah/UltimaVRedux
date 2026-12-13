@@ -38,25 +38,24 @@ const (
 )
 
 type audioSettingsLayout struct {
-	cardRect           image.Rectangle
-	titleRect          image.Rectangle
-	tabRects           []image.Rectangle
-	bodyRect           image.Rectangle
-	sliderLabelRects   []image.Rectangle
-	sliderValueRects   []image.Rectangle
-	sliderRects        []image.Rectangle
-	gameplayListRect   image.Rectangle
-	gameplayRows       []image.Rectangle
-	gameplayDetail     image.Rectangle
-	displayRows        []image.Rectangle
-	displaySelections  []image.Rectangle
-	displayLabels      []image.Rectangle
-	displayValues      []image.Rectangle
-	displayHeading     image.Rectangle
-	displaySizeHeading image.Rectangle
-	displayHelp        image.Rectangle
-	footerRect         image.Rectangle
-	pixelUnit          int
+	cardRect          image.Rectangle
+	titleRect         image.Rectangle
+	tabRects          []image.Rectangle
+	bodyRect          image.Rectangle
+	sliderLabelRects  []image.Rectangle
+	sliderValueRects  []image.Rectangle
+	sliderRects       []image.Rectangle
+	gameplayListRect  image.Rectangle
+	gameplayRows      []image.Rectangle
+	gameplayDetail    image.Rectangle
+	displayRows       []image.Rectangle
+	displaySelections []image.Rectangle
+	displayLabels     []image.Rectangle
+	displayValues     []image.Rectangle
+	displayHeading    image.Rectangle
+	displayHelp       image.Rectangle
+	footerRect        image.Rectangle
+	pixelUnit         int
 }
 
 type audioSettingsMetrics struct {
@@ -92,7 +91,7 @@ func (d *ConfigurationDialog) ensureLayout(width, height int) {
 	titleRect, tabRects, bodyRect, footerRect := d.buildSections(cardRect, metrics, pixelUnit)
 	labelRects, valueRects, sliderRects := d.buildSliderRects(bodyRect, metrics)
 	gameplayListRect, gameplayRows, gameplayDetail := d.buildGameplayRects(bodyRect, pixelUnit)
-	displayRows, displaySizeHeading := buildDisplayRects(
+	displayRows := buildDisplayRects(
 		bodyRect,
 		metrics.labelHeight,
 		int(math.Ceil(d.presetOutput.GetTotalHeightForLines(audioSettingsDisplayPresetLines))),
@@ -106,25 +105,24 @@ func (d *ConfigurationDialog) ensureLayout(width, height int) {
 	displayLabels, displayValues := buildDisplayTextRects(displayRows, textInset)
 	displaySelections := buildDisplaySelectionRects(displayRows, metrics.labelHeight, pixelUnit)
 	d.layout = audioSettingsLayout{
-		cardRect:           cardRect,
-		titleRect:          titleRect,
-		tabRects:           tabRects,
-		bodyRect:           bodyRect,
-		sliderLabelRects:   labelRects,
-		sliderValueRects:   valueRects,
-		sliderRects:        sliderRects,
-		gameplayListRect:   gameplayListRect,
-		gameplayRows:       gameplayRows,
-		gameplayDetail:     gameplayDetail,
-		displayRows:        displayRows,
-		displaySelections:  displaySelections,
-		displayLabels:      displayLabels,
-		displayValues:      displayValues,
-		displayHeading:     headingRect,
-		displaySizeHeading: displaySizeHeading,
-		displayHelp:        helpRect,
-		footerRect:         footerRect,
-		pixelUnit:          pixelUnit,
+		cardRect:          cardRect,
+		titleRect:         titleRect,
+		tabRects:          tabRects,
+		bodyRect:          bodyRect,
+		sliderLabelRects:  labelRects,
+		sliderValueRects:  valueRects,
+		sliderRects:       sliderRects,
+		gameplayListRect:  gameplayListRect,
+		gameplayRows:      gameplayRows,
+		gameplayDetail:    gameplayDetail,
+		displayRows:       displayRows,
+		displaySelections: displaySelections,
+		displayLabels:     displayLabels,
+		displayValues:     displayValues,
+		displayHeading:    headingRect,
+		displayHelp:       helpRect,
+		footerRect:        footerRect,
+		pixelUnit:         pixelUnit,
 	}
 	d.musicSlider.SetBounds(sliderRects[0])
 	d.sfxSlider.SetBounds(sliderRects[1])
@@ -160,21 +158,19 @@ func (d *ConfigurationDialog) configurePaneTextWidths() {
 	d.valueOutput.SetMaxCharsPerLine(max(1, d.valueOutput.Font.CharsForWidth(d.layout.displayValues[0].Dx())))
 }
 
-// buildDisplayRects stacks the display-mode cards, the size heading and the
-// size row under the tab's first heading.
+// buildDisplayRects stacks the display-mode cards and the size row under the
+// tab's heading.
 func buildDisplayRects(
 	bodyRect image.Rectangle, textHeight, _, pixelUnit int,
-) ([]image.Rectangle, image.Rectangle) {
+) []image.Rectangle {
 	selectionHeight := textHeight + pixelUnit*audioSettingsPaddingUnits*audioSettingsCenterDivisor
 	rowGap := max(textHeight/audioSettingsCenterDivisor, pixelUnit)
 	cardsTop := bodyRect.Min.Y + textHeight*(audioSettingsSectionGapUnits+1) + rowGap
 	cards := image.Rect(bodyRect.Min.X, cardsTop, bodyRect.Max.X, cardsTop+textHeight*audioSettingsModeCardLines)
-	headingTop := cards.Max.Y + textHeight
-	heading := image.Rect(bodyRect.Min.X, headingTop, bodyRect.Max.X, headingTop+textHeight)
-	sizeTop := heading.Max.Y + rowGap
+	sizeTop := cards.Max.Y + textHeight
 	size := image.Rect(bodyRect.Min.X, sizeTop, bodyRect.Max.X, sizeTop+selectionHeight)
 
-	return []image.Rectangle{cards, size}, heading
+	return []image.Rectangle{cards, size}
 }
 
 func buildDisplayTextRects(rows []image.Rectangle, inset int) ([]image.Rectangle, []image.Rectangle) {
@@ -348,11 +344,7 @@ func (d *ConfigurationDialog) measureGameplayHeight(pixelUnit, contentWidth, pad
 	d.detailOutput.SetMaxCharsPerLine(detailChars)
 	detailLines := 1
 	for _, setting := range gameplaySettings() {
-		value := gameplaySettingOffLabel
-		if setting.numeric != nil {
-			value = setting.numeric.format(setting.numeric.spec.Max)
-		}
-		populateGameplayDetail(d.detailOutput, setting, value)
+		populateGameplayDetail(d.detailOutput, setting)
 		detailLines = max(detailLines, d.detailOutput.GetPanelContentLineCount())
 	}
 

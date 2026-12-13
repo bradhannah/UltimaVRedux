@@ -92,10 +92,6 @@ func atlasMarkerStamp(kind string) [atlasStampSize]string {
 	}
 }
 
-func atlasCoordinateStamp() [atlasStampSize]string {
-	return [atlasStampSize]string{" ### ", "#   #", "# # #", "#   #", " ### "}
-}
-
 // Compact atlas-only phases keep the eight identities without an oversized
 // bitmap-font cell. Waxing illuminates the right; waning mirrors it on the left.
 //

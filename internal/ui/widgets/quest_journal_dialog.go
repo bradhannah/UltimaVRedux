@@ -123,33 +123,32 @@ type QuestJournalDialog struct {
 	searchInput       *TextInput
 	cachedDetailPages [][]detailLine
 
-	outerBorder            *Border
-	font                   *text.UltimaFont
-	titleOutput            *text.Output
-	tabOutput              *text.Output
-	rowOutput              *text.Output
-	detailOutput           *text.Output
-	footerOutput           *text.Output
-	moonstoneRowOutput     *text.Output
-	moonstoneHeadingOutput *text.Output
-	layout                 questJournalLayout
-	frameRects             []image.Rectangle
-	lastConversation       journal.Conversation
-	excerpts               []journal.Exchange
-	visibleExcerpts        []int
-	showArchived           bool
-	keepExcerpt            func(journal.Exchange) ([]journal.Exchange, error)
-	deleteExcerpt          func(string) ([]journal.Exchange, error)
-	archiveExcerpt         func(string, bool) ([]journal.Exchange, error)
-	excerptStatus          string
-	deletePending          bool
-	passageRow             int
-	exchangeOutput         *text.Output
-	conversationRows       []int
-	runicReferenceOpen     bool
-	runicReference         RunicReferencePanel
-	notesView              notesState
-	tabs                   []QuestJournalTab
+	outerBorder        *Border
+	font               *text.UltimaFont
+	titleOutput        *text.Output
+	tabOutput          *text.Output
+	rowOutput          *text.Output
+	detailOutput       *text.Output
+	footerOutput       *text.Output
+	moonstoneRowOutput *text.Output
+	layout             questJournalLayout
+	frameRects         []image.Rectangle
+	lastConversation   journal.Conversation
+	excerpts           []journal.Exchange
+	visibleExcerpts    []int
+	showArchived       bool
+	keepExcerpt        func(journal.Exchange) ([]journal.Exchange, error)
+	deleteExcerpt      func(string) ([]journal.Exchange, error)
+	archiveExcerpt     func(string, bool) ([]journal.Exchange, error)
+	excerptStatus      string
+	deletePending      bool
+	passageRow         int
+	exchangeOutput     *text.Output
+	conversationRows   []int
+	runicReferenceOpen bool
+	runicReference     RunicReferencePanel
+	notesView          notesState
+	tabs               []QuestJournalTab
 
 	lastScreenWidth  int
 	lastScreenHeight int
@@ -664,9 +663,6 @@ func (d *QuestJournalDialog) drawScrollIndicators(
 }
 
 func (d *QuestJournalDialog) drawDetail(screen *ebiten.Image) {
-	if d.activeTab == QuestJournalMoonstonesTab {
-		d.drawMoonstoneHeading(screen)
-	}
 	content := d.detailContentRect()
 	pages := d.detailPages()
 	if d.detailPage >= len(pages) {
@@ -717,9 +713,7 @@ func (d *QuestJournalDialog) buildDetailPages() [][]detailLine {
 	d.detailOutput.SetMaxCharsPerLine(maxChars)
 	lines := d.detailLines()
 	if len(lines) == 0 {
-		return [][]detailLine{{{
-			label: "", value: "No entry selected.", color: DialogEmptyColor, header: false,
-		}}}
+		return [][]detailLine{nil}
 	}
 
 	pages := make([][]detailLine, 0, 1)
@@ -846,9 +840,6 @@ func (d *QuestJournalDialog) listContentRect() image.Rectangle {
 
 func (d *QuestJournalDialog) detailContentRect() image.Rectangle {
 	content := insetRectangle(d.layout.detailRect, d.layout.padding*questJournalPaneInsetMultiplier)
-	if d.activeTab == QuestJournalMoonstonesTab && d.moonstoneHeadingOutput != nil {
-		content.Min.Y += int(math.Ceil(d.moonstoneHeadingOutput.GetLineSpacing())) + d.layout.padding
-	}
 	if sprite := d.shadowlordSpriteRect(); !sprite.Empty() {
 		content.Max.X = sprite.Min.X - d.layout.padding
 	}
@@ -970,7 +961,6 @@ func questJournalVirtueDetail(virtue game_state.QuestJournalVirtue) []detailLine
 	}
 
 	lines := []detailLine{
-		{label: "", value: virtue.Name, color: DialogHeaderColor, header: true},
 		{label: "Shrine quest", value: state, color: stateColor, header: false},
 	}
 	if virtue.Ruined {
@@ -994,7 +984,6 @@ func questJournalShadowlordDetail(shadowlord game_state.QuestJournalShadowlord) 
 	}
 
 	return []detailLine{
-		{label: "", value: shadowlord.DisplayName, color: DialogHeaderColor, header: true},
 		questJournalLearnedField("Embodies", shadowlord.Association),
 		questJournalLearnedField("Opposes", shadowlord.Opposes),
 		{label: "", value: "", color: DialogValueColor, header: false},
@@ -1019,7 +1008,6 @@ func questJournalDungeonDetail(entry journal.DungeonEntry) []detailLine {
 		return questJournalGateDetail(entry)
 	}
 	lines := []detailLine{
-		questJournalLearnedField("Dungeon", entry.Name),
 		questJournalLearnedField("Entrance", entry.Entrance),
 	}
 	if entry.Location != "" {
@@ -1043,7 +1031,6 @@ func questJournalDungeonDetail(entry journal.DungeonEntry) []detailLine {
 // fields: the gate has no observed site, so those would assert false facts.
 func questJournalGateDetail(entry journal.DungeonEntry) []detailLine {
 	lines := []detailLine{
-		{label: "", value: entry.Name, color: DialogHeaderColor, header: true},
 		questJournalLearnedField("Word of Power", entry.Word),
 		questJournalLearnedField("Source", entry.Source),
 	}

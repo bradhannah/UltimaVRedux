@@ -6,7 +6,6 @@ import (
 	"image/color"
 	"math"
 	"strconv"
-	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	etext "github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -449,7 +448,6 @@ func (d *ConfigurationDialog) drawDisplayContent(screen *ebiten.Image) {
 	labels, values := d.displayContentRows()
 	d.drawDisplayHeading(screen, d.layout.displayHeading, "DISPLAY MODE")
 	d.drawDisplayModeCards(screen)
-	d.drawDisplayHeading(screen, d.layout.displaySizeHeading, strings.ToUpper(labels[configurationDisplaySizeRow]))
 	index := configurationDisplaySizeRow
 	textColor := widgets.DialogValueColor
 	labelColor := widgets.DialogLabelColor
@@ -579,37 +577,46 @@ func (d *ConfigurationDialog) displayContentRows() ([2]string, [2]string) {
 		"<  " + d.displaySizeLabel() + "  >",
 	}
 	if d.stagedDisplay.Mode != config.ModeWindowed {
-		labels[configurationDisplaySizeRow] = "Output size"
-		values[configurationDisplaySizeRow] = d.displaySizeLabel()
+		// Until Apply there is no size to report, so the row stays blank.
+		labels[configurationDisplaySizeRow], values[configurationDisplaySizeRow] = "", ""
+		if size := d.displaySizeLabel(); size != configurationDisplayAutomaticPending {
+			labels[configurationDisplaySizeRow], values[configurationDisplaySizeRow] = "Output size", size
+		}
 	}
 
 	return labels, values
 }
 
+// displayHelpLines explains the highlighted Display row. The mode cards say what
+// each mode does, so only the Window size row, which is a choice, has help.
+func (d *ConfigurationDialog) displayHelpLines() []string {
+	if d.focusedDisplayIndex != configurationDisplaySizeRow || d.stagedDisplay.Mode != config.ModeWindowed {
+		return nil
+	}
+
+	return []string{
+		"Choose the image size on your desktop.",
+		"You can also resize the window normally.", "",
+		"Presets leave room on the desktop. Maximize gives the largest window.", "",
+		"About means pixel rounding at this display scale.", "",
+		"Fits any size from 720p to 4K.",
+		"The picture stays 16:9, so black bars may appear.",
+	}
+}
+
 func (d *ConfigurationDialog) drawDisplayHelp(screen *ebiten.Image) {
+	lines := d.displayHelpLines()
+	if len(lines) == 0 {
+		return
+	}
 	// The help sits in a framed box, like the explanation on the Gameplay tab.
 	inset := max(1, d.layout.pixelUnit*audioSettingsCenterDivisor) * audioSettingsCenterDivisor
 	frame := d.layout.displayHelp
 	rect := frame.Inset(inset)
 	d.detailOutput.SetMaxCharsPerLine(max(1, d.detailOutput.Font.CharsForWidth(rect.Dx())))
 	d.detailOutput.Reset()
-	lines := make([]string, 0, audioSettingsDetailLines)
-	lines = append(lines, "Display mode", "", "Windowed: choose a size or resize normally.", "",
-		"Maximized: use available desktop space.", "", "Fullscreen: fill the display.")
-	if d.focusedDisplayIndex == configurationDisplaySizeRow && d.stagedDisplay.Mode == config.ModeWindowed {
-		lines = append(lines[:0], "Window size", "", "Choose the image size on your desktop.",
-			"You can also resize the window normally.", "",
-			"Presets leave room on the desktop. Maximize gives the largest window.", "",
-			"About means pixel rounding at this display scale.")
-	}
-	lines = append(lines, "", "Fits any size from 720p to 4K.",
-		"The picture stays 16:9, so black bars may appear.")
-	for index, line := range lines {
-		color := widgets.DialogControlHintColor
-		if index == 0 {
-			color = widgets.DialogLabelColor
-		}
-		d.detailOutput.AppendLine().Text(line, color).WordWrap().Done()
+	for _, line := range lines {
+		d.detailOutput.AppendLine().Text(line, widgets.DialogControlHintColor).WordWrap().Done()
 	}
 	written := int(math.Ceil(d.detailOutput.GetTotalHeightForLines(d.detailOutput.GetPanelContentLineCount())))
 	frame.Max.Y = min(frame.Max.Y, rect.Min.Y+written+inset)
@@ -644,10 +651,13 @@ func (d *ConfigurationDialog) drawDisplayConfirmation(screen *ebiten.Image) {
 			fmt.Sprintf("Window: %d x %d pixels", windowWidth, windowHeight), widgets.DialogValueColor,
 		).Done()
 	}
-	d.detailOutput.AppendLine().Text(
-		fmt.Sprintf("Game Area: %d x %d (16:9)", logicalWidth, logicalHeight),
-		widgets.DialogValueColor,
-	).Done()
+	// A window of exactly the game area's size needs no second line saying so.
+	if d.stagedDisplay.Mode != config.ModeWindowed || windowWidth != logicalWidth || windowHeight != logicalHeight {
+		d.detailOutput.AppendLine().Text(
+			fmt.Sprintf("Game Area: %d x %d (16:9)", logicalWidth, logicalHeight),
+			widgets.DialogValueColor,
+		).Done()
+	}
 	secondsLeft := (d.displayConfirmationTicks + configurationTicksPerSecond - 1) / configurationTicksPerSecond
 	revertNotice := fmt.Sprintf("Settings will revert in %d seconds.", secondsLeft)
 	if secondsLeft == 1 {
@@ -787,18 +797,7 @@ func (d *ConfigurationDialog) prepareGameplayDetail() {
 		return
 	}
 	selected := gameplaySettings()[d.focusedGameplayIndex]
-	populateGameplayDetail(d.detailOutput, selected, d.gameplaySettingDisplayValue())
-}
-
-func (d *ConfigurationDialog) gameplaySettingDisplayValue() string {
-	if numeric := gameplaySettings()[d.focusedGameplayIndex].numeric; numeric != nil {
-		return numeric.format(numeric.get(d.stagedGameplay))
-	}
-	if d.gameplaySettingValue(d.focusedGameplayIndex) {
-		return "On"
-	}
-
-	return gameplaySettingOffLabel
+	populateGameplayDetail(d.detailOutput, selected)
 }
 
 func (d *ConfigurationDialog) drawGameplayScrollIndicator(screen *ebiten.Image) {
@@ -940,47 +939,45 @@ func (d *ConfigurationDialog) drawFooter(screen *ebiten.Image) {
 }
 
 // appendConfigurationHints adds the two hint rows: what moves and changes a
-// setting, then how to leave. A key that does nothing on the selected row is dimmed.
+// setting, then how to leave. Only keys that act on the selected row are listed.
 func (d *ConfigurationDialog) appendConfigurationHints() {
-	onCheckbox := d.currentTab == audioSettingsGameplayTab && d.gameplayCheckbox(d.focusedGameplayIndex) != nil
-	onStepped := d.currentTab == audioSettingsGameplayTab && !onCheckbox
 	const leftRight, tab = "Left/Right", "Tab"
-	first := []hintKey{{"Up/Down", "Select", true}}
+	first := []hintKey{{"Up/Down", "Select"}}
 	switch d.currentTab {
 	case audioSettingsGameplayTab:
-		first = append(first, hintKey{"Space", "Toggle", !onStepped}, hintKey{leftRight, "Adjust", !onCheckbox})
+		if d.gameplayCheckbox(d.focusedGameplayIndex) != nil {
+			first = append(first, hintKey{"Space", "Toggle"})
+		} else {
+			first = append(first, hintKey{leftRight, "Adjust"})
+		}
 	case audioSettingsAudioTab:
-		first = append(first, hintKey{leftRight, "Adjust", true})
+		first = append(first, hintKey{leftRight, "Adjust"})
 		if d.ultimaConfig.DeveloperTools {
-			first = append(first, hintKey{"D", "Diagnostics", true})
+			first = append(first, hintKey{"D", "Diagnostics"})
 		}
 	case audioSettingsDisplayTab:
-		first = append(first, hintKey{leftRight, "Change", true})
+		first = append(first, hintKey{leftRight, "Change"})
 	default:
 		panic("unsupported Configuration section")
 	}
-	first = append(first, hintKey{tab, "Section", true})
-	rows := [][]hintKey{first, {{"Enter", "Apply", true}, {"Esc", "Cancel", true}}}
+	first = append(first, hintKey{tab, "Section"})
+	rows := [][]hintKey{first, {{"Enter", "Apply"}, {"Esc", "Cancel"}}}
 	for _, row := range rows {
 		line := d.footerOutput.AppendLine()
 		for index, hint := range row {
-			keyColor, hintColor := widgets.DialogControlKeyColor, widgets.DialogControlHintColor
-			if !hint.works {
-				keyColor, hintColor = widgets.DialogUnavailableItemColor, widgets.DialogUnavailableItemColor
-			}
 			if index > 0 {
-				line.Text("  ", hintColor)
+				line.Text("  ", widgets.DialogControlHintColor)
 			}
-			line.Text("["+hint.key+"]", keyColor).Text(" "+hint.action, hintColor)
+			line.Text("["+hint.key+"]", widgets.DialogControlKeyColor).
+				Text(" "+hint.action, widgets.DialogControlHintColor)
 		}
 		line.Done()
 	}
 }
 
-// hintKey is one footer hint; works is false when the key does nothing now.
+// hintKey is one footer hint.
 type hintKey struct {
 	key, action string
-	works       bool
 }
 
 func (d *ConfigurationDialog) configurationErrorGuidance() string {

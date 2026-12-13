@@ -33,6 +33,7 @@ func TestV28CircleStudyPromotesRoundTripsAndRejects(t *testing.T) {
 	require.Error(t, schema.Validate(document))
 	body["circleStudy"] = kept
 
+	delete(body, "equipmentHeld") // Version 29 added it; from here the document stands in for a v27 save.
 	body["version"] = 27
 	admitted, err := json.Marshal(document)
 	require.NoError(t, err)

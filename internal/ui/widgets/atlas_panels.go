@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/bradhannah/UltimaVRedux/internal/journal"
@@ -32,33 +33,10 @@ func (d *AtlasDialog) prepareHeading() {
 	const title = "MAP OF BRITANNIA"
 	atlasSingleLine(d.header, title, DialogHeaderColor)
 	d.zoom.Reset()
-	line := d.zoom.AppendLine().Text("Zoom: ", DialogLabelColor).Textf("%dx", DialogValueColor, d.view.Zoom)
-	if d.panning {
-		line.Text("   PAN MODE", DialogLabelColor)
+	if d.view.Zoom <= 1 {
+		return // The world view says nothing; the readout appears once zoomed in.
 	}
-	line.Done()
-}
-
-func (d *AtlasDialog) drawPlacesHeading(screen *ebiten.Image) {
-	const legendGap = 4
-	d.preparePlacesHeading()
-	d.panelHeader.DrawPanelContent(screen, d.placesHeaderRect.Min, d.placesHeaderRect.Dx(), etext.AlignStart)
-	cell := d.atlasSymbolCell()
-	center := image.Pt(d.placesHeaderRect.Min.X+cell/2, d.placesHeaderRect.Min.Y+d.rowHeight+d.rowHeight/2)
-	drawAtlasStamp(screen, atlasCoordinateStamp(), center, ClassicUIPixelUnit(d.width, d.height), DialogValueColor, false)
-	atlasSingleLine(d.row, "Coordinates recorded", DialogControlHintColor)
-	d.row.DrawPanelContent(screen, image.Pt(center.X+cell/2+legendGap, d.placesHeaderRect.Min.Y+d.rowHeight),
-		d.placesHeaderRect.Dx()-cell-legendGap, etext.AlignStart)
-}
-
-func (d *AtlasDialog) preparePlacesHeading() {
-	prefix := "PLACES  "
-	prefixWidth, _ := d.font.MeasureString(prefix)
-	value := FitDialogLine(fmt.Sprintf("%d total, %d mapped", len(d.entries), d.mappedCount()), d.font,
-		d.placesHeaderRect.Dx()-int(math.Ceil(prefixWidth)))
-	d.panelHeader.Reset()
-	d.panelHeader.SetMaxCharsPerLine(max(1, utf8.RuneCountInString(prefix+value)))
-	d.panelHeader.AppendLine().Text(prefix, DialogHeaderColor).Text(value, DialogValueColor).Done()
+	d.zoom.AppendLine().Text("Zoom: ", DialogLabelColor).Textf("%dx", DialogValueColor, d.view.Zoom).Done()
 }
 
 func (d *AtlasDialog) drawOverviewRow(screen *ebiten.Image, rect image.Rectangle, selected bool) {
@@ -69,7 +47,7 @@ func (d *AtlasDialog) drawOverviewRow(screen *ebiten.Image, rect image.Rectangle
 		colour, prefix = DialogSelectedText, "> "
 	}
 	fillAtlasRect(screen, image.Rect(rect.Min.X, rect.Min.Y, rect.Max.X, rect.Min.Y+1), DialogRuleLightColor)
-	atlasSingleLine(d.row, fmt.Sprintf("%sAll mapped (%d)", prefix, d.mappedCount()), colour)
+	atlasSingleLine(d.row, prefix+"All "+strings.ToLower(d.view.Filters.Places.String()), colour)
 	d.row.DrawPanelContent(atlasSubImage(screen, rect), rect.Min.Add(image.Pt(0, separatorTextInset)),
 		rect.Dx(), etext.AlignStart)
 }
@@ -167,13 +145,9 @@ func (d *AtlasDialog) drawPlaceRow(screen *ebiten.Image, rect image.Rectangle, e
 	atlasSingleLine(d.row, mark, colour)
 	d.row.DrawPanelContent(target, image.Pt(rect.Min.X, textTop), rect.Dx(), etext.AlignStart)
 	left += cell + 8
-	name := FitDialogLine(entry.Name, d.font, rect.Max.X-left-cell-8)
+	name := FitDialogLine(entry.Name, d.font, rect.Max.X-left-8)
 	atlasSingleLine(d.row, name, colour)
 	d.row.DrawPanelContent(target, image.Pt(left, textTop), rect.Max.X-left, etext.AlignStart)
-	if _, ok := entry.PlotPosition(); ok {
-		drawAtlasStamp(target, atlasCoordinateStamp(), image.Pt(rect.Max.X-cell/2-4, rect.Min.Y+rect.Dy()/2),
-			ClassicUIPixelUnit(d.width, d.height), symbolColour, false)
-	}
 }
 
 func (d *AtlasDialog) drawPositionStatus(screen *ebiten.Image) {
@@ -207,7 +181,7 @@ func (d *AtlasDialog) layoutPositionStatus(right, margin int) {
 	}
 	statusHeight := int(math.Ceil(d.row.GetTotalHeightForLines(statusLines)))
 	positionHeight := int(math.Ceil(d.position.GetTotalHeightForLines(positionLines)))
-	notesHeight := int(math.Ceil(d.row.GetTotalHeightForLines(atlasNotesBarRows))) + margin
+	notesHeight := int(math.Ceil(d.row.GetTotalHeightForLines(1))) + margin
 	d.statusRect = image.Rect(right, d.mapRect.Max.Y-statusHeight, d.width-margin, d.mapRect.Max.Y)
 	d.notesRect = image.Rect(right, d.statusRect.Min.Y-notesHeight-margin/2,
 		d.width-margin, d.statusRect.Min.Y-margin/2)
@@ -234,92 +208,98 @@ func (d *AtlasDialog) buildPositionStatus() {
 	d.row.AppendLine().Text(d.status, DialogControlHintColor).Done()
 }
 
-// Help stays in two physical rows: describe only the active pane's actions.
-// Alternate close shortcuts and conditional detail paging live outside this footer.
+// Help stays in two physical rows: the keys for the list, then the keys for
+// the map. Keys that do nothing in the current view are not offered. Alternate
+// close shortcuts and conditional detail paging live outside this footer.
 func (d *AtlasDialog) helpRows() [2][]ControlHint {
-	category, selection := ControlHint{hintKeyTabCycle, labelCategory}, ControlHint{hintKeyUpDown, hintActionSelect}
-	zoom, world := ControlHint{"+/-", "Zoom"}, ControlHint{"0", "World"}
-	first := []ControlHint{category, selection, {hintKeyEnter, "Show"}, zoom, world}
-	if d.view.Overview {
-		first = []ControlHint{category, selection, zoom, world}
+	zoomed := d.view.Zoom > 1
+	list := []ControlHint{{hintKeyTab, labelCategory}, {hintKeyUpDown, hintActionSelect}}
+	if !d.view.Overview {
+		list = append(list, ControlHint{hintKeyEnter, "Show"})
 	}
 	pan := "Pan"
 	if d.panning {
-		first = []ControlHint{category, {"Arrows", "Pan"}, zoom, world}
+		list = []ControlHint{{hintKeyTab, labelCategory}, {"Arrows", "Pan"}}
 		pan = "Places"
 	}
-	second := []ControlHint{{"P", pan}, {"L", "Label"}, {"G", "Grid"}}
+	if zoomed {
+		list = append(list, ControlHint{"P", pan})
+	}
+	labels := "Label"
 	if d.view.Overview {
-		second[1].Action = "Labels"
+		labels = "Labels"
 	}
+	mapKeys := []ControlHint{{"+/-", "Zoom"}}
+	if zoomed {
+		mapKeys = append(mapKeys, ControlHint{"0", "World"})
+	}
+	mapKeys = append(mapKeys, ControlHint{"L", labels}, ControlHint{"G", "Grid"})
 	if d.dossier.CurrentFix.Measured {
-		second = append(second, ControlHint{"A", "Avatar"})
+		mapKeys = append(mapKeys, ControlHint{"A", "Avatar"})
 	}
-	second = append(second, ControlHint{hintKeyEsc, hintActionClose})
+	mapKeys = append(mapKeys, ControlHint{hintKeyEsc, hintActionClose})
 
-	return [2][]ControlHint{first, second}
+	return [2][]ControlHint{list, mapKeys}
 }
 
+// buildFooter writes each help row on its own line with the standard gap, so
+// the gap is the same in both rows.
 func (d *AtlasDialog) buildFooter() {
 	d.footer.Reset()
 	for _, hints := range d.helpRows() {
-		PackControlHints(d.footer, hints, d.footerRect.Dx(), etext.AlignStart)
+		d.footer.SetMaxCharsPerLine(max(utf8.RuneCountInString(joinControlHints(hints, controlHintSeparator)),
+			d.font.CharsForWidth(max(1, d.footerRect.Dx()))))
+		appendControlHintRow(d.footer.AppendLine(), hints, controlHintSeparator, nil).Done()
 	}
 }
 
 const (
-	atlasNotesBarRows       = 2
 	atlasNotesBarHalf       = 2
 	atlasNotesBarInsetUnits = 2
 	atlasNotesBarSeparator  = "  "
 )
 
-// drawNotesBar keeps the note keys in one framed place. A key that cannot be
-// used is dimmed and the second row says why in words.
+// drawNotesBar keeps the note keys in one framed row. Edit and Delete appear
+// only while one of the player's notes is selected. With no position to mark
+// and no note selected the bar has nothing to offer and is not drawn; its space
+// stays reserved so the pane does not move. The position block above explains
+// in words why no note can be added.
 func (d *AtlasDialog) drawNotesBar(screen *ebiten.Image) {
 	if d.onNoteIntent == nil {
 		return // A read-only Map has no notes to author.
 	}
+	if !d.dossier.CurrentFix.Measured && d.selectedNoteID() == 0 {
+		return
+	}
 	unit := ClassicUIPixelUnit(d.width, d.height)
 	DrawClassicPixelRoundedFrame(screen, d.notesRect, unit, atlasNoteColor())
-	canMark, canEdit := d.dossier.CurrentFix.Measured, d.selectedNoteID() != 0
-	hints := []struct {
-		hint      ControlHint
-		available bool
-	}{{ControlHint{"N", "New here"}, canMark}, {ControlHint{"E", "Edit"}, canEdit}, {ControlHint{"D", "Delete"}, canEdit}}
-	keys := make([]ControlHint, 0, len(hints))
-	for _, entry := range hints {
-		keys = append(keys, entry.hint)
+	canMark := d.dossier.CurrentFix.Measured
+	keys := []ControlHint{{"N", "New here"}}
+	if d.selectedNoteID() != 0 {
+		keys = append(keys, ControlHint{"E", "Edit"}, ControlHint{"D", "Delete"})
 	}
-	plain := joinControlHints(keys, atlasNotesBarSeparator)
-	heading := "NOTES" + atlasNotesBarSeparator
 	inset := atlasNotesBarInsetUnits * unit
 	width := d.notesRect.Dx() - inset - inset
+	heading := "NOTES" + atlasNotesBarSeparator
+	plain := joinControlHints(keys, atlasNotesBarSeparator)
 	if measured, _ := d.font.MeasureString(heading + plain); measured > float64(width) {
 		heading = "" // The magenta frame still says whose keys these are.
 	}
 	d.row.Reset()
 	d.row.SetMaxCharsPerLine(max(1, utf8.RuneCountInString(heading+plain)))
 	line := d.row.AppendLine().Text(heading, atlasNoteColor())
-	for index, entry := range hints {
+	for index, hint := range keys {
 		keyColour, actionColour := DialogControlKeyColor, DialogControlHintColor
-		if !entry.available {
+		if index == 0 && !canMark { // Only New here can be unavailable; the position block says why.
 			keyColour, actionColour = DialogEmptyColor, DialogEmptyColor
 		}
 		if index > 0 {
 			line.Text(atlasNotesBarSeparator, actionColour)
 		}
-		line.Text("["+entry.hint.Key+"]", keyColour).Text(" "+entry.hint.Action, actionColour)
+		line.Text("["+hint.Key+"]", keyColour).Text(" "+hint.Action, actionColour)
 	}
 	line.Done()
-	d.row.SetMaxCharsPerLine(max(1, d.font.CharsForWidth(width)))
-	switch {
-	case !canMark:
-		d.row.AppendLine().Text("N: "+d.dossier.FixUnavailable, DialogControlHintColor).Done()
-	case !canEdit:
-		d.row.AppendLine().Text("E, D: select one of your notes.", DialogControlHintColor).Done()
-	}
-	// Centre what is written: the keys alone, or the keys and their reason.
+	// Centre the single row of keys inside the frame.
 	written := int(math.Ceil(d.row.GetTotalHeightForLines(d.row.GetPanelContentLineCount())))
 	top := max(unit, (d.notesRect.Dy()-written)/atlasNotesBarHalf)
 	d.row.DrawPanelContent(screen, d.notesRect.Min.Add(image.Pt(inset, top)), width, etext.AlignStart)

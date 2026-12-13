@@ -56,9 +56,9 @@ func TestQuestJournalMoonstoneDetailDisclosureAndSurveyStates(t *testing.T) {
 	entry.SurveySource = journal.MoonstoneSourceLook
 	measured := moonstoneDetailText(entry)
 	coordinates := references.FormatBritannianCoordinates(151, 173)
-	assert.Contains(t, measured, "Last-observed placement: Britannia surface (floor 0) · "+coordinates)
-	assert.Contains(t, measured, "Last-observed placement measured: 4-12-139 19:01")
-	assert.Contains(t, measured, "Last-observed placement method: Recognized a moongate")
+	assert.Contains(t, measured, "Placement: Britannia surface (floor 0) · "+coordinates)
+	assert.Contains(t, measured, "Measured: 4-12-139 19:01")
+	assert.Contains(t, measured, "Method: Recognized a moongate")
 	assert.NotContains(t, measured, moonstoneUnmeasured)
 	entry.HistoricalSurvey, entry.LastObservedSurvey = entry.LastObservedSurvey, journal.SurveyedLocation{}
 	entry.OriginalSiteRetired = true
@@ -66,17 +66,20 @@ func TestQuestJournalMoonstoneDetailDisclosureAndSurveyStates(t *testing.T) {
 	assert.Contains(t, relocated, "Coordinates: Not measured")
 	assert.NotContains(t, relocated, coordinates)
 	assert.NotContains(t, relocated, "origin")
-	assert.NotContains(t, relocated, "Last-observed placement: Britannia")
+	assert.NotContains(t, relocated, "Placement: Britannia")
 	entry.Carried, entry.Placed = true, false
 	carried := moonstoneDetailText(entry)
 	assert.Contains(t, carried, "Status: Carried by the party")
-	assert.Contains(t, carried, "Gate destination: None while carried")
+	assert.NotContains(t, carried, "Gate destination")
+	assert.NotContains(t, carried, "Discovery source")
 	assert.NotContains(t, carried, coordinates)
 	entry.HistoricalSurvey, entry.DiscoveredAt, entry.ObservedAt = journal.SurveyedLocation{}, journal.OptionalGameTime{}, journal.OptionalGameTime{}
 	entry.FirstSource = journal.MoonstoneSourcePossession
 	imported := moonstoneDetailText(entry)
-	assert.Contains(t, imported, "Discovery source: Known from possession")
-	assert.Contains(t, imported, "First discovered: Not recorded")
+	assert.Equal(t, "Status: Carried by the party\n", imported)
+	assert.NotContains(t, imported, "Discovery source")
+	assert.NotContains(t, imported, "First discovered")
+	assert.NotContains(t, imported, "Last observed")
 	assert.NotContains(t, imported, coordinates)
 }
 
@@ -137,8 +140,6 @@ func TestQuestJournalMoonstoneGlyphRowsHeadingPagingAndEightTabs(t *testing.T) {
 				for page, lines := range d.detailPages() {
 					d.detailPage = page
 					assert.LessOrEqual(t, d.detailLineCount(lines), capacity)
-					d.prepareMoonstoneHeading()
-					assert.Equal(t, string(rune(0x30+phase))+" "+datetime.MoonPhase(phase).String(), d.moonstoneHeadingOutput.GetOutputStr(false))
 				}
 			}
 			pressQuestJournalKey(d, keyboard, ebiten.KeyHome)
@@ -188,9 +189,9 @@ func TestQuestJournalMoonstoneSearchOnlyCurrentMeasuredPublicFacts(t *testing.T)
 	d.setSearchQuery(references.FormatBritannianCoordinates(151, 173))
 	require.Len(t, d.searchResults, 1)
 	result := d.searchEntries[d.searchResults[0]]
-	assert.Equal(t, "Last-observed placement", result.label, "the matching line is shown with its label")
+	assert.Equal(t, "Placement", result.label, "the matching line is shown with its label")
 	// A compact detail viewport forces the matching survey onto a later page.
-	d.layout.detailRect.Max.Y = d.layout.detailRect.Min.Y + 7*d.rowHeight()
+	d.layout.detailRect.Max.Y = d.layout.detailRect.Min.Y + 6*d.rowHeight()
 	d.openSearchResult()
 	assert.Equal(t, QuestJournalMoonstonesTab, d.GetActiveTab())
 	assert.Equal(t, 1, d.GetSelectedIndex())

@@ -133,6 +133,7 @@ func TestRepositoryPromotesMinimumVersionWithCanonicalRevision(t *testing.T) {
 	delete(body, "notes")
 	deleteExperienceRecords(body)
 	delete(body, "circleStudy")
+	delete(body, "equipmentHeld")
 	data, err := json.Marshal(document)
 	if err != nil {
 		t.Fatal(err)

@@ -368,10 +368,13 @@ func displayModeLabel(mode config.Mode) string {
 	}
 }
 
+// configurationDisplayAutomaticPending is the size of a mode not yet applied.
+const configurationDisplayAutomaticPending = "Automatic after Apply"
+
 func (d *ConfigurationDialog) displaySizeLabel() string {
 	if d.stagedDisplay.Mode == config.ModeMaximized || d.stagedDisplay.Mode == config.ModeFullscreen {
 		if d.stagedDisplay.Mode != d.displayManager.Mode() {
-			return "Automatic after Apply"
+			return configurationDisplayAutomaticPending
 		}
 		width, height := d.displayManager.OutputSize()
 		if width <= 0 || height <= 0 {

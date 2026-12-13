@@ -31,10 +31,10 @@ func readySlotText(character *party_state.PlayerCharacter, slot references.Equip
 	}
 	if equipment != references.NoEquipment {
 		if equipment.IsTwoHanded() {
-			return "Occupied (2H)", equipment.String()
+			return "(2H)", equipment.String()
 		}
 
-		return "Occupied", equipment.String()
+		return "", equipment.String()
 	}
 	for _, hand := range []references.EquipmentSlot{references.SlotWeapon, references.SlotShield} {
 		other := character.GetEquippedItem(hand)

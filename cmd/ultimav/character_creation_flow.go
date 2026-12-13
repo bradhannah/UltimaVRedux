@@ -219,6 +219,7 @@ func (g *Game) openCharacterCreationSaveBrowser(
 		PrimaryActionLabel:       characterCreationSaveAction,
 		CancelActionLabel:        "",
 		ReviewLabel:              "",
+		StackedRows:              false,
 		InitialSelectionID:       model.initialSelectionID,
 		NewestLegend:             model.newestLegend,
 		RequireExplicitSelection: model.requireExplicitSelection,

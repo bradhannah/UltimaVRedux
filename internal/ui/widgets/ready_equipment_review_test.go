@@ -2,7 +2,6 @@ package widgets
 
 import (
 	"image"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -77,31 +76,13 @@ func TestReadyReviewRequiresReleaseAndCancelPreservesLoadout(t *testing.T) {
 	require.Equal(t, references.SilverSword, state.PartyState.GetAvatar().GetEquippedItem(references.SlotWeapon))
 }
 
-func TestReadyReviewEmitsOneIntentAndShowsComparisonBudget(t *testing.T) {
+func TestReadyReviewEmitsOneIntentAndShowsComparison(t *testing.T) {
 	state, dialog, held := newReadyReviewFixture(t)
 	selectReadyReviewItem(t, dialog, references.LongSword)
 	dialog.populateDetailOutput()
-	detail := dialog.detailOutput.GetOutputStr(true)
-	content := strings.Join(strings.Fields(detail), " ")
-	for _, expected := range []string{"Replaces: Silver Sword", "Attack: 15 (+3)", "Strength budget", "Other equipment -4", "Long Sword -9", "Remaining 7"} {
+	content := strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(true)), " ")
+	for _, expected := range []string{"Replaces: Silver Sword", "Attack: 15 (+3)", "Uses 9 Strength"} {
 		require.Contains(t, content, expected)
-	}
-	beforeBudget, budget, found := strings.Cut(detail, "Strength budget \n")
-	require.True(t, found, "the budget heading must remain present")
-	require.True(t, strings.HasSuffix(beforeBudget, "  \n"), "retain the blank separator before the budget")
-	require.Equal(t, dialog.getSelectedCharacter().GetNameAsString()+"'s Strength 20 Other equipment -4 Long Sword -9 --- Remaining 7",
-		strings.Join(strings.Fields(budget), " "), "wrapped labels must retain every complete label and its value in order")
-	for _, row := range strings.Split(budget, " \n") {
-		trimmed := strings.TrimSpace(row)
-		if trimmed == "" || trimmed == "---" {
-			continue
-		}
-		width, _ := dialog.font.MeasureString(row)
-		require.LessOrEqual(t, width, float64(dialog.detailContentRect().Dx()), row)
-		require.True(t, strings.HasPrefix(row, " "), "budget row %q retains its inset", row)
-		if _, err := strconv.Atoi(trimmed); err != nil {
-			require.False(t, strings.HasPrefix(row, "  "), "label continuation %q needs exactly one leading space", row)
-		}
 	}
 	require.NotContains(t, content, "Defense:")
 	dialog.switchComparisonHand()
@@ -121,16 +102,14 @@ func TestReadyReviewEmitsOneIntentAndShowsComparisonBudget(t *testing.T) {
 	require.Equal(t, references.LongSword, state.PartyState.GetAvatar().GetEquippedItem(references.SlotWeapon))
 }
 
-func TestReadyReviewRetainsInvalidBudgetAndResponsiveCards(t *testing.T) {
+func TestReadyReviewRetainsTooHeavyRefusalAndResponsiveCards(t *testing.T) {
 	state, dialog, _ := newReadyReviewFixture(t)
 	state.PartyState.GetAvatar().Strength = 18
 	dialog.updateAvailableItems()
 	selectReadyReviewItem(t, dialog, references.Halberd)
 	dialog.populateDetailOutput()
 	content := strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(true)), " ")
-	require.Contains(t, content, "Other equipment -2")
-	require.Contains(t, content, "Halberd -18")
-	require.Contains(t, content, "Short by 2")
+	require.Contains(t, content, "Uses 18 Strength")
 	dialog.toggleEquipSelected()
 	require.Nil(t, dialog.confirmation)
 	state.PartyState.GetAvatar().Strength = 20
@@ -169,11 +148,9 @@ func TestReadyStrengthRefusalAppearsOnceBeforeAndAfterAttempt(t *testing.T) {
 		dialog.populateStatusOutput(dialog.statusBorder.GetInteriorBounds().Dx() - (itemDialogTextPadding+4)*2)
 		details := strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(true)), " ")
 		footer := strings.Join(strings.Fields(dialog.statusOutput.GetOutputStr(true)), " ")
-		require.Equal(t, 1, strings.Count(details+footer, "Short by 4"))
 		require.NotContains(t, details, "Needs 4 more Strength.")
 		require.NotContains(t, details, "Cannot equip:")
-		require.Contains(t, details, "Other equipment -6")
-		require.Contains(t, details, "Halberd -18")
+		require.Contains(t, details, "Uses 18 Strength")
 		require.Contains(t, footer, "Too heavy: the Halberd needs 18 Strength; Avatar has 14 to spare.")
 		require.NotContains(t, footer, "Needs 4")
 		require.Nil(t, dialog.confirmation)
@@ -210,7 +187,7 @@ func TestReadyEquippedInspectionShowsContributionsWithoutRemovalModifiers(t *tes
 			require.Contains(t, content, "Equipped: "+test.placement)
 			require.Contains(t, content, test.rating)
 			require.Contains(t, content, test.cost)
-			for _, absent := range []string{"(-", "(+", "(0)", "After removal", "Removes:", "Strength budget", "Strength used:"} {
+			for _, absent := range []string{"(-", "(+", "(0)", "After removal", "Removes:", "Strength used:"} {
 				require.NotContains(t, content, absent)
 			}
 			dialog.toggleEquipSelected()
@@ -243,12 +220,8 @@ func TestReadyZeroStrengthItemDistinguishesCurrentFromProposedLoadout(t *testing
 	dialog.populateDetailOutput()
 	dialog.populateCharacterOutput(dialog.characterHeaderLayout())
 	content := strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(true)), " ")
-	require.Contains(t, content, "Magic Axe None")
-	require.Contains(t, content, "Other equipment -4")
-	require.Contains(t, content, "Remaining 16")
+	require.Contains(t, content, "No Strength required")
 	require.NotContains(t, content, "Strength cost")
-	require.NotContains(t, content, "Strength used")
-	require.NotContains(t, content, "(-8)")
 	require.Contains(t, dialog.charOutput.GetOutputStr(true), "Strength in use: 12 of 20")
 	dialog.toggleEquipSelected()
 	dialog.keyboard.SimulateKeyPress(ebiten.KeyEnter)
@@ -258,27 +231,9 @@ func TestReadyZeroStrengthItemDistinguishesCurrentFromProposedLoadout(t *testing
 	dialog.populateDetailOutput()
 	content = strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(true)), " ")
 	require.Contains(t, content, "No Strength required")
-	require.NotContains(t, content, "Strength budget")
 }
 
-func TestReadyBudgetUsesRetainedEquipmentForBothHandTargets(t *testing.T) {
-	_, dialog, _ := newReadyReviewFixture(t)
-	selectReadyReviewItem(t, dialog, references.LongSword)
-	dialog.switchComparisonHand() // Replace the shield; retain the sword and armour.
-	dialog.populateDetailOutput()
-	content := strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(true)), " ")
-	require.Contains(t, content, "Other equipment -10")
-	require.Contains(t, content, "Long Sword -9")
-	require.Contains(t, content, "Remaining 1")
-	selectReadyReviewItem(t, dialog, references.Halberd) // Both hand occupants leave.
-	dialog.populateDetailOutput()
-	content = strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(true)), " ")
-	require.Contains(t, content, "Other equipment -2")
-	require.Contains(t, content, "Halberd -18")
-	require.Contains(t, content, "Remaining 0")
-}
-
-func TestReadyBudgetDoesNotHideDifferentRefusalWhenAlsoOverStrength(t *testing.T) {
+func TestReadyDoesNotHideDifferentRefusalWhenAlsoOverStrength(t *testing.T) {
 	state, dialog, _ := newReadyReviewFixture(t)
 	state.PartyState.GetAvatar().Strength = 5
 	state.PartyState.Inventory.Equipment.Set(references.Bow, 1)
@@ -287,10 +242,66 @@ func TestReadyBudgetDoesNotHideDifferentRefusalWhenAlsoOverStrength(t *testing.T
 	selectReadyReviewItem(t, dialog, references.Bow)
 	dialog.populateDetailOutput()
 	content := strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(true)), " ")
-	require.Contains(t, content, "Short by 5")
 	dialog.populateStatusOutput(dialog.statusBorder.GetInteriorBounds().Dx() - (itemDialogTextPadding+4)*2)
 	status := strings.Join(strings.Fields(dialog.statusOutput.GetOutputStr(true)), " ")
 	require.Contains(t, status, "Thou hast no ammunition for that weapon!")
 	require.NotContains(t, status, "Too heavy")
 	require.NotContains(t, content, "ammunition")
+}
+
+func TestReadySlotLineAppearsOnlyWhenNoReplacesLineNamesIt(t *testing.T) {
+	state, dialog, _ := newReadyReviewFixture(t)
+	state.PartyState.Inventory.Equipment.Set(references.ScaleMail, 1)
+	dialog.updateAvailableItems()
+	detail := func(equipment references.Equipment) string {
+		selectReadyReviewItem(t, dialog, equipment)
+		dialog.populateDetailOutput()
+
+		return strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(true)), " ")
+	}
+	for equipment, replaces := range map[references.Equipment]string{
+		references.LongSword: "Replaces: Silver Sword - Hand 1",
+		references.ScaleMail: "Replaces: Leather Armour - Armour",
+		references.Halberd:   "Replaces: Silver Sword - Hand 1 Replaces: Small Shield - Hand 2",
+	} {
+		content := detail(equipment)
+		require.Contains(t, content, replaces)
+		require.NotContains(t, content, "Slot:", equipment.String())
+		require.NotContains(t, content, "Affects:", equipment.String())
+	}
+	character := state.PartyState.GetAvatar()
+	character.SetEquippedItem(references.SlotWeapon, references.NoEquipment)
+	character.SetEquippedItem(references.SlotShield, references.NoEquipment)
+	dialog.updateAvailableItems()
+	require.Contains(t, detail(references.LongSword), "Slot: Hand 1")
+	require.Contains(t, detail(references.Halberd), "Slot: Both hands")
+	require.NotContains(t, detail(references.LongSword), "Replaces:")
+}
+
+func TestReadyComparisonRatingShowsOnlyARealDifference(t *testing.T) {
+	_, dialog, _ := newReadyReviewFixture(t)
+	for _, test := range []struct {
+		value, delta int
+		want         string
+	}{{12, 0, "Attack: 12"}, {15, 3, "Attack: 15 (+3)"}, {4, -2, "Attack: 4 (-2)"}} {
+		dialog.detailOutput.Reset()
+		dialog.appendComparisonRating("Attack", test.value, test.delta)
+		require.Equal(t, test.want, strings.TrimSpace(dialog.detailOutput.GetOutputStr(true)))
+	}
+}
+
+func TestReadyHandHintShowsOnlyWhenHCanMoveTheItem(t *testing.T) {
+	state, dialog, _ := newReadyReviewFixture(t)
+	state.PartyState.Inventory.Equipment.Set(references.ScaleMail, 1)
+	dialog.updateAvailableItems()
+	footer := func(equipment references.Equipment) string {
+		selectReadyReviewItem(t, dialog, equipment)
+		dialog.populateStatusOutput(dialog.statusBorder.GetInteriorBounds().Dx() - 2*(itemDialogTextPadding+4))
+
+		return dialog.statusOutput.GetOutputStr(true)
+	}
+	require.Contains(t, footer(references.LongSword), "[H] Hand", "an unreadied one-handed weapon has a hand choice")
+	require.NotContains(t, footer(references.Halberd), "[H]", "a two-handed weapon has no hand choice")
+	require.NotContains(t, footer(references.ScaleMail), "[H]", "armour has no hand choice")
+	require.NotContains(t, footer(references.SilverSword), "[H]", "a readied item has no hand choice")
 }

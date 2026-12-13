@@ -866,11 +866,7 @@ func (d *ItemSelectionDialog) drawDetailHeader(screen *ebiten.Image, item game_s
 	textRect := image.Rect(textStart, header.Min.Y, header.Max.X, header.Max.Y)
 	d.itemOutput.SetMaxCharsPerLine(max(1, d.font.CharsForWidth(max(1, textRect.Dx()))))
 	d.itemOutput.Reset()
-	d.itemOutput.AppendLine().Text(item.FullName, DialogHeaderColor).WordWrap().Done()
-	d.itemOutput.AppendLine().
-		Text("Qty: ", DialogLabelColor).
-		Textf("%d", DialogValueColor, item.Quantity).
-		Done()
+	d.itemOutput.AppendLine().Text(itemQuantityTitle(item.FullName, item.Quantity), DialogHeaderColor).WordWrap().Done()
 	d.itemOutput.DrawPanelContent(screen, textRect.Min, max(1, textRect.Dx()), etext.AlignStart)
 }
 
@@ -880,16 +876,32 @@ func (d *ItemSelectionDialog) drawFooter(screen *ebiten.Image) {
 	if len(d.detailPages()) > 1 {
 		hints = append(hints, ControlHint{hintKeySpace, hintActionDetails})
 	}
-	hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem}, ControlHint{hintKeyShiftPage, hintActionListPage},
-		ControlHint{hintKeyEnter, "Use"}, ControlHint{hintKeyEsc, "Cancel"})
-	item := d.selectedItem()
+	items := d.currentItems()
+	if len(items) > 1 {
+		hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem})
+	}
+	if d.listOverflows(items) {
+		hints = append(hints, ControlHint{hintKeyShiftPage, hintActionListPage})
+	}
+	if item := d.selectedItem(); item != nil && item.UnavailableReason == "" {
+		hints = append(hints, ControlHint{hintKeyEnter, "Use"})
+	}
+	hints = append(hints, ControlHint{hintKeyEsc, "Cancel"})
 	d.footerOutput.Reset()
-	PackControlHintsDimming(d.footerOutput, hints, content.Dx(), etext.AlignCenter,
-		func(hint ControlHint) bool {
-			return hint.Key == hintKeyEnter && (item == nil || item.UnavailableReason != "")
-		})
+	PackControlHints(d.footerOutput, hints, content.Dx(), etext.AlignCenter)
 	d.footerOutput.DrawPanelContent(screen,
 		image.Pt(content.Min.X, verticallyCenteredOutputY(content, d.footerOutput)), content.Dx(), etext.AlignCenter)
+}
+
+// listOverflows reports whether the rows are taller than the list, so that the
+// list can page.
+func (d *ItemSelectionDialog) listOverflows(items []game_state.UseableItemInfo) bool {
+	total := 0
+	for _, item := range items {
+		total += d.rowHeight(item)
+	}
+
+	return total > d.listContentRect().Dy()
 }
 
 func (d *ItemSelectionDialog) detailPages() [][]detailLine {

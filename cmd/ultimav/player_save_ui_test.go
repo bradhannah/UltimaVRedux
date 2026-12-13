@@ -84,6 +84,22 @@ func TestPlayerSaveBrowserModelShowsProblems(t *testing.T) {
 	assert.Contains(t, model.views[0].Problem, "copy slot-04.json out of the saves folder")
 	assert.Contains(t, model.views[0].Problem, "delete it there.")
 	assert.Contains(t, model.views[0].Problem, "slot-04.json")
+	assert.Contains(t, model.views[0].Problem, "Choose another slot.", "an unreplaceable slot says so")
+
+	// Only Save offers to write over a damaged save, and only Save says so.
+	damaged := player_save.SlotSummary{Slot: player_save.Slot04, Status: player_save.SlotCorrupt, Revision: "rev"}
+	loadView := playerSaveSlotView(damaged, playerSaveBrowserLoad)
+	saveView := playerSaveSlotView(damaged, playerSaveBrowserWrite)
+	assert.Equal(t, "This save cannot be loaded.", loadView.Problem)
+	assert.Equal(t, "This save cannot be loaded. You can still save or import over it; what it holds will be lost.",
+		saveView.Problem)
+
+	// An incompatible save gives its reason without advice for the other screen.
+	incompatible := player_save.SlotSummary{Slot: player_save.Slot03, Status: player_save.SlotIncompatible}
+	for _, mode := range []playerSaveBrowserMode{playerSaveBrowserLoad, playerSaveBrowserWrite} {
+		assert.Equal(t, "This save does not work with this version of the game or these game files.",
+			playerSaveSlotView(incompatible, mode).Problem)
+	}
 }
 
 func TestPlayerSaveFailureMessagesUseTypedErrors(t *testing.T) {
@@ -177,19 +193,41 @@ func TestPlayerSaveBrowserModelBuildsFriendlyDetails(t *testing.T) {
 
 	model := buildPlayerSaveBrowserModel([]player_save.SlotSummary{summary}, playerSaveBrowserLoad, "")
 
-	assert.Equal(t, []string{"Avatar", "Location", "Party", "Britannian", "Saved"}, []string{
+	assert.Equal(t, []string{"Location", "Party", "Britannian", "Saved"}, []string{
 		model.views[0].Details[0].Label,
 		model.views[0].Details[1].Label,
 		model.views[0].Details[2].Label,
 		model.views[0].Details[3].Label,
-		model.views[0].Details[4].Label,
 	})
-	assert.Equal(t, "Britain, main", model.views[0].Details[1].Value)
-	assert.Equal(t, "3 members", model.views[0].Details[2].Value)
-	assert.Equal(t, "8-17-142, 9:05PM", model.views[0].Details[3].Value)
+	assert.Equal(t, "Britain, main", model.views[0].Details[0].Value)
+	assert.Equal(t, "3 members", model.views[0].Details[1].Value)
+	assert.Equal(t, "8-17-142, 9:05PM", model.views[0].Details[2].Value)
+	assert.Regexp(t, `^[A-Z][a-z]{2} \d+, \d{4}, \d+:\d{2} [AP]M$`, model.views[0].Details[3].Value,
+		"the saved time carries no zone suffix")
 	assert.Equal(t, "Slot 2", model.views[0].Label)
 	assert.Equal(t, "Shamino", model.views[0].RowSummary)
 	assert.True(t, model.views[0].HasSave)
+}
+
+func TestPlayerSaveBrowserModelNamesTheHeroOfAnIncompatibleSave(t *testing.T) {
+	metadata := player_save.MetadataSummary{AvatarName: "Shamino", Location: 2, ActivePartyCount: 3}
+	model := buildPlayerSaveBrowserModel([]player_save.SlotSummary{
+		{Slot: player_save.Slot01, Status: player_save.SlotReady, Metadata: metadata},
+		{Slot: player_save.Slot02, Status: player_save.SlotIncompatible, Metadata: metadata},
+	}, playerSaveBrowserLoad, "")
+
+	labels := func(slot int) []string {
+		names := make([]string, 0, len(model.views[slot].Details))
+		for _, detail := range model.views[slot].Details {
+			names = append(names, detail.Label)
+		}
+
+		return names
+	}
+	assert.Equal(t, []string{"Location", "Party"}, labels(0), "a ready save's row already names its hero")
+	assert.NotEmpty(t, model.views[1].Problem, "the row of a save with a problem shows its status, not the hero")
+	assert.Equal(t, []string{"Avatar", "Location", "Party"}, labels(1))
+	assert.Equal(t, "Shamino", model.views[1].Details[0].Value)
 }
 
 func TestPlayerSaveBrowserModelDistinguishesEmptyAndUnreadableRows(t *testing.T) {

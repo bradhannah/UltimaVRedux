@@ -5,6 +5,7 @@ import (
 	"image"
 	stdcolor "image/color"
 	"math"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -85,6 +86,11 @@ type SaveSlotBrowserConfig struct {
 	OnPrimary                func(SaveSlotView)
 	OnCancel                 func()
 	IsKeyPressed             func(ebiten.Key) bool
+	// StackedRows lists folders rather than slots: each row shows its name whole on
+	// the first line and its status on the second, and the list pane is as wide as
+	// the longest of them needs. The details pane does not repeat either; a
+	// description leads it in full. Save and Load leave it off.
+	StackedRows bool
 }
 
 // SaveSlotBrowser presents save-slot view models without owning save persistence.
@@ -102,6 +108,7 @@ type SaveSlotBrowser struct {
 	notice             string
 	newestLegend       string
 	reviewLabel        string
+	stackedRows        bool
 
 	listState    *ScrollableListState
 	hasSelection bool
@@ -167,7 +174,12 @@ func NewSaveSlotBrowser(views []SaveSlotView, config SaveSlotBrowserConfig) *Sav
 	browser.navigation = newNavigation(browser.isKeyPressed)
 	browser.notice = strings.TrimSpace(config.Notice)
 	browser.newestLegend = strings.TrimSpace(config.NewestLegend)
+	if !slices.ContainsFunc(views, func(view SaveSlotView) bool { return view.Newest }) {
+		// The legend explains a mark; without a marked row it explains nothing.
+		browser.newestLegend = ""
+	}
 	browser.reviewLabel = strings.TrimSpace(config.ReviewLabel)
+	browser.stackedRows = config.StackedRows
 	browser.listState = NewScrollableListState(len(views), saveSlotBrowserVisibleRows)
 	initialIndex := initialNavigableSaveSlotIndex(views, config.InitialSelectionID)
 	if config.RequireExplicitSelection && strings.TrimSpace(config.InitialSelectionID) == "" {
@@ -317,6 +329,9 @@ func (b *SaveSlotBrowser) calculateLayout() {
 	contentBottom := max(contentTop, b.footerRect.Min.Y-padding)
 	contentRect := image.Rect(bounds.Min.X+padding, contentTop, bounds.Max.X-padding, contentBottom)
 	listWidth := int(float64(contentRect.Dx()) * saveSlotBrowserListWidthRatio)
+	if b.stackedRows {
+		listWidth = max(listWidth, b.stackedListWidth(padding))
+	}
 	listWidth = max(1, min(listWidth, contentRect.Dx()))
 	b.listRect = image.Rect(contentRect.Min.X, contentRect.Min.Y, contentRect.Min.X+listWidth, contentRect.Max.Y)
 	detailStartX := min(contentRect.Max.X, b.listRect.Max.X+padding)
@@ -357,6 +372,21 @@ func (b *SaveSlotBrowser) calculateLayout() {
 		float64(b.pixelUnit()*saveSlotBrowserCenterDivisor)
 
 	b.sizeOutputsToLayout(footerLines)
+}
+
+// stackedListWidth is the list pane width in which the longest stacked row text
+// shows whole, with the row's own insets.
+func (b *SaveSlotBrowser) stackedListWidth(padding int) int {
+	longest := 0
+	for _, view := range b.slots {
+		longest = max(longest, utf8.RuneCountInString(saveSlotStackedName(view)),
+			utf8.RuneCountInString(view.Status))
+	}
+	letter, _ := b.bodyFont.MeasureString("M")
+	inset := max(padding, b.pixelUnit()*saveSlotBrowserCornerRadiusUnits)
+
+	return int(math.Ceil(letter*float64(longest+1))) +
+		saveSlotBrowserRowHorizontalPadding*saveSlotBrowserCenterDivisor + inset*saveSlotBrowserCenterDivisor
 }
 
 // layoutTitleAndFooter places the title pane at the top of bounds and a footer
@@ -508,7 +538,7 @@ func (b *SaveSlotBrowser) drawSlotRow(
 		)
 	}
 
-	textWidth := max(1, rowRect.Dx()-saveSlotBrowserRowHorizontalPadding*saveSlotBrowserCenterDivisor)
+	textWidth := saveSlotRowTextWidth(rowRect)
 	rowText := saveSlotRowText(view, b.bodyFont.CharsForWidth(textWidth))
 	rowColor := DialogItemNameColor
 	if !view.HasSave {
@@ -522,6 +552,11 @@ func (b *SaveSlotBrowser) drawSlotRow(
 	}
 
 	b.rowOutput.Reset()
+	if b.stackedRows {
+		b.drawStackedRow(screen, rowRect, view, rowColor, textWidth)
+
+		return
+	}
 	b.rowOutput.AppendLine().Text(rowText, rowColor).Done()
 	textHeight := b.rowOutput.GetFontHeight()
 	if b.showDescriptions {
@@ -537,6 +572,26 @@ func (b *SaveSlotBrowser) drawSlotRow(
 		}
 	}
 	rowY := rowRect.Min.Y + max(0, (rowRect.Dy()-int(math.Ceil(textHeight)))/saveSlotBrowserCenterDivisor)
+	b.rowOutput.DrawPanelContent(
+		screen,
+		image.Pt(rowRect.Min.X+saveSlotBrowserRowHorizontalPadding, rowY),
+		textWidth,
+		etext.AlignStart,
+	)
+}
+
+// drawStackedRow prints the name whole, then the status beneath it.
+func (b *SaveSlotBrowser) drawStackedRow(
+	screen *ebiten.Image,
+	rowRect image.Rectangle,
+	view SaveSlotView,
+	rowColor stdcolor.Color,
+	textWidth int,
+) {
+	b.rowOutput.AppendLine().Text(saveSlotStackedName(view), rowColor).Done()
+	b.rowOutput.AppendLine().Text(view.Status, rowColor).Done()
+	height := int(math.Ceil(b.rowOutput.GetTotalHeightForLines(saveSlotBrowserRowLines)))
+	rowY := rowRect.Min.Y + max(0, (rowRect.Dy()-height)/saveSlotBrowserCenterDivisor)
 	b.rowOutput.DrawPanelContent(
 		screen,
 		image.Pt(rowRect.Min.X+saveSlotBrowserRowHorizontalPadding, rowY),
@@ -708,7 +763,7 @@ func (b *SaveSlotBrowser) populateDetailOutput() {
 	values := []string{b.notice, emptyMessage}
 	if view != nil {
 		values = append(values, saveSlotDisplayLabel(*view), "Status: "+view.Status,
-			"Description: "+view.Description, "Problem: "+view.Problem)
+			"Description: "+view.Description, view.Problem)
 		for _, detail := range view.Details {
 			values = append(values, detail.Label+": "+detail.Value)
 		}
@@ -732,15 +787,12 @@ func (b *SaveSlotBrowser) populateDetailOutput() {
 
 func (b *SaveSlotBrowser) populateSelectedDetailOutput(view SaveSlotView) {
 	remaining := b.detailContentCapacity
-	remaining -= b.appendDetailText(
-		saveSlotDisplayLabel(view),
-		DialogHeaderColor,
-		remaining,
-	)
-	if remaining > 0 && view.Description != "" {
+	// The highlighted row shows a description that fits it; one it had to cut, or
+	// had no line for, is given whole here.
+	described := view.Description != "" && (b.stackedRows || !b.rowShowsWholeDescription(view))
+	if remaining > 0 && described {
 		remaining -= b.appendDetailText(view.Description, DialogValueColor, remaining)
 	}
-	remaining = b.appendDetailStatus(view, remaining)
 	if remaining > 0 && b.notice != "" {
 		remaining -= b.appendDetailText(
 			b.notice,
@@ -749,30 +801,30 @@ func (b *SaveSlotBrowser) populateSelectedDetailOutput(view SaveSlotView) {
 		)
 	}
 	remaining = b.appendDetailRows(view, remaining)
-	if remaining > 0 && view.Problem != "" {
+	// The problem is said once: an entry described by its own problem gave it above.
+	if remaining > 0 && view.Problem != "" && (!described || view.Problem != view.Description) {
 		b.appendDetailText(
-			"Problem: "+view.Problem,
+			view.Problem,
 			DialogStatusWarningColor,
 			remaining,
 		)
 	}
 }
 
-func (b *SaveSlotBrowser) appendDetailStatus(view SaveSlotView, remaining int) int {
-	if remaining > 0 && view.Status != "" {
-		statusColor := DialogValueColor
-		if view.Problem != "" {
-			statusColor = DialogStatusWarningColor
-		}
-		remaining -= b.appendDetailPair(
-			"Status",
-			view.Status,
-			statusColor,
-			remaining,
-		)
+// rowShowsWholeDescription reports whether the entry's list row prints its
+// description uncut.
+func (b *SaveSlotBrowser) rowShowsWholeDescription(view SaveSlotView) bool {
+	if !b.showDescriptions || len(b.rowRects) == 0 {
+		return false
 	}
+	rowChars := b.bodyFont.CharsForWidth(saveSlotRowTextWidth(b.rowRects[0]))
 
-	return remaining
+	return utf8.RuneCountInString(view.Description) <= rowChars
+}
+
+// saveSlotRowTextWidth is the width a slot row leaves for its text.
+func saveSlotRowTextWidth(rowRect image.Rectangle) int {
+	return max(1, rowRect.Dx()-saveSlotBrowserRowHorizontalPadding*saveSlotBrowserCenterDivisor)
 }
 
 func (b *SaveSlotBrowser) appendDetailRows(view SaveSlotView, remaining int) int {
@@ -796,12 +848,7 @@ func (b *SaveSlotBrowser) appendDetailPair(
 	label = strings.TrimSpace(label)
 	value = strings.TrimSpace(value)
 	if label == "" {
-		textColor := valueColor
-		if value == "No save data." {
-			textColor = DialogEmptyColor
-		}
-
-		return b.appendDetailText(value, textColor, maxLines)
+		return b.appendDetailText(value, valueColor, maxLines)
 	}
 
 	prefix := label + ": "
@@ -917,6 +964,9 @@ func (b *SaveSlotBrowser) populateFooterOutput() {
 		return
 	}
 	navigation := []ControlHint{{hintKeyUpDown, "Slot"}}
+	if b.stackedRows {
+		navigation = []ControlHint{{hintKeyUpDown, "Select"}}
+	}
 	if pages := b.detailPageCount(); pages > 1 {
 		navigation = append(navigation, ControlHint{hintKeySpace, fmt.Sprintf("Details %d/%d", b.detailPage+1, pages)})
 	}
@@ -954,6 +1004,15 @@ func saveSlotRowText(view SaveSlotView, maxChars int) string {
 	}
 
 	return truncateRunes(label+suffix, maxChars)
+}
+
+// saveSlotStackedName is a stacked row's first line: the name, then the active mark.
+func saveSlotStackedName(view SaveSlotView) string {
+	if view.Newest {
+		return saveSlotDisplayLabel(view) + " *"
+	}
+
+	return saveSlotDisplayLabel(view)
 }
 
 func saveSlotDisplayLabel(view SaveSlotView) string {

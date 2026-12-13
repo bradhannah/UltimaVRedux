@@ -14,19 +14,12 @@ import (
 	"github.com/bradhannah/UltimaVRedux/internal/references"
 )
 
-func TestCurrentZStatsDossierIncludesCompleteZeroQuantityCatalogs(t *testing.T) {
+func TestCurrentZStatsDossierListsEveryReagentAndSpellButOnlyCarriedPotionsAndScrolls(t *testing.T) {
 	state := newZStatsTestState(newZStatsTestCharacter("Avatar", party_state.Avatar, party_state.Good, 1, 0))
 
 	dossier := state.CurrentZStatsDossier()
 
-	require.Len(t, dossier.Armory, 48)
-	for id, item := range dossier.Armory {
-		assert.Equal(t, id, item.ID)
-		assert.Zero(t, item.Available)
-		assert.Zero(t, item.Readied)
-		assert.NotEmpty(t, item.Name)
-		assert.NotZero(t, item.SpriteIndex)
-	}
+	require.Empty(t, dossier.Armory, "a party that has held no equipment has nothing in its Armory")
 	require.Len(t, dossier.Magic.Spells, 45)
 	for _, hidden := range []references.Spell{references.AnYlem, references.InXenMani, references.RelXenBet} {
 		assert.Nil(t, zStatsSpellByID(dossier.Magic.Spells, hidden.ID()))
@@ -34,13 +27,13 @@ func TestCurrentZStatsDossierIncludesCompleteZeroQuantityCatalogs(t *testing.T) 
 	inLor := requireZStatsSpell(t, dossier.Magic.Spells, references.InLor)
 	assert.Equal(t, state.GameReferences.InventoryItemReferences.GetReferenceByItem(references.InLor).ItemSprite, inLor.SpriteIndex)
 	assert.Equal(t, "The whole party", inLor.Targeting)
-	assert.True(t, inLor.Unaimed, "In Lor needs no aim, so its Target line says who it falls on")
+	assert.Equal(t, references.TargetAutomatic, inLor.Selection, "In Lor needs no aim, so its Target line says who it falls on")
 	assert.Equal(t, "Outside battle", inLor.Contexts)
 	assert.Equal(t, string(SpellFormulaConfirmed), inLor.FormulaState)
 	assert.Equal(t, []string{"Sulfurous Ash"}, inLor.Reagents)
 	assertCompleteZeroZStatsInventory(t, dossier.Magic.Reagents)
-	assertCompleteZeroZStatsInventory(t, dossier.Magic.Potions)
-	assertCompleteZeroZStatsInventory(t, dossier.Magic.Scrolls)
+	assert.Empty(t, dossier.Magic.Potions, "a party carrying no potion has none listed")
+	assert.Empty(t, dossier.Magic.Scrolls, "a party carrying no scroll has none listed")
 	require.Equal(t, []string{"Food", "Gold", "Keys", "Gems", "Torches", "Skull Keys"}, zStatsProvisionNames(dossier.Provisions))
 	expectedDescriptionTerms := map[string][]string{
 		"Food":       {"through the day", "starves"},
@@ -59,6 +52,26 @@ func TestCurrentZStatsDossierIncludesCompleteZeroQuantityCatalogs(t *testing.T) 
 	}
 	assert.Empty(t, dossier.Items)
 	assert.Zero(t, dossier.UnreadHiddenSpellCount)
+}
+
+func TestCurrentZStatsDossierPotionAndScrollRowsFollowWhatIsCarried(t *testing.T) {
+	state := newZStatsTestState(newZStatsTestCharacter("Avatar", party_state.Avatar, party_state.Good, 1, 0))
+	inventory := &state.PartyState.Inventory
+	inventory.Potions.Set(references.Blue, 2)
+	inventory.Potions.Set(references.White, 1)
+	inventory.Scrolls.Set(references.ScrollVasLor, 1)
+
+	dossier := state.CurrentZStatsDossier()
+	require.Len(t, dossier.Magic.Potions, 2)
+	assert.Equal(t, references.Blue.ID(), dossier.Magic.Potions[0].ID)
+	assert.Equal(t, references.White.ID(), dossier.Magic.Potions[1].ID, "rows keep the catalog order")
+	require.Len(t, dossier.Magic.Scrolls, 1)
+	assertCompleteZeroZStatsInventory(t, state.CurrentZStatsDossier().Magic.Reagents)
+
+	inventory.Potions.Set(references.Blue, 0)
+	dossier = state.CurrentZStatsDossier()
+	require.Len(t, dossier.Magic.Potions, 1, "using the last of a kind removes its row")
+	assert.Equal(t, references.White.ID(), dossier.Magic.Potions[0].ID)
 }
 
 func TestCurrentZStatsDossierHiddenSpellVisibilityAndUnreadCount(t *testing.T) {
@@ -114,6 +127,32 @@ func TestCurrentZStatsDossierStartsOnActingCombatPartyMember(t *testing.T) {
 	assert.Equal(t, 0, state.CurrentZStatsDossier().InitialCharacterIndex)
 }
 
+func TestCurrentZStatsDossierArmoryListsOnlyEquipmentThePartyHasHeld(t *testing.T) {
+	avatar := newZStatsTestCharacter("Avatar", party_state.Avatar, party_state.Good, 5, 900)
+	avatar.SetEquippedItem(references.SlotWeapon, references.LongSword)
+	state := newZStatsTestState(avatar)
+	state.PartyState.Inventory.Equipment.Set(references.Dagger, 2)
+	state.PartyState.Inventory.Equipment.Set(references.LeatherHelm, 1)
+
+	armory := state.CurrentZStatsDossier().Armory
+	require.Equal(t, []string{
+		references.LeatherHelm.String(), references.Dagger.String(), references.LongSword.String(),
+	}, zStatsArmoryNames(armory), "carried and readied kinds, in equipment order, and nothing else")
+	assert.Equal(t, uint16(2), requireZStatsArmoryItem(t, armory, references.Dagger).Available)
+	assert.Equal(t, uint16(1), requireZStatsArmoryItem(t, armory, references.LongSword).Readied)
+
+	// The last dagger is sold and the sword is put away and sold too.
+	state.PartyState.Inventory.Equipment.Set(references.Dagger, 0)
+	state.PartyState.GetCharacter(0).SetEquippedItem(references.SlotWeapon, references.NoEquipment)
+
+	armory = state.CurrentZStatsDossier().Armory
+	require.Len(t, armory, 3, "a kind the party has had stays listed once it is gone")
+	dagger := requireZStatsArmoryItem(t, armory, references.Dagger)
+	assert.Zero(t, dagger.Available)
+	assert.Zero(t, dagger.Readied)
+	assert.Zero(t, requireZStatsArmoryItem(t, armory, references.LongSword).Readied)
+}
+
 func TestCurrentZStatsDossierCountsReadiedArmoryAcrossAllActiveMembers(t *testing.T) {
 	avatar := newZStatsTestCharacter("Avatar", party_state.Avatar, party_state.Good, 5, 900)
 	deadCompanion := newZStatsTestCharacter("Geoffrey", party_state.Fighter, party_state.Dead, 4, 500)
@@ -123,7 +162,7 @@ func TestCurrentZStatsDossierCountsReadiedArmoryAcrossAllActiveMembers(t *testin
 	state.PartyState.Inventory.Equipment.Set(references.LongSword, 4)
 
 	dossier := state.CurrentZStatsDossier()
-	longSword := dossier.Armory[references.LongSword.ID()]
+	longSword := requireZStatsArmoryItem(t, dossier.Armory, references.LongSword)
 	assert.Equal(t, uint16(4), longSword.Available)
 	assert.Equal(t, uint16(2), longSword.Readied)
 	require.Len(t, dossier.Characters, 2)
@@ -159,16 +198,13 @@ func TestCurrentZStatsDossierCalculatesNextLevelProgressAndReadiness(t *testing.
 	characters := state.CurrentZStatsDossier().Characters
 	require.Len(t, characters, 2)
 	assert.Equal(t, 200, characters[0].NextLevelExperience)
-	assert.Equal(t, 50, characters[0].ExperienceIntoLevel)
 	assert.Equal(t, 100, characters[0].ExperienceForNextLevel)
 	assert.Equal(t, 50, characters[0].ExperienceToNextLevel)
-	assert.InDelta(t, 0.5, characters[0].NextLevelProgress, 0.0001)
 	assert.False(t, characters[0].ReadyToAdvance)
 	assert.Equal(t, 2, characters[0].HighestUsableSpellCircle)
 	assert.True(t, characters[0].CanCast)
 
 	assert.Zero(t, characters[1].ExperienceToNextLevel)
-	assert.InDelta(t, 1, characters[1].NextLevelProgress, 0.0001)
 	assert.True(t, characters[1].ReadyToAdvance)
 	assert.Zero(t, characters[1].HighestUsableSpellCircle)
 	assert.False(t, characters[1].CanCast)
@@ -192,14 +228,14 @@ func TestCurrentZStatsDossierIsDetached(t *testing.T) {
 	dossier := state.CurrentZStatsDossier()
 	anYlem := requireZStatsSpell(t, dossier.Magic.Spells, references.AnYlem)
 	require.NotEmpty(t, anYlem.ReagentCandidates[0])
-	magicAxe := dossier.Armory[references.MagicAxe.ID()]
+	magicAxe := requireZStatsArmoryItem(t, dossier.Armory, references.MagicAxe)
 	require.NotEmpty(t, magicAxe.Abilities)
 
 	dossier.Characters[0].Name = "Changed"
 	dossier.Provisions[0].Name = "Changed"
 	dossier.Provisions[0].Quantity = 1
 	dossier.Characters[0].Equipped[2].Abilities[0] = "Changed"
-	dossier.Armory[references.MagicAxe.ID()].Abilities[0] = "Changed"
+	magicAxe.Abilities[0] = "Changed"
 	anYlem.ReagentCandidates[0][0] = "Changed"
 	dossier.Items[0].Name = "Changed"
 	state.PartyState.Inventory.Equipment.Set(references.MagicAxe, 7)
@@ -210,13 +246,13 @@ func TestCurrentZStatsDossierIsDetached(t *testing.T) {
 	assert.Equal(t, uint16(999), state.PartyState.Inventory.Provisions.Food.Get())
 	assert.Equal(t, uint16(1), dossier.Provisions[0].Quantity)
 	assert.Equal(t, uint16(1), dossier.Items[0].Quantity)
-	assert.Equal(t, uint16(2), dossier.Armory[references.MagicAxe.ID()].Available)
+	assert.Equal(t, uint16(2), magicAxe.Available)
 	fresh := state.CurrentZStatsDossier()
 	assert.Equal(t, "Food", fresh.Provisions[0].Name)
 	assert.Equal(t, uint16(999), fresh.Provisions[0].Quantity)
 	assert.Equal(t, []uint16{999, 654, 7, 8, 9, 2}, zStatsProvisionQuantities(fresh.Provisions))
 	assert.Equal(t, "Returns", fresh.Characters[0].Equipped[2].Abilities[0])
-	assert.Equal(t, "Returns", fresh.Armory[references.MagicAxe.ID()].Abilities[0])
+	assert.Equal(t, "Returns", requireZStatsArmoryItem(t, fresh.Armory, references.MagicAxe).Abilities[0])
 	assert.NotEqual(t, "Changed", requireZStatsSpell(t, fresh.Magic.Spells, references.AnYlem).ReagentCandidates[0][0])
 	assert.NotEqual(t, "Changed", fresh.Items[0].Name)
 }
@@ -372,6 +408,27 @@ func assertCompleteZeroZStatsInventory(t *testing.T, items []ZStatsInventoryItem
 		assert.NotEmpty(t, item.Description)
 		assert.NotZero(t, item.SpriteIndex)
 	}
+}
+
+func requireZStatsArmoryItem(t *testing.T, armory []ZStatsArmoryItem, equipment references.Equipment) *ZStatsArmoryItem {
+	t.Helper()
+	for index := range armory {
+		if armory[index].ID == equipment.ID() {
+			return &armory[index]
+		}
+	}
+	require.FailNow(t, "the Armory does not list "+equipment.String())
+
+	return nil
+}
+
+func zStatsArmoryNames(armory []ZStatsArmoryItem) []string {
+	names := make([]string, 0, len(armory))
+	for _, item := range armory {
+		names = append(names, item.Name)
+	}
+
+	return names
 }
 
 func requireZStatsSpell(t *testing.T, spells []ZStatsSpell, spell references.Spell) *ZStatsSpell {

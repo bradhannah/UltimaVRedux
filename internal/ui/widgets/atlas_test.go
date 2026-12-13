@@ -186,7 +186,9 @@ func TestAtlasFocusSelectsAnEntryFromOutsideTheMap(t *testing.T) {
 	require.Equal(t, "journal-note-3", view.SelectedKey)
 	require.Equal(t, []float64{40, 30, 2}, []float64{view.CenterX, view.CenterY, float64(view.Zoom)},
 		"centred on the note; zoom stays the player's")
-	require.Equal(t, [2]string{"Journal note", "Hermit hut"}, dialog.detailFields()[0])
+	require.Equal(t, [][2]string{{atlasNoteDescriptionLabel, "North of Yew."},
+		{atlasCoordinatesLabel, atlasCoordinates(journal.SiteLocation{X: 40, Y: 30})}}, dialog.detailFields(),
+		"a note shows its description and coordinates, not its name, kind or date")
 
 	require.True(t, dialog.Focus("known", journal.AtlasPlaceFilter(journal.AtlasSettlements)+1))
 	require.Equal(t, "Take a sextant reading there to place it on the Map.", dialog.status,

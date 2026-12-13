@@ -71,6 +71,13 @@ a Look observation at Guardians. Imported `atlasLandmarks` remains empty and
 all unmeasured surveys retain `flexible: false`. These are quiet native defaults,
 not inferred acquisition events or new conversion warnings.
 
+### Snapshot 29 Equipment Held Default
+
+Original saves keep no record of equipment the party once held. Conversion
+writes the kinds the imported party holds, carried or readied, and nothing it
+may have sold before. See the
+[equipment held record](SAVE_SNAPSHOT_SCHEMA.md#snapshot-29-equipment-held-record).
+
 ### Snapshot 28 Circle Study Default
 
 Original saves have no circle study. Conversion writes no studied member, so an

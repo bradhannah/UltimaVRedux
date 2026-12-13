@@ -126,6 +126,7 @@ func commandHelpEntries(context references.GeneralMapType) []widgets.CommandHelp
 			case "A":
 				entry.NextInput = "Arrows/keypad aim; Enter or A attacks. Esc cancels before the first attack, " +
 					"then skips the remaining weapon. Space skips at your own square and attacks elsewhere. " +
+					"On the Turn Order panel, R is a weapon's range and D is the distance to the target. " +
 					"Combat Key Repeat set to Fast repeats A while held."
 			case "C":
 				entry.NextInput = "Choose a spell for the acting caster. Enter names the next step: " +

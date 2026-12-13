@@ -28,10 +28,13 @@ func TestCommandHelpDialogSpacePagingAndNavigation(t *testing.T) {
 	}
 	require.Zero(t, dialog.row)
 	require.Greater(t, dialog.lastRow(), dialog.pageSize())
-	require.Contains(t, dialog.footer.GetOutputStr(false), "COMMAND HELP")
 	require.Contains(t, strings.Join(strings.Fields(dialog.footer.GetOutputStr(false)), " "),
 		"[Tab] Page of Help [Up/Down] More below [Esc] Close", "a page taller than the card says so")
 	require.NotContains(t, dialog.footer.GetOutputStr(false), "Home/End", "extra paging keys work but are not hinted")
+	dialog.showPage(helpPageStatus)
+	require.Zero(t, dialog.lastRow())
+	require.NotContains(t, dialog.footer.GetOutputStr(false), "Up/Down", "a page that fits has nothing to scroll")
+	dialog.showPage(helpPageCommands)
 	press(ebiten.KeySpace)
 	require.Equal(t, dialog.pageSize(), dialog.row)
 	press(ebiten.KeyHome)

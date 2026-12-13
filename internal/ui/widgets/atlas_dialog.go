@@ -6,6 +6,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/bradhannah/UltimaVRedux/internal/display"
@@ -21,29 +22,29 @@ import (
 // AtlasDialog borrows the application texture. Closing never disposes geography.
 type AtlasDialog struct {
 	navigation
-	keyboard                                   *input.Keyboard
-	dossier                                    journal.AtlasDossier
-	entries                                    []journal.AtlasEntry
-	view                                       *AtlasViewState
-	texture                                    *ebiten.Image
-	onDismiss                                  func()
-	onNoteIntent                               func(AtlasNoteIntent)
-	focused, closed, panning                   bool
-	selection, detailPage                      int
-	status                                     string
-	width, height, rowHeight                   int
-	mapRect, listRect, detailRect, footerRect  image.Rectangle
-	placesHeaderRect, positionRect, statusRect image.Rectangle
-	notesRect                                  image.Rectangle
-	font                                       *text.UltimaFont
-	header, row, details, footer, label        *text.Output
-	panelHeader, position, zoom                *text.Output
-	tabs                                       [journal.AtlasPlaceFilterCount]image.Rectangle
-	tabText                                    *text.Output
-	lighting                                   AtlasLighting
-	lightPool                                  *ebiten.Image
-	lightPoolCore                              float32
-	lightFrames                                int64
+	keyboard                                  *input.Keyboard
+	dossier                                   journal.AtlasDossier
+	entries                                   []journal.AtlasEntry
+	view                                      *AtlasViewState
+	texture                                   *ebiten.Image
+	onDismiss                                 func()
+	onNoteIntent                              func(AtlasNoteIntent)
+	focused, closed, panning                  bool
+	selection, detailPage                     int
+	status                                    string
+	width, height, rowHeight                  int
+	mapRect, listRect, detailRect, footerRect image.Rectangle
+	positionRect, statusRect                  image.Rectangle
+	notesRect                                 image.Rectangle
+	font                                      *text.UltimaFont
+	header, row, details, footer, label       *text.Output
+	position, zoom                            *text.Output
+	tabs                                      [journal.AtlasPlaceFilterCount]image.Rectangle
+	tabText                                   *text.Output
+	lighting                                  AtlasLighting
+	lightPool                                 *ebiten.Image
+	lightPoolCore                             float32
+	lightFrames                               int64
 }
 
 var _ Widget = (*AtlasDialog)(nil)
@@ -325,7 +326,6 @@ func (d *AtlasDialog) ensureLayout() {
 	config.MaxLines = 4
 	_, d.row = GetScaledFontWithOutput(config)
 	_, d.label = GetScaledFontWithOutput(config)
-	_, d.panelHeader = GetScaledFontWithOutput(config)
 	config.MaxLines = 16
 	_, d.position = GetScaledFontWithOutput(config)
 	config.MaxLines = 4
@@ -343,9 +343,8 @@ func (d *AtlasDialog) ensureLayout() {
 	size := min(d.footerRect.Min.Y-top-margin, w-3*margin-sideWidth)
 	d.mapRect = image.Rect(margin, top, margin+size, top+size)
 	right := d.mapRect.Max.X + margin
-	d.placesHeaderRect = image.Rect(right, top, w-margin, top+2*d.rowHeight)
 	d.layoutPositionStatus(right, margin)
-	listTop := d.placesHeaderRect.Max.Y + margin/2
+	listTop := top
 	bodyBottom := d.positionRect.Min.Y - margin/2
 	d.listRect = image.Rect(right, listTop, w-margin, listTop+(bodyBottom-listTop)/2)
 	d.detailRect = image.Rect(right, d.listRect.Max.Y+margin, w-margin, bodyBottom)
@@ -361,7 +360,6 @@ func (d *AtlasDialog) Draw(screen *ebiten.Image) {
 	d.drawHeading(screen)
 	d.drawCategoryTabs(screen)
 	d.drawGeography(screen)
-	d.drawPlacesHeading(screen)
 	d.drawDirectory(screen)
 	d.drawDetails(screen)
 	d.drawPositionStatus(screen)
@@ -375,12 +373,7 @@ func (d *AtlasDialog) drawDirectory(screen *ebiten.Image) {
 	capacity := max(1, d.listRect.Dy()/rowHeight)
 	start := max(0, min(d.selection-capacity/2, d.presentationRowCount()-capacity))
 	if d.presentationRowCount() == 0 {
-		d.row.Reset()
-		d.row.SetMaxCharsPerLine(max(1, d.font.CharsForWidth(d.listRect.Dx())))
-		d.row.AppendLine().Text("No known places in this category.", DialogControlHintColor).Done()
-		d.row.DrawPanelContent(screen, d.listRect.Min, d.listRect.Dx(), etext.AlignStart)
-
-		return
+		return // The details pane speaks from the top of the list pane.
 	}
 	for i := start; i < min(d.presentationRowCount(), start+capacity); i++ {
 		r := image.Rect(d.listRect.Min.X, d.listRect.Min.Y+(i-start)*rowHeight,
@@ -421,17 +414,14 @@ func (d *AtlasDialog) detailFields() [][2]string {
 	e := d.entries[d.selection]
 	var fields [][2]string
 	if e.Note.ID != 0 {
-		label := "Map note"
-		if e.Kind == AtlasJournalNoteKind {
-			label = "Journal note"
+		if e.Note.Description != "" {
+			fields = append(fields, [2]string{atlasNoteDescriptionLabel, e.Note.Description})
 		}
 
-		return [][2]string{{label, e.Name}, {atlasNoteDescriptionLabel, e.Note.Description},
-			{atlasCoordinatesLabel, atlasCoordinates(e.Note.Position)},
-			{"Recorded", moonstoneDate(journal.OptionalGameTime{Known: true, Time: e.Note.RecordedAt})}}
+		return append(fields, [2]string{atlasCoordinatesLabel, atlasCoordinates(e.Note.Position)})
 	}
 	if e.Vessel.ID != 0 {
-		return [][2]string{{"Type", e.Kind}, {"Status", "Parked"},
+		return [][2]string{{"Type", atlasVesselType(e.Kind)},
 			{atlasCoordinatesLabel, atlasCoordinates(e.Vessel.Position)}}
 	}
 	if e.OriginReference != "" {
@@ -444,9 +434,7 @@ func (d *AtlasDialog) detailFields() [][2]string {
 		return append(fields, [2]string{"", "Not yet visited."})
 	}
 	if e.Survey.Measured {
-		fields = append(fields,
-			[2]string{atlasCoordinatesLabel, atlasCoordinates(e.Survey.Location)},
-			[2]string{"Measured", moonstoneDate(e.Survey.RecordedAt)})
+		fields = append(fields, [2]string{atlasCoordinatesLabel, atlasCoordinates(e.Survey.Location)})
 	} else {
 		fields = append(fields, [2]string{atlasCoordinatesLabel, "Not measured"})
 	}
@@ -457,9 +445,19 @@ func (d *AtlasDialog) detailFields() [][2]string {
 	return fields
 }
 
+// atlasVesselType capitalises a boat's kind for the details pane ("Frigate").
+func atlasVesselType(kind string) string {
+	if kind == "" {
+		return kind
+	}
+	first, size := utf8.DecodeRuneInString(kind)
+
+	return string(unicode.ToUpper(first)) + kind[size:]
+}
+
 func (d *AtlasDialog) offersOverview() bool { return d.view.Filters.Places != journal.AtlasAllPlaces }
 func (d *AtlasDialog) presentationRowCount() int {
-	if d.offersOverview() {
+	if d.offersOverview() && len(d.entries) > 0 {
 		return len(d.entries) + 1
 	}
 
@@ -479,16 +477,16 @@ func (d *AtlasDialog) overviewFields() [][2]string {
 	if d.view.Filters.Places == journal.AtlasNotePlaces && len(d.entries) == 0 {
 		return d.noNotesFields()
 	}
+	if len(d.entries) == 0 {
+		return [][2]string{{"", d.emptyCategoryText()}}
+	}
 	mapped, visible := d.mappedCount(), 0
 	for _, entry := range d.entries {
 		if _, ok := d.atlasMarkerCenter(entry); ok {
 			visible++
 		}
 	}
-	fields := [][2]string{{"", fmt.Sprintf("%d mapped; %d in view.", mapped, visible)}}
-	if len(d.entries) == 0 {
-		fields = append(fields, [2]string{"", d.emptyCategoryText()})
-	}
+	var fields [][2]string
 	switch {
 	case mapped == 0:
 		fields = append(fields, [2]string{"", "No coordinates recorded in this category."})
@@ -496,10 +494,11 @@ func (d *AtlasDialog) overviewFields() [][2]string {
 		fields = append(fields, [2]string{"", "Labels hidden. L shows labels."})
 	case visible == 0:
 		fields = append(fields, [2]string{"", atlasEmptyViewText})
-	default:
-		fields = append(fields, [2]string{"", fmt.Sprintf("Showing all %d visible labels.", visible)})
 	}
 	missing := len(d.entries) - mapped
+	if missing == 0 {
+		return fields
+	}
 	noun := "places have"
 	if missing == 1 {
 		noun = "place has"
@@ -539,7 +538,11 @@ func (d *AtlasDialog) noNotesFields() [][2]string {
 
 func (d *AtlasDialog) drawDetails(screen *ebiten.Image) {
 	capacity, pages := d.prepareDetails()
-	d.details.DrawPanelContentRange(screen, d.detailRect.Min, d.detailRect.Dx(), etext.AlignStart,
+	origin := d.detailRect.Min
+	if len(d.entries) == 0 {
+		origin = d.listRect.Min // With no rows to list, the words take the list's place.
+	}
+	d.details.DrawPanelContentRange(screen, origin, d.detailRect.Dx(), etext.AlignStart,
 		d.detailPage*capacity, capacity)
 	if pages > 1 {
 		d.row.DrawPanelContent(screen, image.Pt(d.detailRect.Min.X, d.detailRect.Max.Y-d.rowHeight),
@@ -593,7 +596,6 @@ func (d *AtlasDialog) prepareDetails() (int, int) {
 //
 //nolint:mnd // Match the detail pane's established eight-pixel text inset.
 func (d *AtlasDialog) appendNoteDescription(description string) {
-	d.details.AppendLine().Text(atlasNoteDescriptionLabel+":", DialogLabelColor).Done()
 	width := d.detailRect.Dx() - 8
 	for paragraph := range strings.SplitSeq(description, "\n") {
 		if paragraph == "" {

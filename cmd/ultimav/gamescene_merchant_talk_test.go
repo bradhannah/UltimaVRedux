@@ -387,7 +387,7 @@ func TestTavernWarningStopAndContinueUseTypedAuthority(t *testing.T) {
 				completeTavernAction(t, fixture, dialog, ebiten.KeyEnter)
 			}
 			require.Empty(t, dialog.GetReceiptText())
-			require.Contains(t, dialog.GetWorkspaceText(), "ORDER")
+			require.Equal(t, widgets.TavernShopOrder, dialog.GetMode())
 			require.Contains(t, dialog.GetLatestExchange(), "Enjoy!")
 			require.Contains(t, dialog.GetLatestExchange(), "one of ye")
 			before := dialog.GetState()

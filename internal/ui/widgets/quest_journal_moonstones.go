@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	stdcolor "image/color"
-	"math"
 
 	"github.com/bradhannah/UltimaVRedux/internal/datetime"
 	"github.com/bradhannah/UltimaVRedux/internal/journal"
@@ -36,8 +35,7 @@ func questJournalMoonstoneDetail(entry journal.MoonstoneEntry) []detailLine {
 	}
 	switch {
 	case entry.Carried:
-		lines = append(lines, questJournalLearnedField("Status", "Carried by the party"),
-			questJournalLearnedField("Gate destination", "None while carried"))
+		lines = append(lines, questJournalLearnedField("Status", "Carried by the party"))
 	case entry.Placed:
 		lines = append(lines, questJournalLearnedField("Status", "Placed (last observed)"))
 	default:
@@ -46,22 +44,23 @@ func questJournalMoonstoneDetail(entry journal.MoonstoneEntry) []detailLine {
 	if entry.Placed {
 		if entry.LastObservedSurvey.Measured {
 			lines = append(lines,
-				moonstoneSurveyLines("Last-observed placement", entry.LastObservedSurvey, entry.SurveySource)...)
+				moonstoneSurveyLines(entry.LastObservedSurvey, entry.SurveySource)...)
 		} else {
 			lines = append(lines, questJournalLearnedField("Coordinates", moonstoneUnmeasured),
 				detailLine{label: "", value: moonstoneSurveyHelp, color: DialogNavHintColor, header: false})
 		}
 	}
-	lines = append(lines, questJournalLearnedField("Discovery source", entry.FirstSource.String()),
-		questJournalLearnedField("First discovered", moonstoneDate(entry.DiscoveredAt)),
-		questJournalLearnedField("Last observed", moonstoneDate(entry.ObservedAt)))
+	if entry.DiscoveredAt.Known {
+		lines = append(lines, questJournalLearnedField("First discovered", moonstoneDate(entry.DiscoveredAt)))
+	}
+	if entry.ObservedAt.Known {
+		lines = append(lines, questJournalLearnedField("Last observed", moonstoneDate(entry.ObservedAt)))
+	}
 
 	return lines
 }
 
-func moonstoneSurveyLines(
-	label string, survey journal.SurveyedLocation, source journal.MoonstoneSource,
-) []detailLine {
+func moonstoneSurveyLines(survey journal.SurveyedLocation, source journal.MoonstoneSource) []detailLine {
 	site := survey.Location
 	world := site.Map.String()
 	if site.Map == references.BritanniaUnderworld {
@@ -74,9 +73,9 @@ func moonstoneSurveyLines(
 	coordinates := references.FormatBritannianCoordinates(references.Coordinate(site.X), references.Coordinate(site.Y))
 
 	return []detailLine{
-		questJournalLearnedField(label, fmt.Sprintf("%s (floor %d) · %s", world, site.Floor, coordinates)),
-		questJournalLearnedField(label+" measured", moonstoneDate(survey.RecordedAt)),
-		questJournalLearnedField(label+" method", source.String()),
+		questJournalLearnedField("Placement", fmt.Sprintf("%s (floor %d) · %s", world, site.Floor, coordinates)),
+		questJournalLearnedField("Measured", moonstoneDate(survey.RecordedAt)),
+		questJournalLearnedField("Method", source.String()),
 	}
 }
 
@@ -120,8 +119,6 @@ func fittedMoonstoneOutput(size float64, width int, marker string) *text.Output 
 
 func (d *QuestJournalDialog) rebuildMoonstoneOutputs() {
 	d.moonstoneRowOutput = fittedMoonstoneOutput(d.font.TextFace.Size, d.listContentRect().Dx(), "> ")
-	content := insetRectangle(d.layout.detailRect, d.layout.padding*questJournalPaneInsetMultiplier)
-	d.moonstoneHeadingOutput = fittedMoonstoneOutput(d.titleOutput.Font.TextFace.Size, content.Dx(), "")
 }
 
 func (d *QuestJournalDialog) drawMoonstoneRow(
@@ -137,18 +134,4 @@ func (d *QuestJournalDialog) prepareMoonstoneRow(index int, selected bool, foreg
 		marker = "> "
 	}
 	moonstoneTitleLine(d.moonstoneRowOutput, d.dossier.Moonstones[index].Phase, marker, foreground).Done()
-}
-
-func (d *QuestJournalDialog) drawMoonstoneHeading(screen *ebiten.Image) {
-	content := d.prepareMoonstoneHeading()
-	d.moonstoneHeadingOutput.DrawPanelContent(screen, content.Min, content.Dx(), etext.AlignStart)
-}
-
-func (d *QuestJournalDialog) prepareMoonstoneHeading() image.Rectangle {
-	content := insetRectangle(d.layout.detailRect, d.layout.padding*questJournalPaneInsetMultiplier)
-	content.Max.Y = content.Min.Y + int(math.Ceil(d.moonstoneHeadingOutput.GetLineSpacing()))
-	phase := d.dossier.Moonstones[d.selections[QuestJournalMoonstonesTab]].Phase
-	moonstoneTitleLine(d.moonstoneHeadingOutput, phase, "", DialogHeaderColor).Done()
-
-	return content
 }

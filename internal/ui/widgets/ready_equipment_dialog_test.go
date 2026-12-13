@@ -39,9 +39,9 @@ func TestReadyDecisionDetailsUseInventoryAndAuthoritativeHands(t *testing.T) {
 		require.Contains(t, content, "Range:")
 		if equipment == references.Bow {
 			require.Contains(t, content, "Arrows (38)")
-			require.Contains(t, content, "Affects: Both hands")
+			require.Contains(t, content, "Slot: Both hands")
 		} else {
-			require.Contains(t, content, "Affects: Hand 1")
+			require.Contains(t, content, "Slot: Hand 1")
 			require.Contains(t, content, "Returns")
 		}
 	}

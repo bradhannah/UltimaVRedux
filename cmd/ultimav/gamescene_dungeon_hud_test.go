@@ -44,12 +44,12 @@ func TestDungeonHUDFormatsOriginalLevelAndCardinalSemantics(t *testing.T) {
 				facing:   test.facing,
 			}
 			assert.Equal(t, test.cardinal, dungeonFacingCardinal(test.facing))
-			assert.Equal(t, "L 7", status.levelText())
+			assert.Equal(t, "Level 7", status.levelText())
 			assert.Equal(t, test.direction, status.directionText())
 			assert.Equal(t, "X: 7 Y: 2 Floor: 6 Level: 7 Facing: "+test.cardinal, status.debugText())
 			for floor := range 8 {
 				status.floor = references.FloorNumber(floor)
-				assert.Equal(t, fmt.Sprintf("L %d", floor+1), status.levelText())
+				assert.Equal(t, fmt.Sprintf("Level %d", floor+1), status.levelText())
 			}
 		})
 	}
@@ -119,7 +119,7 @@ func TestDrawDungeonHUDRendersStatusAndDebugWithoutEnteringRightRail(t *testing.
 		screen.Bounds().Max.X,
 		screen.Bounds().Max.Y,
 	)))
-	assert.Equal(t, "L 8", levelOutput.GetOutputStr(false))
+	assert.Equal(t, "Level 8", levelOutput.GetOutputStr(false))
 	assert.Equal(t, "Dir: West", directionOutput.GetOutputStr(false))
 	assert.Equal(t, "X: 3 Y: 5 Floor: 7 Level: 8 Facing: West", debugOutput.GetOutputStr(false))
 	scene.gameState.DebugOptions.DialogBoundingBoxes = false
@@ -127,7 +127,7 @@ func TestDrawDungeonHUDRendersStatusAndDebugWithoutEnteringRightRail(t *testing.
 	scene.drawDungeonHUD(screen, status)
 	assert.False(t, dungeonHUDRegionHasVisiblePixel(screen, layout.debugBounds), "ordinary play hides diagnostic coordinates")
 	assert.Empty(t, debugOutput.GetOutputStr(false))
-	assert.Equal(t, "L 8", levelOutput.GetOutputStr(false))
+	assert.Equal(t, "Level 8", levelOutput.GetOutputStr(false))
 }
 
 func newDungeonBorderHUDTestScene(t *testing.T, size image.Point) *GameScene {
@@ -328,7 +328,7 @@ func TestDungeonHUDCacheTextFontResizeAndRelease(t *testing.T) {
 	scene.drawDungeonHUD(screen, status)
 	assert.NotSame(t, level, scene.dungeonHUD.levelLabel.backing)
 	assert.NotSame(t, direction, scene.dungeonHUD.directionLabel.backing)
-	assert.Equal(t, "L 8", levelOutput.GetOutputStr(false))
+	assert.Equal(t, "Level 8", levelOutput.GetOutputStr(false))
 	assert.Equal(t, "Dir: East", directionOutput.GetOutputStr(false))
 	assertDungeonBackingReleased(t, level)
 	assertDungeonBackingReleased(t, direction)
@@ -361,7 +361,7 @@ func TestDungeonHUDCacheTextFontResizeAndRelease(t *testing.T) {
 		resized := newPresentationRaster(size.X, size.Y)
 		t.Cleanup(resized.Deallocate)
 		scene.drawDungeonHUD(resized, status)
-		assert.Equal(t, "L 8", scene.dungeonHUD.level.GetOutputStr(false))
+		assert.Equal(t, "Level 8", scene.dungeonHUD.level.GetOutputStr(false))
 		assert.Equal(t, "Dir: East", scene.dungeonHUD.direction.GetOutputStr(false))
 		assertDungeonBorderLabelLayout(t, &scene.dungeonHUD.levelLabel, scene.dungeonHUD.levelLabel.key.band, size.X)
 		assertDungeonBorderLabelLayout(t, &scene.dungeonHUD.directionLabel, scene.dungeonHUD.directionLabel.key.band, size.X)

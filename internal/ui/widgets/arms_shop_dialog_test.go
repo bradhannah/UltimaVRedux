@@ -1,9 +1,12 @@
 package widgets
 
 import (
+	"image"
 	"math"
 	"strings"
 	"testing"
+
+	"github.com/bradhannah/UltimaVRedux/internal/config"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/require"
@@ -129,14 +132,12 @@ func TestArmsShopDialogUnavailableBuyRowsAreSubduedAndCannotOpenTrade(t *testing
 		pressArmsShopKey(dialog, dialog.keyboard, ebiten.KeyDown)
 	}
 	detail = dialog.GetDetailText()
-	require.Equal(t, 4, dialog.detailOutput.GetPanelContentLineCount())
-	require.Contains(t, detail, "Ring of Invisibility")
-	require.Contains(t, detail, "ATK 0  DEF 0  RNG 0")
-	require.Contains(t, detail, "Cannot buy: need 1001 gold;")
-	require.Contains(t, detail, "party has 698.")
-	require.Less(t, strings.Index(detail, "Ring of Invisibility"), strings.Index(detail, "ATK 0"))
-	require.Less(t, strings.Index(detail, "ATK 0"), strings.Index(detail, "Cannot buy"))
-	require.Less(t, strings.Index(detail, "Cannot buy"), strings.Index(detail, "party has 698"))
+	require.Equal(t, 2, dialog.detailOutput.GetPanelContentLineCount())
+	require.Contains(t, detail, "Ring")
+	require.NotContains(t, detail, "ATK")
+	require.NotContains(t, detail, "RNG")
+	require.Contains(t, detail, "Thou hast not enough gold!")
+	require.Less(t, strings.Index(detail, "Ring"), strings.Index(detail, "Thou hast not enough gold!"))
 	pressArmsShopKey(dialog, dialog.keyboard, ebiten.KeyEnter)
 	require.Equal(t, ArmsShopTerminalRefusal, dialog.GetPhase())
 	require.Contains(t, dialog.GetLatestExchange(), "Can't pay?! Out with thee!")
@@ -229,9 +230,8 @@ func TestArmsShopDialogFullNamesIconsSeparatorsAndHeaderPlacement(t *testing.T) 
 	require.Contains(t, dialog.headerOutput.GetOutputStr(false), "Sell")
 	require.NotContains(t, dialog.headerOutput.GetOutputStr(false), "[")
 	require.NotContains(t, dialog.headerOutput.GetOutputStr(false), "SORT")
-	require.Contains(t, dialog.sortOutput.GetOutputStr(false), "Sort: Name A-Z")
-	require.GreaterOrEqual(t, dialog.sortBounds.Min.Y, dialog.tableBounds.Max.Y)
-	require.LessOrEqual(t, dialog.sortBounds.Max.Y, dialog.detailBounds.Min.Y)
+	require.Contains(t, dialog.GetShell().GetFooterView().Guidance, "[R] Sort: Name")
+	require.GreaterOrEqual(t, dialog.detailBounds.Min.Y, dialog.tableBounds.Max.Y)
 	baseDetail := insetRectangle(dialog.detailBounds, armsShopMinimumInset)
 	require.Greater(t, dialog.detailTextBounds.Min.X, baseDetail.Min.X)
 	pressArmsShopKey(dialog, dialog.keyboard, ebiten.KeyS)
@@ -456,7 +456,6 @@ func TestArmsShopDialogGeometryAndEmptySellAreBounded(t *testing.T) {
 		require.Empty(t, dialog.GetRows())
 		require.Empty(t, dialog.rowBounds)
 		require.Equal(t, dialog.tableHeader, dialog.GetTableBounds())
-		require.Equal(t, dialog.GetTableBounds().Max.Y, dialog.GetSortBounds().Min.Y)
 		require.Contains(t, dialog.GetDetailText(), "No equipment")
 		requireArmsStatusConsumesRemainingSpace(t, dialog)
 		pressArmsShopKey(dialog, keyboard, ebiten.KeyEnter)
@@ -480,7 +479,7 @@ func TestArmsShopDialogAcceptsDualWieldedReadiedQuantities(t *testing.T) {
 		for dialog.GetSelectedEquipment() != references.Dagger {
 			pressArmsShopKey(dialog, keyboard, ebiten.KeyDown)
 		}
-		require.Contains(t, strings.Join(strings.Fields(dialog.GetDetailText()), " "), "Ready 12")
+		require.EqualValues(t, readied, dialog.GetRows()[dialog.GetSelectedIndex()].Readied)
 	}
 }
 
@@ -572,14 +571,72 @@ func armsRowEquipment(rows []ArmsShopRowView) []references.Equipment {
 func requireArmsStatusConsumesRemainingSpace(t *testing.T, dialog *ArmsShopDialog) {
 	t.Helper()
 	workspace := dialog.GetWorkspaceContentBounds()
-	sortBounds := dialog.GetSortBounds()
 	detailBounds := dialog.GetDetailBounds()
 	shellWorkspace := dialog.GetShell().GetWorkspaceBounds()
 	inset := max(armsShopMinimumInset, min(shellWorkspace.Dx(), shellWorkspace.Dy())/armsShopInsetDivisor)
 
-	require.Equal(t, sortBounds.Max.Y+inset, detailBounds.Min.Y)
+	require.Equal(t, dialog.GetTableBounds().Max.Y+inset, detailBounds.Min.Y)
 	require.Equal(t, workspace.Max.Y, detailBounds.Max.Y)
 	require.GreaterOrEqual(t, dialog.detailTextBounds.Dy(),
 		int(math.Ceil(dialog.detailOutput.GetTotalHeightForLines(armsShopDetailLines))))
-	require.LessOrEqual(t, sortBounds.Max.Y, detailBounds.Min.Y)
+}
+
+func TestArmsShopDialogDetailListsOnlyRatingsTheItemHas(t *testing.T) {
+	keyboard := newWidgetTestKeyboard(0)
+	dialog := newTestArmsShopDialog(keyboard, testArmsShopState())
+
+	for _, equipment := range []references.Equipment{references.Arrows, references.Bow, references.Dagger} {
+		for dialog.GetSelectedEquipment() != equipment {
+			pressArmsShopKey(dialog, keyboard, ebiten.KeyDown)
+		}
+		detail := dialog.GetDetailText()
+		for rating, value := range map[string]int{
+			"ATK": int(equipment.GetAttackValue()),
+			"DEF": int(equipment.GetDefenseValue()),
+			"RNG": int(equipment.GetAttackRange()),
+		} {
+			require.Equal(t, value != 0, strings.Contains(detail, rating), "%s %s", equipment, rating)
+		}
+		require.NotContains(t, detail, "Carried")
+		require.NotContains(t, detail, "Price")
+	}
+}
+
+func TestArmsShopFooterOffersPagingOnlyWhenRowsOverflow(t *testing.T) {
+	keyboard := newWidgetTestKeyboard(0)
+	dialog := newTestArmsShopDialog(keyboard, testArmsShopState())
+	require.Greater(t, dialog.rowCount(), 0)
+
+	dialog.rowBounds = make([]image.Rectangle, dialog.rowCount())
+	require.NotContains(t, dialog.footerGuidance(), "Page")
+	dialog.rowBounds = make([]image.Rectangle, dialog.rowCount()-1)
+	require.Contains(t, dialog.footerGuidance(), "[Shift+Up/Down/PgUp/PgDn] Page")
+}
+
+func TestArmsShopFooterFitsWithoutCutAtEverySupportedSize(t *testing.T) {
+	for _, size := range config.SupportedWindowResolutions() {
+		setGuidanceTestResolution(t, size.X, size.Y)
+		keyboard := newWidgetTestKeyboard(0)
+		dialog := newTestArmsShopDialog(keyboard, testArmsShopState())
+		dialog.activeMode().sort = ArmsSortQuantity // the longest sort name
+		dialog.rowBounds = make([]image.Rectangle, dialog.rowCount()-1)
+		dialog.syncPresentation()
+		dialog.GetShell().GetBounds()
+
+		footer := dialog.GetShell().GetFooterView().Guidance
+		require.Contains(t, footer, "[Shift+Up/Down/PgUp/PgDn] Page")
+		shell := dialog.GetShell()
+		fitted := fitMerchantFooterGuidance(footer, shell.footerOutput.Font, shell.footerOutput.GetLineSpacing(),
+			shell.footerOutput.Font.CharsForWidth(max(1, shell.footerText.Dx())), merchantShellFooterMaximumLines)
+		require.Equal(t, footer, fitted, "%dx%d", size.X, size.Y)
+	}
+}
+
+func TestArmsShopDialogDetailOpensWithKindNotTheHighlightedName(t *testing.T) {
+	dialog := newTestArmsShopDialog(newWidgetTestKeyboard(0), refreshedArmsState(testArmsShopState(), 698))
+	selected := dialog.GetSelectedEquipment()
+
+	detail := dialog.GetDetailText()
+	require.NotContains(t, detail, selected.String())
+	require.True(t, strings.HasPrefix(strings.TrimSpace(detail), selected.GetCategory().String()))
 }

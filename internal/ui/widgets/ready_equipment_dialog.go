@@ -903,7 +903,7 @@ func (d *ReadyEquipmentDialog) appendEquipmentComparison(item *availableEquipmen
 	}
 	d.appendComparisonRating(ratingAttack, equip.GetAttackValue(), preview.Resulting.Attack-preview.Current.Attack)
 	d.appendComparisonRating(ratingDefense, equip.GetDefenseValue(), preview.Resulting.Defense-preview.Current.Defense)
-	d.appendStrengthBudget(item)
+	d.appendItemStrength(equip)
 }
 
 const (
@@ -965,8 +965,11 @@ func (d *ReadyEquipmentDialog) appendStatusControls(action string, refused bool,
 	if !d.request.LockCharacter {
 		hints = append(hints, ControlHint{"Tab", "Next character"})
 	}
-	hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem}, ControlHint{"H", "Hand"},
-		ControlHint{"B", "Strength"}, ControlHint{hintKeyEnter, action})
+	hints = append(hints, ControlHint{hintKeyUpDown, hintActionItem})
+	if readyHandChoiceApplies(d.getSelectedItem()) {
+		hints = append(hints, ControlHint{"H", "Hand"})
+	}
+	hints = append(hints, ControlHint{"B", "Strength"}, ControlHint{hintKeyEnter, action})
 	if d.detailPageCount() > 1 {
 		hints = append(hints, ControlHint{hintKeySpace, hintActionDetails})
 	}
@@ -995,7 +998,7 @@ func (d *ReadyEquipmentDialog) selectionGuidance() (string, string, bool) {
 	switch item.Preview.Selection {
 	case game_state.ReadyEquipmentEquip:
 		if item.Preview.RequiresConfirmation() {
-			return "Replacing removes other items", "Review replacement", false
+			return "", "Review replacement", false
 		}
 
 		return "Ready to equip", readyActionReady, false
@@ -1039,15 +1042,13 @@ func (d *ReadyEquipmentDialog) refusalSentence(item *availableEquipment) string 
 		item.Equipment.String(), cost, name, spare)
 }
 
-// formatDelta formats a stat delta with sign
+// formatDelta formats a non-zero stat delta with sign
 func (d *ReadyEquipmentDialog) formatDelta(delta int) string {
 	if delta > 0 {
 		return fmt.Sprintf("(+%d)", delta)
-	} else if delta < 0 {
-		return fmt.Sprintf("(%d)", delta)
 	}
 
-	return "(0)"
+	return fmt.Sprintf("(%d)", delta)
 }
 
 // deltaColor returns the appropriate color for a stat delta

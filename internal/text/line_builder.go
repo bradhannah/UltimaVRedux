@@ -121,11 +121,6 @@ func (lb *LineBuilder) LightGreen(text string) *LineBuilder {
 	return lb.Text(text, ucolor.EGALightGreen)
 }
 
-// LightGreenf adds formatted light green text segment
-func (lb *LineBuilder) LightGreenf(format string, args ...interface{}) *LineBuilder {
-	return lb.Textf(format, ucolor.EGALightGreen, args...)
-}
-
 // LightGray adds light gray text segment
 func (lb *LineBuilder) LightGray(text string) *LineBuilder {
 	return lb.Text(text, ucolor.EGALightGray)

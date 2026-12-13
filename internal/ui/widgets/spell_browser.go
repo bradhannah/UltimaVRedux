@@ -409,7 +409,7 @@ type spellPresentation struct {
 	font                           *text.UltimaFont
 	row, count, body, heading      *text.Output
 	search, footer, title          *text.Output
-	filter, matches, casters       *text.Output
+	filter, casters                *text.Output
 	indicator                      *text.Output
 	pageIndicator                  *text.Output
 	detailBodyRect, detailPageRect image.Rectangle
@@ -460,7 +460,6 @@ func (p *spellPresentation) layout(width, height int) {
 	p.heading = text.NewOutput(p.font, spacing, spellBrowserRowLines, spellBrowserTextCapacity)
 	p.search = text.NewOutput(p.font, spacing, spellBrowserRowLines, spellBrowserTextCapacity)
 	p.filter = text.NewOutput(p.font, spacing, 1, spellBrowserTextCapacity)
-	p.matches = text.NewOutput(p.font, spacing, 1, spellBrowserTextCapacity)
 	p.casters = text.NewOutput(p.font, spacing, 1, spellBrowserTextCapacity)
 	p.pageIndicator = text.NewOutput(p.font, spacing, 1, spellBrowserTextCapacity)
 	// The two hint rows stand a little apart.
@@ -477,7 +476,7 @@ func (p *spellPresentation) layout(width, height int) {
 	rect := image.Rect(marginX, marginY, width-marginX, height-marginY)
 	headerHeight := int(math.Ceil(p.title.GetTotalHeightForLines(spellBrowserRowLines))) +
 		p.padding*spellBrowserRowLines + p.inset
-	searchHeight := p.lineHeight*spellBrowserRowLines + p.padding*spellBrowserRowLines
+	searchHeight := p.lineHeight + p.padding*spellBrowserRowLines
 	footerHeight := int(math.Ceil(p.footer.GetTotalHeightForLines(1))) + p.padding*spellBrowserRowLines
 	p.headerRect = image.Rect(rect.Min.X, rect.Min.Y, rect.Max.X, rect.Min.Y+headerHeight)
 	p.searchRect = image.Rect(rect.Min.X, p.headerRect.Max.Y, rect.Max.X, p.headerRect.Max.Y+searchHeight)
@@ -531,16 +530,29 @@ func prepareSpellOutput(output *text.Output, rect image.Rectangle) {
 }
 
 func (p *spellPresentation) drawSearch(screen *ebiten.Image, browser *spellBrowser, rect image.Rectangle) {
-	inputRect, filterRect, matchesRect := p.prepareSearch(browser, rect)
+	inputRect, filterRect := p.prepareSearch(browser, rect)
 	drawSpellOutput(screen, p.search, inputRect, 0, 1)
 	drawSpellOutput(screen, p.filter, filterRect, 0, 1)
-	drawSpellOutput(screen, p.matches, matchesRect, 0, 1)
 }
 
+// prepareSearch writes the strip's one row: what the player has typed, and at
+// its right end the filter while the filter hides spells. Every state is the
+// same height, so nothing moves when the player types or changes the filter.
 func (p *spellPresentation) prepareSearch(
 	browser *spellBrowser, rect image.Rectangle,
-) (image.Rectangle, image.Rectangle, image.Rectangle) {
-	inputRect, filterRect, matchesRect := p.searchFields(rect, len(browser.filtered))
+) (image.Rectangle, image.Rectangle) {
+	inputRect := rect
+	inputRect.Max.Y = min(rect.Max.Y, rect.Min.Y+p.lineHeight)
+	var filterRect image.Rectangle
+	narrowed := browser.filterMode != spellFilterAll
+	if narrowed {
+		filterWidth, _ := p.font.MeasureString("Filter: " + browser.filterMode.label())
+		filterRect = inputRect
+		filterRect.Min.X = max(rect.Min.X, rect.Max.X-int(math.Ceil(filterWidth)))
+		// A letter's room keeps what is typed apart from the filter's name.
+		letter, _ := p.font.MeasureString("M")
+		inputRect.Max.X = max(inputRect.Min.X, filterRect.Min.X-int(math.Ceil(letter)))
+	}
 	prepareSpellOutput(p.search, inputRect)
 	label, value := spellInitialsLabel, browser.syllables
 	if browser.searching {
@@ -560,27 +572,11 @@ func (p *spellPresentation) prepareSearch(
 	}
 	line.Done()
 	prepareSpellOutput(p.filter, filterRect)
-	appendSpellField(p.filter.AppendLine(), "Filter", browser.filterMode.label()).Done()
-	prepareSpellOutput(p.matches, matchesRect)
-	appendSpellField(p.matches.AppendLine().WithAlignment(etext.AlignEnd),
-		"Matches", strconv.Itoa(len(browser.filtered))).Done()
+	if narrowed {
+		appendSpellField(p.filter.AppendLine(), "Filter", browser.filterMode.label()).Done()
+	}
 
-	return inputRect, filterRect, matchesRect
-}
-
-func (p *spellPresentation) searchFields(
-	rect image.Rectangle, matches int,
-) (image.Rectangle, image.Rectangle, image.Rectangle) {
-	inputRect := rect
-	inputRect.Max.Y = min(rect.Max.Y, rect.Min.Y+p.lineHeight)
-	filterRect := rect
-	filterRect.Min.Y = inputRect.Max.Y
-	countWidth, _ := p.font.MeasureString("Matches: " + strconv.Itoa(matches))
-	matchesRect := filterRect
-	matchesRect.Min.X = max(rect.Min.X, rect.Max.X-int(math.Ceil(countWidth)))
-	filterRect.Max.X = max(filterRect.Min.X, matchesRect.Min.X-p.padding)
-
-	return inputRect, filterRect, matchesRect
+	return inputRect, filterRect
 }
 
 // Fit both the measured viewport and Output's conservative wrapping capacity.
@@ -689,13 +685,18 @@ func prepareSpellCatalogRow(rowOutput, countOutput *text.Output,
 
 func appendSpellDetails(output *text.Output, spell game_state.ZStatsSpell, warning stdcolor.Color) {
 	output.AppendLine().Text(spell.Description, DialogValueColor).WordWrap().Done()
-	appendSpellMetrics(output, spell, warning)
+	appendSpellMetrics(output, spell, warning, true)
 	appendSpellFormula(output, spell, warning)
 }
 
-func appendSpellMetrics(output *text.Output, spell game_state.ZStatsSpell, warning stdcolor.Color) {
-	line := appendSpellField(output.AppendLine(), "Prepared", strconv.Itoa(int(spell.Prepared)))
-	line.Text("   ", DialogValueColor)
+// appendSpellMetrics lists the numbers of a spell. Where the title does not carry
+// the prepared count, withPrepared puts it in the first line.
+func appendSpellMetrics(output *text.Output, spell game_state.ZStatsSpell, warning stdcolor.Color, withPrepared bool) {
+	line := output.AppendLine()
+	if withPrepared {
+		appendSpellField(line, "Prepared", strconv.Itoa(int(spell.Prepared)))
+		line.Text("   ", DialogValueColor)
+	}
 	appendSpellField(line, "Can mix", strconv.Itoa(usefulSpellMixCount(spell))).WordWrap().Done()
 	line = appendSpellField(output.AppendLine(), "Circle", strconv.Itoa(spell.Circle))
 	line.Text("   ", DialogValueColor)
@@ -709,16 +710,18 @@ func appendSpellFormula(output *text.Output, spell game_state.ZStatsSpell, warni
 	var formula string
 	switch spell.FormulaState {
 	case string(game_state.SpellFormulaConfirmed):
-		formula = "Known"
-		if !spell.Hidden {
-			formula = "Book of Lore"
+		// A formula from the Book of Lore is the ordinary case and has no line.
+		if spell.Hidden {
+			formula = "Known"
 		}
 	case string(game_state.SpellFormulaUncertain):
 		formula = "Untested"
 	default:
 		formula = spellFormulaUnknown
 	}
-	appendSpellField(output.AppendLine(), "Formula", formula).WordWrap().Done()
+	if formula != "" {
+		appendSpellField(output.AppendLine(), "Formula", formula).WordWrap().Done()
+	}
 	if len(spell.Reagents) == 0 && len(spell.ReagentCandidates) == 0 {
 		appendSpellWarningField(output.AppendLine(), "Recipe", "Unknown", warning).Done()
 	} else {
@@ -748,10 +751,32 @@ func appendSpellFormula(output *text.Output, spell game_state.ZStatsSpell, warni
 // may be cast: the lines every spell entry ends with.
 func appendSpellAim(output *text.Output, spell game_state.ZStatsSpell) {
 	appendSpellField(output.AppendLine(), "Target", spell.Targeting).WordWrap().Done()
-	if !spell.Unaimed {
+	if !spellTargetSaysScope(spell) {
 		appendSpellField(output.AppendLine(), "Affects", spellScopeLabel(spell.Scope)).WordWrap().Done()
 	}
-	appendSpellField(output.AppendLine(), "Where", spell.Contexts).WordWrap().Done()
+	if spell.Contexts != references.ContextAll.PlayerLabel() {
+		appendSpellField(output.AppendLine(), "Where", spell.Contexts).WordWrap().Done()
+	}
+}
+
+// spellTargetSaysScope reports whether the Target line already says what the
+// spell reaches, so an Affects line would only repeat it. A spell cast with no
+// aiming step names who it falls on; a spell aimed at one companion or at one
+// creature names that one.
+func spellTargetSaysScope(spell game_state.ZStatsSpell) bool {
+	switch spell.Selection {
+	case references.TargetAutomatic:
+		return true
+	case references.TargetPartyMember, references.TargetCombatPartyMember:
+		return spell.Scope == references.ScopeSingleCharacter
+	case references.TargetCombatantCrosshair:
+		return spell.Scope == references.ScopeSingleCombatant
+	case references.TargetDirection, references.TargetAdjacentTile, references.TargetTileCrosshair,
+		references.TargetMoonPhase:
+		return false
+	}
+
+	return false
 }
 
 func appendSpellIngredient(

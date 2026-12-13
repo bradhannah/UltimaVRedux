@@ -349,7 +349,7 @@ func (d *QuestJournalDialog) notesDetailLines() []detailLine {
 	for paragraph := range strings.SplitSeq(note.Text, "\n") {
 		lines = append(lines, detailLine{label: "", value: paragraph, color: DialogValueColor, header: false})
 	}
-	lines = append(lines, noteStampLines(section.Name, note.RecordedAt)...)
+	lines = append(lines, noteStampLines(note.RecordedAt)...)
 	if note.Place != "" {
 		lines = append(lines, detailLine{label: "Place", value: note.Place, color: DialogValueColor, header: false})
 	}
@@ -375,7 +375,7 @@ func mapNoteDetailLines(note journal.AtlasNoteRecord) []detailLine {
 		}
 	}
 
-	lines = append(lines, noteStampLines(journal.NoteSectionPlacesName, note.RecordedAt)...)
+	lines = append(lines, noteStampLines(note.RecordedAt)...)
 
 	return append(lines,
 		detailLine{label: atlasCoordinatesLabel, value: atlasCoordinates(note.Position), color: DialogValueColor,
@@ -401,20 +401,13 @@ func (d *QuestJournalDialog) sectionDetailLines(section journal.NoteSection) []d
 		blankDetailLine(),
 		{label: "", value: about, color: DialogControlHintColor, header: false},
 	}
-	if len(d.notesView.notes.Notes) == 0 && len(d.notesView.mapNotes) == 0 {
-		lines = append(lines, blankDetailLine(),
-			detailLine{label: "", value: "Your notebook is empty.", color: DialogValueColor, header: false},
-			detailLine{label: "N", value: "write a note in the selected section.", color: DialogValueColor, header: false},
-			detailLine{label: "Shift+N", value: "add a section of your own.", color: DialogValueColor, header: false})
-	}
 
 	return lines
 }
 
-// noteStampLines are the Section and Recorded rows every note shows after its words.
-func noteStampLines(section string, recorded journal.GameTime) []detailLine {
+// noteStampLines is the Recorded row every note shows after its words.
+func noteStampLines(recorded journal.GameTime) []detailLine {
 	return []detailLine{blankDetailLine(),
-		{label: "Section", value: section, color: DialogValueColor, header: false},
 		{label: "Recorded", value: noteDate(recorded), color: DialogValueColor, header: false}}
 }
 
@@ -665,7 +658,7 @@ func (d *QuestJournalDialog) notesFooterGuidance(tabs string) string {
 			done = "Not done"
 		}
 
-		return keys + "[X] " + done + "  [S] Section  [D] Delete  " + common
+		return keys + "[X] " + done + "  [S] Move  [D] Delete  " + common
 	}
 	section := d.selectedSection()
 	keys := "[Up/Down] Select  [Left/Right] Fold  [N] New  "

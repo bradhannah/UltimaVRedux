@@ -111,7 +111,10 @@ func playerSaveSlotView(summary player_save.SlotSummary, mode playerSaveBrowserM
 	switch summary.Status {
 	case player_save.SlotCorrupt:
 		if summary.Revision != "" {
-			problem = "This save cannot be loaded. You can still save or import over it; what it holds will be lost."
+			problem = "This save cannot be loaded."
+			if mode == playerSaveBrowserWrite {
+				problem += " You can still save or import over it; what it holds will be lost."
+			}
 
 			break
 		}
@@ -122,7 +125,7 @@ func playerSaveSlotView(summary player_save.SlotSummary, mode playerSaveBrowserM
 			summary.Slot,
 		)
 	case player_save.SlotIncompatible:
-		problem = "This save does not work with this version of the game or these game files. Choose another slot."
+		problem = "This save does not work with this version of the game or these game files."
 	case player_save.SlotUnavailable:
 		problem = "This save could not be read. Check access to the saves folder, then reopen this screen."
 	case player_save.SlotEmpty, player_save.SlotReady:
@@ -227,15 +230,17 @@ func playerSaveStatusLabel(status player_save.SlotStatus) string {
 
 func playerSaveDetails(summary player_save.SlotSummary) []widgets.SaveSlotDetail {
 	if summary.Status == player_save.SlotEmpty {
-		return []widgets.SaveSlotDetail{{Label: "", Value: "No save data."}}
+		return nil
 	}
 	if summary.Status == player_save.SlotCorrupt || summary.Status == player_save.SlotUnavailable {
-		return []widgets.SaveSlotDetail{{Label: "", Value: "This save cannot be read."}}
+		return nil
 	}
 
 	metadata := summary.Metadata
 	var details []widgets.SaveSlotDetail
-	if metadata.AvatarName != "" {
+	// A ready save's row names its hero. An incompatible save's row gives its status
+	// in that place, so the name is given here instead.
+	if summary.Status == player_save.SlotIncompatible && metadata.AvatarName != "" {
 		details = append(details, widgets.SaveSlotDetail{Label: "Avatar", Value: metadata.AvatarName})
 	}
 	details = append(details,
@@ -346,7 +351,7 @@ func playerSaveLocationLabel(locationID, floor int) string {
 
 //nolint:gosmopolitan // Player save timestamps deliberately use the machine's local timezone for display only.
 func playerSaveLocalTime(saved time.Time) string {
-	return saved.Local().Format("Jan 2, 2006, 3:04 PM MST")
+	return saved.Local().Format("Jan 2, 2006, 3:04 PM")
 }
 
 type playerSaveDescriptionDraft struct {

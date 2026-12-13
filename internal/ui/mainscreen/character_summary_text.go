@@ -15,6 +15,7 @@ type characterTextKey struct {
 	name          [party_state.NMaxPlayerNameSize]byte
 	hp, maxHP     uint16
 	mp            byte
+	showMP        bool
 	statusLabel   string
 	statusWidth   int
 	rgba          [4]uint32
@@ -35,7 +36,12 @@ func (c *CharacterSummary) prepareCharacterText(
 	var key characterTextKey
 	key.name, key.hp, key.maxHP = character.Name, character.GetCurrentHp(), character.GetMaxHp()
 	key.mp = character.GetCurrentMp()
+	key.showMP = character.CanCastSpells()
 	key.statusLabel, _ = c.characterTextStatus(index, character)
+	if key.statusLabel == characterStatusName(party_state.Good) {
+		// A status word marks trouble only; a healthy member shows none.
+		key.statusLabel = ""
+	}
 	if key.statusLabel == characterPossessedLabel {
 		key.statusWidth = characterRightTextBounds(c.bounds).Dx()
 	}
@@ -57,7 +63,11 @@ func (c *CharacterSummary) prepareCharacterText(
 	row.right.AddStyledText([]text.ColorSegment{{
 		Text: key.statusLabel, Color: textColor, FontType: text.FontTypeNormal, FontScale: row.statusScale,
 	}}, etext.AlignEnd)
-	row.right.AppendLine().Text(fmt.Sprintf("%dMP", key.mp), textColor).Done()
+	mpLine := ""
+	if key.showMP {
+		mpLine = fmt.Sprintf("%dMP", key.mp)
+	}
+	row.right.AppendLine().Text(mpLine, textColor).Done()
 	row.key = key
 	row.builds++
 

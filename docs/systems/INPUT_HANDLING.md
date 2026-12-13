@@ -424,7 +424,7 @@ released across a mode switch. Opening resets to Places. There is no Control-arr
 requirement, filter submenu or Space selection mode. Number-row/keypad `0` resets
 the world view; no Home key is required.
 
-Each specific category (not All) has a selectable `All mapped (N)` overview row,
+Each specific category (not All) that has entries ends with a selectable `All <category>` overview row,
 independent of individual selection. `L` shows/hides all authorised labels in overview or the
 single selected label in ordinary selection. `N` requests a note at the current
 eligible sextant fix; `E` edits a selected note and `D` requests its deletion.
@@ -539,7 +539,8 @@ against "Choose who", "Choose direction", "Aim" or "Name the phase").
 Cancellation before commitment preserves resources, gameplay
 time, combat action, and gameplay RNG, including party-member target selection.
 Every prompt that follows the list says so where it matters, ending
-`[Esc] Cancel, nothing spent`: the party picker (`Mani: who is it for?`), the
+`[Esc] Cancel, nothing spent`: the party picker (`Mani: who is it for?`, the
+question a potion and a resurrection scroll also ask), the
 direction box (`In Por: which way?`) and the battle aiming rows
 (`[Arrows/keypad] Aim`, then `[Enter] Cast   [Esc] Cancel, nothing spent`, the
 same for a square, a creature or a direction). Once a spell is chosen its name
@@ -666,8 +667,8 @@ including an inventory containing only unavailable items. `UnavailableReason`
 blocks activation independently of effect-applicability warnings. Usable
 items are listed first (stable order) and the list opens on the first of them;
 unavailable rows follow with muted text and a `[No]` marker, and the title carries
-no legend. The footer's Enter stays `[Enter] Use`, dimmed whole when the selected
-item cannot be used. Enter shows the specific restriction, in `DialogWarningColor`,
+no legend. The footer lists `[Enter] Use` only while the selected
+item can be used. Enter shows the specific restriction, in `DialogWarningColor`,
 on the first detail page without dismissing or dispatching. Warning-only consumables remain selectable.
 Normal details combine concise handling/current state with atmospheric lore;
 there are no separate mechanical pages before lore. Page hints/counts appear
@@ -996,18 +997,27 @@ state, resolve an already committed pending impact if interrupted, and avoid
 replaying it. Automatic cleanup cancels uncommitted sources and finishes once
 only while its original combat/actor still owns the action. Manual initial
 cancellation remains free; later source cancellation retains its existing
-per-source completion rules. Physical aiming prompts show `Attack 1/2: Spiked
-Helm`, then `Attack 2/2: Morning Star`, with the full current equipment name.
-The controls advertise Space to skip that item at the origin and confirm away
-from it. Initial Escape cancels the sequence; later Escape skips the current
+per-source completion rules. Beside a Turn Order panel a physical aiming prompt
+is the full current equipment name alone: `Short Sword` for one weapon, and
+`Spiked Helm (1 of 2)` then `Morning Star (2 of 2)` for several; the count goes
+whole to the next row when the weapon's row cannot hold it. The panel beside it
+carries the weapon's range, the target and its distance, and the battle text
+stays in the message window while the player aims. With Combat Panels set to Off
+there is no panel, so the prompt keeps its count and its keys: `Attack 1/2:
+Spiked Helm`, then `Attack 2/2: Morning Star`, and controls that advertise
+Space to skip that item at the origin and confirm away from it; no range or
+distance figure is drawn in that mode, so there is no legend for one. The keys are the same in both cases and F1 Help lists
+them. Initial Escape cancels the sequence; later Escape skips the current
 item. Source order, range, resources and completion ownership are unchanged.
 
 The readout gives equipment with `RN` and the target with `DN` at the row's
 right edge, then a one-row verdict labelled `Enemy:` or `Ally:` for a disclosed
 actor and `Attack:` otherwise. A name too long for its row is cut plainly, and
 `Two-Handed` is shown as `2H`. The accompanying
-prompt explains R/range and D/distance and gives the target's full name, side
-and known Charmed/Summoned/Possessed provenance. At the origin it says `Choose
+prompt gives the target's full name and known Charmed/Summoned/Possessed
+provenance (`Target: Troll`, `Target: Troll - Charmed`); F1 Help explains
+R/range and D/distance. With panels Off the prompt also names the side
+(`Target: Troll - Enemy`), because no panel does. At the origin it says `Choose
 target`; otherwise an unnamed square says `No one seen`. This deliberately
 describes disclosure rather than occupancy, so an invisible actor cannot be
 detected by comparing an empty-tile label. It uses the core exact-actor

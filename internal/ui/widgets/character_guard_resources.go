@@ -140,16 +140,6 @@ func guardOutputHeight(output *text.Output, lines int) int {
 
 func (s *characterRosterDialogShell) appendGuardDetail(option CharacterSelectionOption) {
 	s.detailOutput.Reset()
-	if len(option.Facts) > 0 {
-		line := s.detailOutput.AppendLine()
-		for index, fact := range option.Facts {
-			if index > 0 {
-				line.Text("   ", DialogLabelColor)
-			}
-			line.Text(fact.Label+": ", DialogLabelColor).Text(fact.Value, DialogValueColor)
-		}
-		line.WordWrap().Done()
-	}
 	for _, detail := range option.Details {
 		s.detailOutput.AppendLine().Text(detail, characterRosterDetailColor(option.State)).WordWrap().Done()
 	}

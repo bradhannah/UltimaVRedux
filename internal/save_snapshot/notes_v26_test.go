@@ -44,6 +44,7 @@ func TestV26NotesPromoteRoundTripAndReject(t *testing.T) {
 	require.Error(t, schema.Validate(document))
 	deleteExperienceRecords(body)
 	delete(body, "circleStudy")
+	delete(body, "equipmentHeld")
 	for _, version := range []int{24, 25} {
 		body["version"] = version
 		if version == 24 {

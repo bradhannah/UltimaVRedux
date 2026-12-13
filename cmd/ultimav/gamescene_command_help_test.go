@@ -121,6 +121,12 @@ func TestCommandHelpDetachedContextDescriptions(t *testing.T) {
 			if entry.Key == "T" && context == references.CombatMapType {
 				require.NotEmpty(t, entry.Unavailable)
 			}
+			if entry.Key == "A" && context == references.CombatMapType {
+				// The aiming prompt leaves its keys and the panel's letters to Help.
+				require.Contains(t, entry.NextInput, "Esc cancels before the first attack")
+				require.Contains(t, entry.NextInput, "Space skips at your own square")
+				require.Contains(t, entry.NextInput, "R is a weapon's range and D is the distance to the target")
+			}
 			if context == references.DungeonMapType {
 				switch entry.Key {
 				case "B", "X", "P":

@@ -2,6 +2,7 @@ package game_state
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/bradhannah/UltimaVRedux/internal/datetime"
 	"github.com/bradhannah/UltimaVRedux/internal/party_state"
@@ -50,10 +51,8 @@ type ZStatsCharacter struct {
 	Experience               int
 	Level                    int
 	NextLevelExperience      int
-	ExperienceIntoLevel      int
 	ExperienceForNextLevel   int
 	ExperienceToNextLevel    int
-	NextLevelProgress        float64
 	ReadyToAdvance           bool
 	HighestUsableSpellCircle int
 	// CircleStudied reports the once-only study that lifts the circle above level.
@@ -100,7 +99,8 @@ type ZStatsArmoryItem struct {
 	Abilities        []string
 }
 
-// ZStatsMagicDossier describes the visible spellbook and all magic consumables.
+// ZStatsMagicDossier describes the visible spellbook, every reagent, and the
+// potions and scrolls the party carries.
 type ZStatsMagicDossier struct {
 	Spells   []ZStatsSpell
 	Reagents []ZStatsInventoryItem
@@ -118,9 +118,10 @@ type ZStatsSpell struct {
 	MPCost      int
 	Prepared    uint16
 	Targeting   string
-	// Unaimed marks a spell cast here with no aiming step. Its Targeting already
-	// says who or what it falls on, so the details show no separate Affects line.
-	Unaimed            bool
+	// Selection is how the caster aims the spell here. With Scope it tells the
+	// details whether Targeting already says what the spell reaches, in which
+	// case they show no separate Affects line.
+	Selection          references.TargetingType
 	Scope              references.SpellEffectScope
 	Contexts           string
 	Description        string
@@ -193,8 +194,13 @@ func (g *GameState) CurrentZStatsDossier() ZStatsDossier {
 		}
 	}
 
+	// The Armory is a record of what the party has had, in equipment order; a kind
+	// it has never carried or worn is not listed.
 	armory := make([]ZStatsArmoryItem, 0, references.Ankh-references.LeatherHelm+1)
 	for equipment := references.LeatherHelm; equipment <= references.Ankh; equipment++ {
+		if !g.PartyState.HasHeldEquipment(equipment) {
+			continue
+		}
 		ammo := equipment.GetRequiredAmmo()
 		inventoryReference := inventoryReferences.GetReferenceByItem(equipment)
 		armory = append(armory, ZStatsArmoryItem{
@@ -287,7 +293,7 @@ func (g *GameState) initialZStatsCharacterIndex(activeRosterIndices []int) int {
 }
 
 func projectZStatsCharacter(rosterIndex int, character *party_state.PlayerCharacter) ZStatsCharacter {
-	nextExperience, intoLevel, forNextLevel, toNextLevel, progress, ready := zStatsLevelProgress(character)
+	nextExperience, forNextLevel, toNextLevel, ready := zStatsLevelProgress(character)
 	canCast := character.CanCastSpells()
 	highestCircle := 0
 	if canCast {
@@ -332,10 +338,8 @@ func projectZStatsCharacter(rosterIndex int, character *party_state.PlayerCharac
 		Experience:               int(character.Exp),
 		Level:                    int(character.Level),
 		NextLevelExperience:      nextExperience,
-		ExperienceIntoLevel:      intoLevel,
 		ExperienceForNextLevel:   forNextLevel,
 		ExperienceToNextLevel:    toNextLevel,
-		NextLevelProgress:        progress,
 		ReadyToAdvance:           ready,
 		HighestUsableSpellCircle: highestCircle,
 		CircleStudied:            character.HasCircleStudy(),
@@ -346,21 +350,19 @@ func projectZStatsCharacter(rosterIndex int, character *party_state.PlayerCharac
 	}
 }
 
-func zStatsLevelProgress(character *party_state.PlayerCharacter) (int, int, int, int, float64, bool) {
+func zStatsLevelProgress(character *party_state.PlayerCharacter) (int, int, int, bool) {
 	level := max(int(character.Level), 1)
 	if level >= maximumCharacterLevel {
-		return 0, 0, 0, 0, 1, false
+		return 0, 0, 0, false
 	}
 
 	levelStart := minimumExperienceForLevel(level)
 	nextLevelExperience := minimumExperienceForLevel(level + 1)
-	experienceIntoLevel := max(int(character.Exp)-levelStart, 0)
 	experienceForNextLevel := nextLevelExperience - levelStart
 	experienceToNextLevel := max(nextLevelExperience-int(character.Exp), 0)
-	progress := min(float64(experienceIntoLevel)/float64(experienceForNextLevel), 1)
 	ready := CalculateLevelFromExperience(character.Exp) > character.Level
 
-	return nextLevelExperience, experienceIntoLevel, experienceForNextLevel, experienceToNextLevel, progress, ready
+	return nextLevelExperience, experienceForNextLevel, experienceToNextLevel, ready
 }
 
 func zStatsEquipmentName(equipment references.Equipment) string {
@@ -422,8 +424,8 @@ func (g *GameState) projectZStatsMagic(
 	return ZStatsMagicDossier{
 		Spells:   spells,
 		Reagents: zStatsMagicInventory(inventoryReferences, references.ItemTypeReagent, locker),
-		Potions:  zStatsMagicInventory(inventoryReferences, references.ItemTypePotion, locker),
-		Scrolls:  zStatsMagicInventory(inventoryReferences, references.ItemTypeScroll, locker),
+		Potions:  zStatsCarried(zStatsMagicInventory(inventoryReferences, references.ItemTypePotion, locker)),
+		Scrolls:  zStatsCarried(zStatsMagicInventory(inventoryReferences, references.ItemTypeScroll, locker)),
 	}
 }
 
@@ -503,7 +505,7 @@ func (g *GameState) projectZStatsSpell(
 		MPCost:             info.Circle,
 		Prepared:           preparedSpells[spell],
 		Targeting:          references.SpellTargetLabel(spell, context),
-		Unaimed:            profile.Selection == references.TargetAutomatic,
+		Selection:          profile.Selection,
 		Scope:              profile.Scope,
 		Contexts:           info.Context.PlayerLabel(),
 		Description:        info.Description,
@@ -553,6 +555,11 @@ func zStatsReagentNames(inventoryReferences *references.InventoryItemReferences,
 	}
 
 	return names
+}
+
+// zStatsCarried keeps the kinds the party carries at least one of, in order.
+func zStatsCarried(items []ZStatsInventoryItem) []ZStatsInventoryItem {
+	return slices.DeleteFunc(items, func(item ZStatsInventoryItem) bool { return item.Quantity == 0 })
 }
 
 func zStatsMagicInventory(

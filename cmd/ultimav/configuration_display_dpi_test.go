@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/bradhannah/UltimaVRedux/internal/config"
@@ -97,4 +98,50 @@ func TestDisplayHelpAndControlsFitTitleAndGameplayPlacements(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestDisplayConfirmationShowsGameAreaOnlyWhenItDiffersFromTheWindow(t *testing.T) {
+	manager := newConfigurationDisplayManagerStub()
+	dialog, _ := newDisplayTestDialog(manager, func() {})
+	dialog.ensureLayout(1920, 1080)
+	dialog.displayConfirmationTicks = configurationDisplayConfirmationTime
+	confirmation := func() string {
+		screen := ebiten.NewImage(1920, 1080)
+		defer screen.Deallocate()
+		dialog.drawDisplayConfirmation(screen)
+
+		return strings.Join(strings.Fields(dialog.detailOutput.GetOutputStr(false)), " ")
+	}
+	dialog.stagedDisplay.Mode = config.ModeWindowed
+	dialog.stagedDisplay.WindowWidth, dialog.stagedDisplay.WindowHeight = 1280, 720
+	manager.logicalWidth, manager.logicalHeight = 1280, 720
+	same := confirmation()
+	assert.Contains(t, same, "Window: 1280 x 720 pixels")
+	assert.NotContains(t, same, "Game Area")
+
+	manager.logicalWidth, manager.logicalHeight = 1280, 698
+	assert.Contains(t, confirmation(), "Game Area: 1280 x 698 (16:9)")
+
+	dialog.stagedDisplay.Mode = config.ModeMaximized
+	manager.logicalWidth, manager.logicalHeight = 1280, 720
+	assert.Contains(t, confirmation(), "Game Area: 1280 x 720 (16:9)", "a maximized window has no stated size to repeat")
+}
+
+// Only the Window size row is a choice the cards do not explain, so only it has
+// a help box, and the box does not open by naming the row again.
+func TestDisplayTabExplainsOnlyTheWindowSizeRow(t *testing.T) {
+	dialog, _ := newDisplayTestDialog(newConfigurationDisplayManagerStub(), func() {})
+
+	dialog.focusedDisplayIndex = configurationDisplaySizeRow
+	help := dialog.displayHelpLines()
+	require.NotEmpty(t, help)
+	assert.Equal(t, "Choose the image size on your desktop.", help[0])
+	assert.Equal(t, "The picture stays 16:9, so black bars may appear.", help[len(help)-1])
+
+	dialog.focusedDisplayIndex = configurationDisplayModeRow
+	assert.Empty(t, dialog.displayHelpLines(), "the mode cards say what each mode does")
+
+	dialog.focusedDisplayIndex = configurationDisplaySizeRow
+	dialog.stagedDisplay.Mode = config.ModeFullscreen
+	assert.Empty(t, dialog.displayHelpLines(), "Fullscreen has no size to choose")
 }

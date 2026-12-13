@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/bradhannah/UltimaVRedux/internal/logging"
 	"github.com/bradhannah/UltimaVRedux/internal/player_save"
@@ -44,11 +45,7 @@ func (g *GameScene) openEscapeDeparturePrompt(game *Game, departure escapeDepart
 	)
 	prompt.SetButtonWidthPercent(escapeDepartureButtonWidthPercent)
 	prompt.SetBorderWidthPercent(escapeDepartureBorderWidthPercent)
-	description := escapeDepartureDescription(departure)
-	if notice != "" {
-		description = notice + " " + description
-	}
-	prompt.SetDescription(description)
+	prompt.SetDescription(strings.TrimSpace(notice + " " + escapeDepartureDescription(departure)))
 	prompt.AddButton("Quick Save", func() {
 		g.dialogStack.MustRemoveWidgetInstance(prompt)
 		g.quickSaveBeforeDeparture(game, departure)
@@ -171,10 +168,10 @@ func escapeDepartureTitle(departure escapeDeparture) string {
 
 func escapeDepartureDescription(departure escapeDeparture) string {
 	if departure == escapeDepartureMainMenu {
-		return "Save before returning to the main menu?"
+		return ""
 	}
 
-	return "Unsaved progress will be lost. Save before leaving Ultima V Redux?"
+	return "Unsaved progress will be lost."
 }
 
 func escapeDepartureWithoutSaveLabel(departure escapeDeparture) string {

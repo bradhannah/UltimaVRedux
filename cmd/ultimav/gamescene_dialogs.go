@@ -312,7 +312,7 @@ func (g *GameScene) startSpellCastingWorkflowWithDungeonCommand(token *game_stat
 		func(subQ *event_queue.SequentialEventBuilder) {
 			subQ.Then(func() {
 				state.targetingDialog = widgets.NewCharacterSelectionDialog(widgets.CharacterSelectionConfig{
-					Title:        references.GetSpellName(state.pendingRequest.Spell) + ": who is it for?",
+					Title:        recipientPickerTitle(references.GetSpellName(state.pendingRequest.Spell)),
 					ConfirmLabel: castActionLabel,
 					CancelLabel:  castCancelLabel,
 					Options: g.characterSelectionOptions(characterSelectionContext{

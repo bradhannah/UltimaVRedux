@@ -533,13 +533,7 @@ func (d *ReagentShopDialog) populateDetailOutput() {
 			quote.ReagentName,
 		).WordWrap().Done()
 	case game_state.ReagentOfferBlockUnaffordable:
-		d.detailOutput.AppendLine().Textf(
-			"Cannot buy %s: need %d gold per bundle; party has %d.",
-			DialogStatusWarningColor,
-			quote.ReagentName,
-			quote.PricePerBundle,
-			quote.Gold,
-		).WordWrap().Done()
+		d.detailOutput.AppendLine().Text(notEnoughGoldText, DialogStatusWarningColor).WordWrap().Done()
 	default:
 		panic("ReagentShopDialog.populateDetailOutput: unknown block reason")
 	}
@@ -555,7 +549,7 @@ func (d *ReagentShopDialog) footerGuidance() string {
 	case ReagentShopBrowse:
 		return "[Up/Down] Select   [Enter] Buy   [Esc] Leave"
 	case ReagentShopAwaitingQuantity:
-		return "Choose purchase quantity"
+		return ""
 	case ReagentShopAwaitingResult:
 		return ""
 	case ReagentShopFarewell, ReagentShopSessionError:

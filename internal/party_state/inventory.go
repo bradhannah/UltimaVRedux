@@ -37,7 +37,7 @@ type Inventory struct {
 	Provisions provisionsQuantity
 	Gold       ItemQuantityLarge
 
-	Equipment  inventoryQuantities[references.Equipment, *ItemQuantitySmall]
+	Equipment  equipmentStock
 	Spells     inventoryQuantities[references.Spell, *ItemQuantitySmall]
 	Scrolls    inventoryQuantities[references.Scroll, *ItemQuantityLarge]
 	Potions    inventoryQuantities[references.Potion, *ItemQuantitySmall]
@@ -62,7 +62,7 @@ type SpellInventorySnapshot map[references.Spell]uint16
 // NewInventory returns an empty inventory with every quantity table allocated.
 func NewInventory() *Inventory {
 	inv := new(Inventory)
-	inv.Equipment = newInventoryQuantities[references.Equipment, *ItemQuantitySmall]()
+	inv.Equipment = newEquipmentStock()
 	inv.Spells = newInventoryQuantities[references.Spell, *ItemQuantitySmall]()
 	inv.Scrolls = newInventoryQuantities[references.Scroll, *ItemQuantityLarge]()
 	inv.Potions = newInventoryQuantities[references.Potion, *ItemQuantitySmall]()

@@ -1,9 +1,12 @@
 package widgets
 
 import (
+	"image"
 	"math"
 	"strings"
 	"testing"
+
+	"github.com/bradhannah/UltimaVRedux/internal/config"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
@@ -26,7 +29,7 @@ func TestHealerShopDialogUsesExistingShellAndBoundedTwoPaneWorkspace(t *testing.
 		assert.True(t, dialog.GetDetailBounds().In(shellWorkspace))
 		assert.Less(t, dialog.GetServicePaneBounds().Max.X, dialog.GetRecipientPaneBounds().Min.X)
 		assert.LessOrEqual(t, dialog.GetRecipientPaneBounds().Max.Y, dialog.GetDetailBounds().Min.Y)
-		assert.Greater(t, dialog.GetRecipientPaneBounds().Dx(), dialog.GetServicePaneBounds().Dx()*2)
+		assert.Greater(t, dialog.GetRecipientPaneBounds().Dx(), dialog.GetServicePaneBounds().Dx())
 	}
 }
 
@@ -59,7 +62,8 @@ func TestHealerShopDialogResizePreservesSelectionPhaseAndIntent(t *testing.T) {
 	require.Equal(t, references.HealerCure, dialog.GetSelectedService())
 	require.Equal(t, 0, dialog.GetSelectedRecipient().CharacterIndex)
 	require.Equal(t, HealerShopAwaitingApproval, dialog.GetPhase())
-	require.Contains(t, dialog.GetDetailText(), "Confirm or cancel")
+	require.NotContains(t, dialog.GetDetailText(), "Confirm or cancel")
+	require.Empty(t, dialog.footerGuidance())
 	require.Less(t, dialog.GetDetailBounds().Dx(), fullDetail.Dx())
 	requireHealerStatusConsumesRemainingSpace(t, dialog)
 	intent, ok := dialog.ConsumePendingTreatmentIntent()
@@ -140,7 +144,7 @@ func TestHealerShopDialogIneligibleSelectionSpeaksWithoutRequest(t *testing.T) {
 func TestHealerShopDialogEnterOnServiceMovesToPartyWithoutReviewingHiddenSelection(t *testing.T) {
 	keyboard := newWidgetTestKeyboard(0)
 	dialog := newTestHealerShopDialog(keyboard, testHealerShopState())
-	require.Contains(t, dialog.GetDetailText(), "Choose a party member")
+	require.NotContains(t, dialog.GetDetailText(), "Choose a party member")
 
 	pressHealerShopKey(dialog, keyboard, ebiten.KeyEnter)
 
@@ -238,6 +242,10 @@ func TestHealerShopDialogAppliesResultAndPreservesLogicalSelection(t *testing.T)
 	assert.Equal(t, "312", dialog.GetShell().GetHeaderView().PartyGold)
 	assert.Equal(t, "\"Thy wounds are mended.\"", dialog.GetLatestExchange())
 	assert.Contains(t, dialog.GetReceiptText(), "fully healed")
+	// The receipt stands alone; the price line returns once the highlight moves.
+	assert.Equal(t, "Iolo is fully healed; party gold remains 312.", strings.Join(strings.Fields(dialog.GetDetailText()), " "))
+	pressHealerShopKey(dialog, dialog.keyboard, ebiten.KeyDown)
+	assert.Contains(t, dialog.GetDetailText(), "Free care.")
 }
 
 func TestHealerShopDialogPreviewStopsAtAuthorityWithoutChangingDetachedState(t *testing.T) {
@@ -297,7 +305,7 @@ func TestHealerShopDialogUsesCompactMixedCaseLabelsAndSemanticEligibilityColors(
 
 	assert.Equal(t, "Cure", state.Services[references.HealerCure].Service.String())
 	assert.Equal(t, "Free", healerServicePriceLabel(state.Services[references.HealerCure]))
-	assert.Equal(t, "Ress.", healerServiceDisplayName(references.HealerResurrect))
+	assert.Equal(t, "Resurrect", healerServiceDisplayName(references.HealerResurrect))
 	assert.Equal(t, "P", healerStatusLabel(party_state.Poisoned))
 	assert.Equal(t, "D", healerStatusLabel(party_state.Dead))
 	assert.Equal(t, DialogDeltaPositive, healerRecipientRowColor(game_state.HealerEligible, true, false))
@@ -491,4 +499,74 @@ func requireHealerStatusConsumesRemainingSpace(t *testing.T, dialog *HealerShopD
 	require.Greater(t, detail.Dy(), 0)
 	require.GreaterOrEqual(t, dialog.detailTextBounds.Dy(),
 		int(math.Ceil(dialog.detailOutput.GetTotalHeightForLines(healerShopDetailLines))))
+}
+
+func TestHealerShopTablesShowWholeWordsAndLongestNamesAtEverySupportedSize(t *testing.T) {
+	state := testHealerShopState()
+	state.Recipients[0] = testHealerRecipient(0, "Mariahxxx", party_state.Poisoned, 240, 240)
+	state.Recipients[1] = testHealerRecipient(1, "Wwwwwwwww", party_state.Sleep, 240, 240)
+	for _, size := range config.SupportedWindowResolutions() {
+		setMerchantShellTestResolution(t, size.X, size.Y)
+		dialog := newTestHealerShopDialog(newWidgetTestKeyboard(0), state)
+		dialog.GetDetailBounds()
+
+		fits := func(column image.Rectangle, values ...string) {
+			t.Helper()
+			for _, value := range values {
+				width, _ := dialog.cellFont.MeasureString(value)
+				assert.LessOrEqual(t, int(math.Ceil(width))+2*dialog.cellInset, column.Dx(),
+					"%dx%d %q", size.X, size.Y, value)
+			}
+		}
+		fits(dialog.serviceColumns[0], "Service", "Resurrect")
+		fits(dialog.recipientColumns[0], "Name", "Mariahxxx", "Wwwwwwwww")
+		fits(dialog.recipientColumns[2], "HP", "240/240")
+		assert.LessOrEqual(t, dialog.recipientColumns[2].Max.X, dialog.recipientBounds.Max.X)
+	}
+}
+
+// The box names neither the highlighted choice nor the footer's key, and the
+// text in it stays where it is when the approval window opens over it.
+func TestHealerShopDialogDetailDoesNotRepeatChoiceOrFooterAndStaysPutWhenApprovalOpens(t *testing.T) {
+	keyboard := newWidgetTestKeyboard(0)
+	dialog := newTestHealerShopDialog(keyboard, testHealerShopState())
+
+	service := dialog.GetDetailText()
+	require.NotContains(t, service, "Cure\n", "the highlighted service is not named again")
+	require.Equal(t, 2, dialog.detailOutput.GetPanelContentLineCount())
+
+	pressHealerShopKey(dialog, keyboard, ebiten.KeyEnter)
+	browse := dialog.GetDetailText()
+	require.NotContains(t, browse, "Cure: Shamino")
+	require.NotContains(t, browse, "Enter to review")
+	browseLines := dialog.detailOutput.GetPanelContentLineCount()
+
+	pressHealerShopKey(dialog, keyboard, ebiten.KeyEnter)
+	require.Equal(t, HealerShopAwaitingApproval, dialog.GetPhase())
+	require.Equal(t, browse, dialog.GetDetailText())
+	require.Equal(t, browseLines, dialog.detailOutput.GetPanelContentLineCount())
+
+	// A party short of gold may still ask, and its reason stays behind the window.
+	poorState := testHealerShopState()
+	poorState.Services[2].Affordable = false
+	poorState.Gold = 10
+	poor := newTestHealerShopDialog(keyboard, poorState)
+	for _, key := range []ebiten.Key{ebiten.KeyDown, ebiten.KeyDown, ebiten.KeyEnter, ebiten.KeyDown, ebiten.KeyDown} {
+		pressHealerShopKey(poor, keyboard, key)
+	}
+	short := poor.GetDetailText()
+	require.Contains(t, short, "Thou hast not enough gold")
+
+	pressHealerShopKey(poor, keyboard, ebiten.KeyEnter)
+	require.Equal(t, HealerShopAwaitingApproval, poor.GetPhase())
+	require.Equal(t, short, poor.GetDetailText())
+}
+
+func TestHealerShopDialogPreviewIsItsOwnFirstLine(t *testing.T) {
+	config := testHealerShopDialogConfig(newWidgetTestKeyboard(0), testHealerShopState())
+	config.Preview = true
+	dialog := NewHealerShopDialog(config)
+
+	require.Equal(t, "Preview", strings.Fields(dialog.GetDetailText())[0])
+	require.NotContains(t, dialog.GetDetailText(), "Preview -")
 }

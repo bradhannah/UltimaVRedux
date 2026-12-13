@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/bradhannah/UltimaVRedux/internal/party_state"
+	"github.com/bradhannah/UltimaVRedux/internal/ui/widgets"
 	ucolor "github.com/bradhannah/UltimaVRedux/pkg/color"
 )
 
@@ -87,4 +88,39 @@ func TestCharacterSummary_StatusEffectsErrorHandling(t *testing.T) {
 		assert.NotPanics(t, func() { summary.Draw(nil, screen, -1, false, -1) })
 		assert.NotPanics(t, func() { summary.Draw(party_state.NewBlankPartyState(), nil, -1, false, -1) })
 	})
+}
+
+func TestCharacterSummaryShowsStatusWordsOnlyForTroubleAndMPOnlyForCasters(t *testing.T) {
+	party := party_state.NewBlankPartyState()
+	summary := &CharacterSummary{}
+	summary.ultimaFont, summary.output = newMainScreenOutput(1280, widgets.FontSizeBody, characterOutputMaxLines)
+	character := party.GetCharacter(0)
+	for _, test := range []struct {
+		name    string
+		class   party_state.CharacterClass
+		status  party_state.CharacterStatus
+		mp      byte
+		want    []string
+		missing []string
+	}{
+		{"healthy fighter", party_state.Fighter, party_state.Good, 0, nil, []string{"Good", "MP"}},
+		{"poisoned fighter", party_state.Fighter, party_state.Poisoned, 0, []string{"Pois."}, []string{"MP"}},
+		{"healthy caster at zero", party_state.Wizard, party_state.Good, 0, []string{"0MP"}, []string{"Good"}},
+		{"sleeping bard", party_state.Bard, party_state.Sleep, 9, []string{"Sleep", "9MP"}, nil},
+		{"dead fighter", party_state.Fighter, party_state.Dead, 0, []string{"Dead"}, []string{"MP"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			character.Class = test.class
+			character.Intelligence = 30
+			character.SetStatus(test.status)
+			character.SetMp(test.mp)
+			shown := summary.prepareCharacterText(0, character, color.White).right.GetOutputStr(false)
+			for _, want := range test.want {
+				assert.Contains(t, shown, want)
+			}
+			for _, missing := range test.missing {
+				assert.NotContains(t, shown, missing)
+			}
+		})
+	}
 }

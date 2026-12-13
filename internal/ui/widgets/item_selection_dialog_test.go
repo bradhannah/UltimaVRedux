@@ -1,6 +1,7 @@
 package widgets
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"math"
@@ -237,6 +238,41 @@ func TestItemSelectionDialogUnavailableEnterStaysOpenAndShowsReason(t *testing.T
 		require.Equal(t, "[No] Resurrection", unavailableRowLabel(item.Name, item.UnavailableReason == ""))
 		pressItemDialogKey(dialog, keyboard, ebiten.KeyEscape)
 		require.True(t, dialog.IsDismissed())
+	}
+}
+
+func TestItemSelectionFooterOffersEnterOnlyForUsableItem(t *testing.T) {
+	blocked := testUseItem("Sextant", game_state.UseItemCategoryQuest, references.Sextant)
+	blocked.UnavailableReason = "Use on the world map."
+	blocked.AvailableNow = false
+	usable := testUseItem("Yellow", game_state.UseItemCategoryPotion, references.Yellow)
+	keyboard := newWidgetTestKeyboard(0)
+	dialog := NewItemSelectionDialog(testItemSelectionConfig(keyboard, []game_state.UseableItemInfo{usable, blocked}))
+	screen := ebiten.NewImage(1280, 720)
+	for _, wantEnter := range []bool{true, false} {
+		dialog.Draw(screen)
+		footer := dialog.footerOutput.GetOutputStr(true)
+		require.Equal(t, wantEnter, strings.Contains(footer, "Use"), footer)
+		require.Contains(t, footer, "Cancel")
+		dialog.moveSelection(1)
+	}
+}
+
+func TestItemSelectionFooterOffersListKeysOnlyForAListThatCanMove(t *testing.T) {
+	var many []game_state.UseableItemInfo
+	for index := range 60 {
+		many = append(many, testUseItem(fmt.Sprintf("Potion %d", index), game_state.UseItemCategoryPotion, references.Yellow))
+	}
+	screen := ebiten.NewImage(1280, 720)
+	for _, test := range []struct {
+		items          int
+		upDown, paging bool
+	}{{1, false, false}, {2, true, false}, {len(many), true, true}} {
+		dialog := NewItemSelectionDialog(testItemSelectionConfig(newWidgetTestKeyboard(0), many[:test.items]))
+		dialog.Draw(screen)
+		footer := dialog.footerOutput.GetOutputStr(true)
+		require.Equal(t, test.upDown, strings.Contains(footer, "[Up/Down] Item"), "%d items: %s", test.items, footer)
+		require.Equal(t, test.paging, strings.Contains(footer, "List page"), "%d items: %s", test.items, footer)
 	}
 }
 

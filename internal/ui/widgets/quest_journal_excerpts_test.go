@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/bradhannah/UltimaVRedux/internal/config"
+	"github.com/bradhannah/UltimaVRedux/internal/game_state"
 	"github.com/bradhannah/UltimaVRedux/internal/journal"
 	"github.com/bradhannah/UltimaVRedux/pkg/input"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -311,4 +312,68 @@ func TestExcerptReaderKeepsLongResponsesBeyondLegacyDetailLimit(t *testing.T) {
 	require.Greater(t, output.GetPanelContentLineCount(), questJournalDetailMaxLines)
 	require.Contains(t, output.GetOutputStr(false), "START")
 	require.Contains(t, output.GetOutputStr(false), "END")
+}
+
+func TestConversationKeepHintShownOnlyForExchangesNotYetKept(t *testing.T) {
+	setQuestJournalTestResolution(t, 1920, 1080)
+	keyboard := newWidgetTestKeyboard(0)
+	configuration := testQuestJournalConfig(keyboard)
+	grown := archiveTestExchange("grown", false)
+	grown.Passages = append(grown.Passages, journal.Passage{Text: " And more was said since."})
+	configuration.Excerpts = []journal.Exchange{
+		archiveTestExchange("kept", false), archiveTestExchange("shelved", true), archiveTestExchange("grown", false),
+	}
+	configuration.LastConversation = journal.Conversation{Exchanges: []journal.Exchange{
+		archiveTestExchange("kept", false), archiveTestExchange("fresh", false), archiveTestExchange("shelved", true), grown,
+	}}
+	dialog := NewQuestJournalDialog(testQuestJournalDossier(), configuration)
+	dialog.switchTabBy(int(QuestJournalConversationTab))
+	require.Equal(t, "kept", dialog.selectedExchange().ID)
+	require.NotContains(t, dialog.footerGuidance(), "[K] Keep", "pressing K on a kept exchange changes nothing")
+	pressQuestJournalKey(dialog, keyboard, ebiten.KeyDown)
+	require.Equal(t, "fresh", dialog.selectedExchange().ID)
+	require.Contains(t, dialog.footerGuidance(), "[K] Keep")
+	pressQuestJournalKey(dialog, keyboard, ebiten.KeyDown)
+	require.Equal(t, "shelved", dialog.selectedExchange().ID)
+	require.Contains(t, dialog.footerGuidance(), "[K] Keep", "K restores an archived exchange")
+	pressQuestJournalKey(dialog, keyboard, ebiten.KeyDown)
+	require.Equal(t, "grown", dialog.selectedExchange().ID)
+	require.Contains(t, dialog.footerGuidance(), "[K] Keep", "K adds the speech heard since it was kept")
+}
+
+// An empty tab lists only keys that can act: Search always, and Show Archived
+// while archived excerpts are hidden so they can be brought back.
+func TestEmptyJournalTabsListOnlyKeysThatCanAct(t *testing.T) {
+	setQuestJournalTestResolution(t, 1920, 1080)
+	archived := journal.Exchange{ID: "old", Speaker: "Iolo", Location: "Britain", Archived: true,
+		Passages: []journal.Passage{{Text: "Hello."}}}
+	open := func(tab QuestJournalTab, excerpts ...journal.Exchange) *QuestJournalDialog {
+		configuration := testQuestJournalConfig(newWidgetTestKeyboard(0))
+		configuration.Excerpts, configuration.LastConversation = excerpts, journal.Conversation{}
+		dialog := NewQuestJournalDialog(game_state.QuestJournalDossier{}, configuration)
+		dialog.switchTabBy(int(tab))
+
+		return dialog
+	}
+
+	for _, tab := range []QuestJournalTab{QuestJournalChronicleTab, QuestJournalDungeonsTab} {
+		footer := open(tab).footerGuidance()
+		require.NotContains(t, footer, "Select")
+		require.Contains(t, footer, "[/] Search")
+	}
+	conversation := open(QuestJournalConversationTab).footerGuidance()
+	require.NotContains(t, conversation, "Exchange")
+	require.NotContains(t, conversation, "[K] Keep")
+	require.Contains(t, conversation, "[/] Search")
+
+	none := open(QuestJournalExcerptsTab).footerGuidance()
+	for _, key := range []string{"Exchange", "[A]", "[Del/D]", "Show Archived"} {
+		require.NotContains(t, none, key)
+	}
+	hidden := open(QuestJournalExcerptsTab, archived)
+	require.Zero(t, hidden.currentItemCount())
+	require.Contains(t, hidden.footerGuidance(), "[H] Show Archived: Off")
+	require.NotContains(t, hidden.footerGuidance(), "[A]")
+	hidden.toggleArchivedExcerpts()
+	require.Contains(t, hidden.footerGuidance(), "[A] Restore  [Del/D] Delete  [H] Show Archived: On")
 }
