@@ -462,6 +462,16 @@ func (d *QuestJournalDialog) handleNotesInput() bool {
 	return true
 }
 
+// BeginNewNote turns a just-opened Journal to My Notes and asks for a new note
+// there, as N does. The tab it opened on was never shown, so it is not read.
+func (d *QuestJournalDialog) BeginNewNote() {
+	d.visitedTabs = [3]bool{}
+	d.activeTab = QuestJournalNotesTab
+	d.clampCurrentSelection()
+	d.enterTab()
+	d.handleNotesNew(false)
+}
+
 func (d *QuestJournalDialog) handleNotesNew(shift bool) {
 	if shift {
 		d.requestNotes(NotesIntent{Action: NotesNewSection, NoteID: 0, SectionID: 0, Folded: false, MapNote: false})

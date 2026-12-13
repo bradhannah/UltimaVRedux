@@ -25,6 +25,7 @@ func TestQoLDefaultsDistinguishAbsentAndExplicitValues(t *testing.T) {
 		assert.Equal(t, CombatKeyRepeatMeasured, config.GetCombatKeyRepeat(), "Combat Key Repeat defaults to Measured")
 		assert.Equal(t, CombatPanelsOrderAndReport, config.GetCombatPanels(), "Combat Panels defaults to both panels")
 		assert.True(t, config.GetHelpHintSeen(), "a fixture without settings is never offered the Help hint")
+		assert.True(t, config.GetWhatsNewSeen(), "a fixture without settings shows no What's New mark")
 		assert.Equal(t, DeedExperienceNone, config.GetDeedExperience(), "a fixture without settings pays as the original does")
 		assert.False(t, config.GetShareKillExperience())
 		assert.True(t, config.GetShowBattleExperience())
@@ -55,6 +56,11 @@ func TestQoLDefaultsDistinguishAbsentAndExplicitValues(t *testing.T) {
 	reloaded, err := LoadUltimaVConfiguration(file, filepath.Dir(file))
 	require.NoError(t, err)
 	assert.True(t, reloaded.GetHelpHintSeen(), "opening Help retires the hint for good")
+	assert.False(t, reloaded.GetWhatsNewSeen(), "the What's New row is marked until it is opened")
+	require.NoError(t, reloaded.SetWhatsNewSeen())
+	reloaded, err = LoadUltimaVConfiguration(file, filepath.Dir(file))
+	require.NoError(t, err)
+	assert.True(t, reloaded.GetWhatsNewSeen(), "opening What's New retires its mark for good")
 }
 
 func TestQoLEveryNumericValueRoundTrips(t *testing.T) {

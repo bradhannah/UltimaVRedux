@@ -29,6 +29,7 @@ const (
 	gameplayMaxActionPopupsKey       = "Gameplay.Presentation.MaxVisibleActionPopups"
 	gameplaySimpleNotesModeKey       = "Gameplay.Presentation.SimpleNotesMode"
 	gameplayHelpHintSeenKey          = "Gameplay.Presentation.HelpHintSeen"
+	gameplayWhatsNewSeenKey          = "Gameplay.Presentation.WhatsNewSeen"
 	gameplayDeedExperienceKey        = "Gameplay.Progression.DeedExperience"
 	gameplayShareKillExperienceKey   = "Gameplay.Progression.ShareKillExperience"
 	gameplayShowBattleExperienceKey  = "Gameplay.Presentation.BattleExperience"
@@ -303,6 +304,7 @@ func DefaultGameplayConfiguration() *GameplayConfiguration {
 		CombatKeyRepeat:                 int(CombatKeyRepeatSpec().Default),
 		CombatPanels:                    CombatPanelsOrderAndReport,
 		HelpHintSeen:                    false,
+		WhatsNewSeen:                    false,
 		SimpleNotesMode:                 false,
 	}
 }
@@ -327,6 +329,7 @@ func (uc *UltimaVConfiguration) loadGameplayPreferences() {
 	uc.configuredBoolean(&settings.ShowCombatBattleFrame, gameplayShowCombatBattleFrameKey)
 	uc.configuredBoolean(&settings.SimpleNotesMode, gameplaySimpleNotesModeKey)
 	uc.configuredBoolean(&settings.HelpHintSeen, gameplayHelpHintSeenKey)
+	uc.configuredBoolean(&settings.WhatsNewSeen, gameplayWhatsNewSeenKey)
 	if uc.source.IsSet(gameplayCombatSpeedKey) {
 		settings.CombatSpeedFactor = uc.normalizedCombatSpeed(uc.source.GetFloat64(gameplayCombatSpeedKey), "combat speed")
 	} else if uc.source.IsSet(legacyCombatSpeedKey) {
@@ -427,6 +430,17 @@ func (uc *UltimaVConfiguration) GetHelpHintSeen() bool {
 // SetHelpHintSeen remembers that Help has been opened.
 func (uc *UltimaVConfiguration) SetHelpHintSeen() error {
 	return uc.saveGameplayPreference(func(settings *GameplayConfiguration) { settings.HelpHintSeen = true })
+}
+
+// GetWhatsNewSeen reports that What's New has been opened once. A fixture
+// without settings counts as seen, so its title menu carries no mark.
+func (uc *UltimaVConfiguration) GetWhatsNewSeen() bool {
+	return uc == nil || uc.GameplayConfiguration == nil || uc.GameplayConfiguration.WhatsNewSeen
+}
+
+// SetWhatsNewSeen remembers that What's New has been opened.
+func (uc *UltimaVConfiguration) SetWhatsNewSeen() error {
+	return uc.saveGameplayPreference(func(settings *GameplayConfiguration) { settings.WhatsNewSeen = true })
 }
 
 // GetCombatPanels returns the Combat Panels choice; fixtures get the default.

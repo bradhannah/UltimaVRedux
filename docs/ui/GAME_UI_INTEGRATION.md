@@ -457,7 +457,7 @@ leaves the encounter open for looting; actual departure snapshots the totals int
 GameScene queues ordinary conclusions until the exit/recovery workflow and other
 modals finish, then automatically presents `NewCombatSummaryDialog`, a bounded
 scrollable readout using `CombatLootDialog`. Fresh Enter/keypad Enter/Escape
-dismisses the exact instance. `F4` at primary input reopens the last presented
+dismisses the exact instance. `F4` (or Ctrl+B) at primary input reopens the last presented
 summary without a gameplay action. Summary retention is scene/session-local;
 scene replacement and disposal clear pending, visible, and retained summaries.
 The special Doom-mirror finale keeps its existing handoff instead of opening a

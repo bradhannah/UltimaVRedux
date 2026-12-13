@@ -62,7 +62,13 @@ Native committed text and composition keep their existing case policies.
 context/other-modifier rules. Single-key aliases skip the chord: F5 for Shift+J,
 F6 for Shift+M, F7 for Ctrl+R and F1 for `/`. Each alias joins its chord's own
 check, so it opens and closes the same reader under the same context rules.
-Command Help lists both keys; on-screen hint strips show only the chord. While a text box has focus, Shift+J types a capital J
+Command Help lists both keys; on-screen hint strips show only the chord.
+Four more commands have a second key, turned into the first as soon as a bound
+key is accepted so both take one path: Ctrl+H is `/` Help, Ctrl+B is F4,
+Ctrl+D is F2 and F9 is Q. The chord therefore never reaches its letter's own
+command: Ctrl+H cannot Hole up, Ctrl+B cannot Board, and Ctrl+D is not the
+unused D. F8 opens the Journal as F5 does, turned to My Notes with a new note
+begun. While a text box has focus, Shift+J types a capital J
 instead of opening the Journal. Caps Lock alone routes M/J to Mix/Jimmy; Caps Lock
 plus physical Shift opens readers even if native text is lowercase. Native
 save-description Ctrl+U accepts either ASCII shortcut insertion (`u`/`U`) without
@@ -107,7 +113,8 @@ Outside that session, each frame follows this ownership order:
 6. Accept a still-valid pending combat verb through its normal handler before
     ordinary movement; if `secondaryKeyState != PrimaryInput`, route only to the
     current map's secondary handler and return.
-7. Otherwise read and debounce a bound key, intercept `/` (also shifted `/`, `?`, and F1)
+7. Otherwise read and debounce a bound key, turn a second key into its first
+   (Ctrl+H, Ctrl+B, Ctrl+D, F9), intercept `/` (also shifted `/`, `?`, and F1)
    Help, F4 last-battle review, and global Shift+J journal routing, process active-player number keys, and call the large-, small-,
    dungeon-, or combat-map primary handler.
 
@@ -442,7 +449,7 @@ RNG draws or resource costs. Neither editing nor deletion invents another curren
 
 At primary combat input, F3 reviews the oldest pending pickup/discovery/trap
 result, or the latest noteworthy result when none are pending. PgUp/PgDn/Home/End
-retain their history navigation; End returns live. F4 at primary input opens the
+retain their history navigation; End returns live. F4 (or Ctrl+B) at primary input opens the
 last completed battle summary in the current scene/session. These controls spend
 no action, resources, gameplay time, or RNG, and never intercept retained targeting
 or a modal's input. The automatic departure summary uses the same bounded reader
@@ -615,7 +622,7 @@ Mix, New Order, and Ready likewise retain one token through success, rejection,
 and cancellation. Immediate validation rejection completes synchronously;
 started workflow finalizers own exact-once full completion after cleanup.
 
-Shift+J (or F5) is intercepted before queues, modal input, and primary handlers in
+Shift+J (or F5, or F8 for a new note) is intercepted before queues, modal input, and primary handlers in
 exploration, conversations, retained prompts, workflows, dungeons, and combat
 including targeting. Terminal finale presentation is excluded, and so is a
 focused text box (typed Yell, conversation keyword or text prompt), where Shift+J
@@ -692,7 +699,7 @@ cancelled or stale Use workflow.
 
 ### Q quick save and Ctrl+Q quick load
 
-Surface and dungeon **Q** save to the active player slot: the slot and reviewed
+Surface and dungeon **Q** (or F9) save to the active player slot: the slot and reviewed
 revision established by the last successful player-slot save/load in this scene.
 They preserve the committed checkpoint description and optimistic revision checks;
 no slot picker or default-slot preference is involved. Without active provenance,

@@ -25,8 +25,8 @@ type IntroChoice struct {
 // IntroChoices defines the adapted Redux title-menu tree.
 //
 // REDUX DEVIATION: The original menu exposes six choices (ref:INTRO-0001). Redux
-// shows seven top-level rows and keeps its fresh-game and setup additions one
-// level down in the New Game and Configure sub-menus.
+// shows eight top-level rows, What's New among them, and keeps its fresh-game
+// and setup additions one level down in the New Game and Configure sub-menus.
 //
 //nolint:gochecknoglobals // Immutable menu configuration shared by rendering and dispatch.
 var IntroChoices = []IntroChoice{
@@ -34,6 +34,7 @@ var IntroChoices = []IntroChoice{
 	{Label: "Select Save Game", Children: nil, Muted: false},
 	{Label: "New Game", Children: []string{"Create New Character", "Import from Legacy"}, Muted: false},
 	{Label: "Configure", Children: []string{"Display", "Audio", "Gameplay", "Set Game Files"}, Muted: false},
+	{Label: "What's New", Children: nil, Muted: false},
 	{Label: "Ultima V Introduction", Children: nil, Muted: false},
 	{Label: "Acknowledgments", Children: nil, Muted: true},
 	{Label: "Return to the View", Children: nil, Muted: true},
@@ -49,7 +50,13 @@ type IntroMenuState struct {
 	SubmenuOpen bool
 	// SubmenuSelection is the child row under the cursor while SubmenuOpen.
 	SubmenuSelection int
+	// Unopened mirrors IntroChoices; a true entry marks a row the player has
+	// yet to open. A missing entry counts as opened.
+	Unopened []bool
 }
+
+// introUnopenedMark follows the label of a row the player has yet to open.
+const introUnopenedMark = " *"
 
 // Intro menu layout constants
 const (
@@ -127,7 +134,7 @@ func GetIntroFontSize() float64 {
 
 // GetIntroNoticeFontSize sizes the notice line between the flames and the
 // frame. It keeps the nine-row face so two lines still fit above the frame at
-// 320x200 even though the seven-row menu itself draws larger.
+// 320x200 whatever the menu's own row count.
 func GetIntroNoticeFontSize() float64 {
 	_, screenHeight := display.GetManager().GetCurrentSize()
 
@@ -206,17 +213,27 @@ func (r *IntroMenuRenderer) DrawChoices(screen *ebiten.Image, state IntroMenuSta
 	}
 	centerX := (columnLeft + columnRight) / centerDivisor
 	widest := 0.0
-	for _, choice := range IntroChoices {
-		widest = max(widest, r.choiceGroupWidth(choice, unit))
+	choices := make([]IntroChoice, len(IntroChoices))
+	for index, choice := range IntroChoices {
+		choices[index] = choice
+		if index < len(state.Unopened) && state.Unopened[index] {
+			choices[index].Label += introUnopenedMark
+		}
+		widest = max(widest, r.choiceGroupWidth(choices[index], unit))
 	}
 	markers := r.cursorMarkerColumns(centerX, widest, unit)
 
-	for index, choice := range IntroChoices {
+	for index, choice := range choices {
 		enabled := index >= len(state.Enabled) || state.Enabled[index]
 		selected := enabled && index == state.Selection
 		ink := introChoiceInk(choice, enabled, selected, state.SubmenuOpen)
 		row := r.layoutChoiceRow(choice, centerX, positions[index], unit)
-		r.drawLabel(screen, r.choiceFont, choice.Label, row.labelX, positions[index], ink)
+		plain := IntroChoices[index].Label
+		r.drawLabel(screen, r.choiceFont, plain, row.labelX, positions[index], ink)
+		if choice.Label != plain {
+			plainWidth, _ := r.choiceFont.MeasureString(plain)
+			r.drawLabel(screen, r.choiceFont, introUnopenedMark, row.labelX+plainWidth, positions[index], color.EGAYellow)
+		}
 		if len(choice.Children) > 0 {
 			fillMarker(screen, introChevronRows[:], image.Pt(row.chevronX, row.chevronY), unit, false, ink)
 		}

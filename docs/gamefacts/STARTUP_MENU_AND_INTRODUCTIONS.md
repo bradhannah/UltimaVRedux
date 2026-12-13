@@ -26,11 +26,12 @@ New pass selects Journey. Idle expiry is 200 scan iterations with temporary spee
 275; a ten-second comment is not independently measured timing. Creation/Transfer/
 Introduction/credits return to menu; attract repeats until input.
 
-**REDUX DEVIATION: INTRO-0001:** Redux shows seven top-level choices: Journey
-Onward, Select Save Game, New Game, Configure, Ultima V Introduction,
+**REDUX DEVIATION: INTRO-0001:** Redux shows eight top-level choices: Journey
+Onward, Select Save Game, New Game, Configure, What's New, Ultima V Introduction,
 Acknowledgments and Return to the View. New Game opens a sub-menu holding Create
 New Character and Import from Legacy; Configure opens Display, Audio, Gameplay
-and Set Game Files. Enter or Right opens a sub-menu panel beside the column,
+and Set Game Files. What's New opens a keyboard tour of what Redux adds to the
+original; its row carries a mark until it has been opened once on that computer. Enter or Right opens a sub-menu panel beside the column,
 Escape or Left
 closes it, and the parent stays lit while its panel is open. The selected row is
 drawn in yellow between two cursor triangles rather than on an inverted bar, and

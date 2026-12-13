@@ -717,6 +717,8 @@ while the page has more to read.
 - Tab/Shift+Tab cycles tabs; Space pages measured details. Selection/tab changes
   reset detail paging; resize preserves valid selection and pages.
 - Escape or Shift+J closes, except Escape from search returns to browsing.
+- `BeginNewNote` serves F8: it turns a just-opened Journal to My Notes and asks
+  for a new note as N does. Chronicle was never shown, so it is not counted as visited.
 - Stars mean new since the last visit to a curated tab, not individually unread.
   They stay frozen during browsing/search/resize. `VisitedTabs` records actual
   visits, including opening Chronicle. Dismissal acknowledges only visited tabs,
@@ -1279,6 +1281,37 @@ and exposes no countdowns, undiscovered artifacts, or hidden actor identities.
 Long text wraps and scrolls at normal typography; the scroll hint reads "More below" until the
 end of a page taller than the card, then "More above", and is left out when the page fits. Scene-owned construction and
 exact dismissal preserve Help's no-time/no-resource contract and nested menu focus.
+
+## Title What's New
+
+`WhatsNewDialog` fills the screen with one `text.WhatsNewCard` at a time under two rows
+of tabs: a picture, a title and a few sentences on the left, and the keys or
+settings that reach the subject on the right. Left/Right, or Tab/Shift+Tab, turn
+the cards without wrapping, and the footer names only the turns the open card
+has. Escape removes that exact instance. The ten cards are written in
+`internal/text/whats_new.go` for a reader who knows the original: a card says in
+short plain sentences what is different and which keys or settings reach it, and
+never names a person, a town or an answer the player should find alone. Where a
+subject is better left found, the card hints and stops. The title row shows ` *` until the tour has been opened once on that
+computer (`Gameplay.Presentation.WhatsNewSeen`, remembered state with no
+Configuration row).
+
+Pictures are stored strips of the game's own screen, embedded at two widths
+(1280 and 1920) under `internal/sprites/assets/whatsnew`. The dialog draws the
+width whose whole multiple nearly fills the window with nearest filtering, so
+the picture stays sharp at 1280x720, 1366x768, 1920x1080, 2560x1440 and
+3840x2160. At 1600x900, or in a window dragged to a size in between, it gets the
+smallest strip that covers it, fitted smoothly. A widget test checks that every
+tab name and column of words fits at every window size Configure offers.
+
+To retake the pictures after the pictured screens change, create a folder
+outside the repository and run
+`ULTIMA5_WHATS_NEW_CAPTURE_DIR=<folder> go test ./cmd/ultimav -run TestCaptureWhatsNewPictures`
+with the original game data configured. The test stages each subject in the real
+game from the original's opening save and writes both widths; review the strips,
+then copy them over the stored ones. The battle is played in real time, so its
+strip differs from run to run. A recipe may name its own first row for the wider
+strip (`topWide`) where the scaled row would cut through a line of a list.
 
 ## Title Acknowledgments
 

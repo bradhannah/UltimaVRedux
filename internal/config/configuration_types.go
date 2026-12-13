@@ -43,7 +43,7 @@ func validateConfigurationTypes(source *viper.Viper) error {
 			gameplayShowSubduedUnlitDungeonsKey, gameplaySmoothSurfaceMovementKey, gameplayFlexibleSextantUseKey,
 			gameplayAnkhWandererBonusKey, gameplayConfirmQuickSaveKey, gameplayShowCombatHPBarsKey,
 			gameplayShowCombatBattleFrameKey,
-			gameplaySimpleNotesModeKey, gameplayHelpHintSeenKey,
+			gameplaySimpleNotesModeKey, gameplayHelpHintSeenKey, gameplayWhatsNewSeenKey,
 			gameplayShareKillExperienceKey, gameplayShowBattleExperienceKey},
 			func(value any) bool {
 				_, ok := value.(bool)

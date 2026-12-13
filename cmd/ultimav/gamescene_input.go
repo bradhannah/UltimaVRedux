@@ -85,6 +85,7 @@ var boundKeysGame = []ebiten.Key{
 	ebiten.KeyF2,       // Combat detail toggle
 	ebiten.KeyF3,       // Review noteworthy combat results
 	ebiten.KeyF4,       // Review last completed battle
+	ebiten.KeyF9,       // Quick save (alias for Q)
 	ebiten.KeyPageUp,   // Combat history older
 	ebiten.KeyPageDown, // Combat history newer
 	ebiten.KeyHome,     // Combat history oldest
@@ -184,14 +185,19 @@ func (g *GameScene) Update(game *Game) error {
 		// The closing key must not advance gameplay in its dismissal frame.
 		return nil
 	}
-	if g.finalePresentation == nil && !g.textEntryFocused() &&
-		(g.keyboard.IsModifierComboPressed(input.ModifierShift, ebiten.KeyJ) &&
+	if g.finalePresentation == nil && !g.textEntryFocused() {
+		newNote := g.keyboard.IsKeyPressedAndRegister(widgets.QuestJournalNoteFunctionKey)
+		if newNote || g.keyboard.IsModifierComboPressed(input.ModifierShift, ebiten.KeyJ) &&
 			g.keyboard.IsKeyPressedAndRegister(ebiten.KeyJ) ||
-			g.keyboard.IsKeyPressedAndRegister(widgets.QuestJournalFunctionKey)) {
-		g.ResetTransientCommandInput()
-		g.gameState.ActionQuestJournal()
+			g.keyboard.IsKeyPressedAndRegister(widgets.QuestJournalFunctionKey) {
+			g.ResetTransientCommandInput()
+			g.gameState.ActionQuestJournal()
+			if newNote && g.journalSession != nil {
+				g.journalSession.dialog.BeginNewNote()
+			}
 
-		return nil
+			return nil
+		}
 	}
 	g.clearDoomRunAssociationOutsideRun()
 	switch g.updateLordBritishFinaleInput() {
@@ -380,7 +386,7 @@ func (g *GameScene) Update(game *Game) error {
 		}
 	}
 
-	acceptedKey := *boundKey
+	acceptedKey := g.firstKeyFor(*boundKey)
 	// Menus and readers below must not open over a ship that keeps sailing.
 	if g.interruptAutomaticSailingForCommand(acceptedKey) {
 		return nil
@@ -443,6 +449,30 @@ func (g *GameScene) Update(game *Game) error {
 	g.appendOrdinaryDirectionHint(mapType)
 
 	return nil
+}
+
+// firstKeyFor turns a command's second key into its first, so both take one
+// path and a Ctrl chord never reaches its letter's own command: Ctrl+H is Help
+// and not Hole up, Ctrl+B the last battle and not Board, Ctrl+D combat details
+// and not the unused D. F9 is quick save.
+func (g *GameScene) firstKeyFor(key ebiten.Key) ebiten.Key {
+	if key == ebiten.KeyF9 {
+		return ebiten.KeyQ
+	}
+	if !g.keyboard.IsModifierPressed(input.ModifierCtrl) {
+		return key
+	}
+	if key == ebiten.KeyH {
+		return ebiten.KeyF1
+	}
+	if key == ebiten.KeyB {
+		return ebiten.KeyF4
+	}
+	if key == ebiten.KeyD {
+		return ebiten.KeyF2
+	}
+
+	return key
 }
 
 func primaryMovementKey(key ebiten.Key) ebiten.Key {
